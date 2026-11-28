@@ -1065,6 +1065,15 @@ reads the site.
 
 Per-run artifacts land in `target/gauntlet/` (gitignored).
 
+Build host (learned 2026-11-28, binding): the machine that edits this tree runs no `cargo`. The build host is the ssh alias `m1-ary`, which keeps its own checkout at `~/Sites/itaruby`. Per change, from the repo root, mirror the working tree and run the focused suite there:
+
+```sh
+rsync -a --delete --exclude .git --exclude target/ --exclude .omp/ --exclude .beads/ --exclude scripts/corpora-local.txt ./ m1-ary:Sites/itaruby/
+ssh m1-ary 'cd ~/Sites/itaruby && cargo test -p <crate> --test <suite>'
+```
+
+`./scripts/dev gates` runs on the build host only at closing. The remote checkout is a copy: never edit it there.
+
 ### Removed — do not reintroduce
 
 - The name `rubyt` (collides with an existing gem on rubygems; renamed to

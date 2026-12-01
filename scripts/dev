@@ -13,6 +13,7 @@
 #
 #   setup   idempotent machine prep + prints which gates this machine can run
 #   gates   mirror this tree into the gate box, then run the gates
+#   test    mirror this tree to the build host, run one focused cargo suite
 #
 # Corpus paths are machine-local and never versioned: scripts/corpora-local.txt
 # (gitignored) maps each generic id from scripts/corpus-baseline.txt to a real
@@ -41,7 +42,7 @@ CORPORA_MAP=$ROOT/scripts/corpora-local.txt
 
 usage() {
   cat >&2 <<EOF
-usage: scripts/dev <setup|gates> [options]
+usage: scripts/dev <setup|gates|test> [options]
 
   setup   prepare this machine (idempotent), report which gates it can run
   gates   mirror into the serialized gate box, then run a script
@@ -49,6 +50,9 @@ usage: scripts/dev <setup|gates> [options]
           --run <path>    run this repo-relative script (default: scripts/gauntlet-gates.sh)
           --wait          wait for a busy gate box instead of exiting 75
           --              forward all following arguments to the script
+  test    <crate> <suite> [-- <cargo test args>]
+          rsync this tree to \$ITA_BUILD_HOST (default m1-ary):Sites/itaruby,
+          then run \`cargo test -p <crate> --test <suite>\` there; exits with cargo's code
 EOF
 }
 
@@ -435,9 +439,29 @@ cmd_gates() {
   acquire_gate_box_lock "${helper_args[@]}"
 }
 
+# The editing machine runs no cargo (AGENTS.md, "Build host"): mirror the
+# working tree onto the build host's copy and run one focused suite there.
+# Git-ignored files (credentials, *.db, scratch) stay local, and excluded
+# files on the host (its target/) survive --delete. The build host sets a
+# global cargo target-dir, so the run pins its own target (shared-dir rule).
+cmd_test() {
+  (($# >= 2)) || { usage; return 64; }
+  local crate=$1 suite=$2 host=${ITA_BUILD_HOST:-m1-ary} remote
+  shift 2
+  if (($#)); then
+    [[ $1 == -- ]] || { echo "test: unknown argument: $1 (use -- to forward it)" >&2; return 64; }
+    shift
+  fi
+  rsync -a --delete --filter=':- .gitignore' --exclude .git --exclude .omp/ \
+    "$ROOT/" "$host:Sites/itaruby/" || return 65
+  remote=$(printf '%q ' cargo test -p "$crate" --test "$suite" "$@")
+  ssh "$host" "cd ~/Sites/itaruby && CARGO_TARGET_DIR=\$PWD/target $remote"
+}
+
 case "${1:-}" in
   setup)  cmd_setup ;;
   gates)  shift; cmd_gates "$@" ;;
+  test)   shift; cmd_test "$@" ;;
   # 64 (EX_USAGE, sysexits.h) so it never collides with gates' own 0/1/2 space.
   *)      usage; exit 64 ;;
 esac

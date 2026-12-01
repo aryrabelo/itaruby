@@ -118,5 +118,45 @@
       "contradicts": 0.09,
       "says_nothing": 0.75
     }
+  },
+  "a2a85afd6831a686b5aebd74b3bcca0337e3e64cc5902fd1c8e6fd9fb2440f57": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.92,
+    "probabilities": {
+      "supports": 0.95,
+      "contradicts": 0.04,
+      "says_nothing": 0.01
+    }
+  },
+  "0c412ab022b5c00c8562fc961c2b99bfd8ff5fad68d601728252cd95aababa92": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.66,
+    "probabilities": {
+      "supports": 0.16,
+      "contradicts": 0.07,
+      "says_nothing": 0.77
+    }
+  },
+  "17afe3f180b2d2761457b2faf367537a17669a6dbf2c10a7ec2dc9dba41ee65c": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.89,
+    "probabilities": {
+      "supports": 0.93,
+      "contradicts": 0.05,
+      "says_nothing": 0.02
+    }
+  },
+  "b5275b258c28b25ae5a033c7ca0954faaa30f14eb9c69efeca081cc1c4038ea6": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.58,
+    "probabilities": {
+      "supports": 0.18,
+      "contradicts": 0.1,
+      "says_nothing": 0.72
+    }
   }
 }

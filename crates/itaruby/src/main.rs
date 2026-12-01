@@ -1380,14 +1380,16 @@ fn gems_detected(root: &Path) -> bool {
 }
 
 /// The three shapes that mean "this directory is a gem project": a
-/// `Gemfile`, a `Gemfile.lock`, or any `*.gemspec` directly in it.
+/// `Gemfile`, a `Gemfile.lock`, or any `*.gemspec` directly in it. A
+/// directory or entry that cannot be read counts as a marker (fail closed:
+/// an unseen `*.gemspec` is not an absent one).
 fn has_gem_marker(dir: &Path) -> bool {
     dir.join("Gemfile").is_file()
         || dir.join("Gemfile.lock").is_file()
-        || std::fs::read_dir(dir).is_ok_and(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .any(|e| e.path().extension().is_some_and(|x| x == "gemspec") && e.path().is_file())
+        || std::fs::read_dir(dir).map_or(true, |mut entries| {
+            entries.any(|e| {
+                e.map_or(true, |e| e.path().extension().is_some_and(|x| x == "gemspec") && e.path().is_file())
+            })
         })
 }
 
@@ -1396,26 +1398,38 @@ fn has_gem_marker(dir: &Path) -> bool {
 /// monorepo checked from a root with no Gemfile read `core/Gemfile`'s app as
 /// gemless and called every `ActiveSupport` core extension under it
 /// (`1.day`, `squish`, `present?`) an undefined method — spree: ~834.
-/// Every directory strictly between a file and its root is read; a file
-/// that cannot be resolved counts as scoped (fail closed: silence).
+/// Every directory strictly between a file and its root is read, on both
+/// the lexical path (as walked) and the resolved one, so a symlink cannot
+/// hide a nested `Gemfile`. A file that cannot be resolved, or whose
+/// resolved path leaves every checked root, counts as scoped (fail closed:
+/// silence).
 fn gem_scoped_files(paths: &[String], loaded: &[PathBuf]) -> std::collections::HashSet<PathBuf> {
     let roots: Vec<PathBuf> = paths
         .iter()
         .filter_map(|p| itaruby_semantic::upward_start(Path::new(p)))
         .collect();
+    let lexical_roots: Vec<&Path> = paths
+        .iter()
+        .map(Path::new)
+        .map(|p| if p.is_dir() { p } else { p.parent().unwrap_or(p) })
+        .collect();
     let mut marker: std::collections::HashMap<PathBuf, bool> = std::collections::HashMap::new();
+    let mut nested = |file: &Path, root: &Path| {
+        file.ancestors()
+            .skip(1)
+            .take_while(|dir| *dir != root)
+            .any(|dir| *marker.entry(dir.to_path_buf()).or_insert_with(|| has_gem_marker(dir)))
+    };
     let mut out = std::collections::HashSet::new();
     for file in loaded {
         let Ok(real) = std::fs::canonicalize(file) else {
             out.insert(file.clone());
             continue;
         };
-        let scoped = roots.iter().filter(|root| real.starts_with(root)).any(|root| {
-            real.ancestors()
-                .skip(1)
-                .take_while(|dir| *dir != root.as_path())
-                .any(|dir| *marker.entry(dir.to_path_buf()).or_insert_with(|| has_gem_marker(dir)))
-        });
+        let under: Vec<&PathBuf> = roots.iter().filter(|root| real.starts_with(root)).collect();
+        let scoped = under.is_empty()
+            || under.iter().any(|root| nested(&real, root))
+            || lexical_roots.iter().filter(|root| file.starts_with(root)).any(|root| nested(file, root));
         if scoped {
             out.insert(file.clone());
         }

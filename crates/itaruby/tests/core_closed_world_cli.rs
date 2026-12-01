@@ -194,8 +194,59 @@ fn nested_gem_project_scopes_its_files_out_of_the_closed_world() {
         "a file below a nested Gemfile must not be checked as gemless, got: {text}"
     );
     assert!(
-        text.contains("p5_narrowing_bug.rb") && text.contains("pushh"),
-        "a root file outside the nested gem project must still fire, got: {text}"
+        text.contains("p5_narrowing_bug.rb") && text.contains("E0101") && text.contains("pushh"),
+        "a root file outside the nested gem project must still fire E0101, got: {text}"
     );
+    assert_eq!(out.status.code(), Some(1), "the conclusive E0101 must fail the run, got: {text}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Review of #21: the walker skips symlinks, but an explicit argument can
+/// name one. `ita check root root/core/app/models/order.rb`, the link
+/// resolving outside the nested gem project: a resolved-path-only scan
+/// never sees `core/Gemfile` and the closed world accused its `1.day`.
+/// Same run, same control as above: the root's own typo still fires.
+#[test]
+fn symlinked_file_below_a_nested_gem_project_stays_scoped() {
+    let dir = tmpdir("core-closed-monorepo-symlink");
+    let root = dir.join("root");
+    let elsewhere = dir.join("elsewhere");
+    std::fs::create_dir_all(root.join("core/app/models")).unwrap();
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    write(&root.join("core"), "Gemfile", "source \"https://rubygems.org\"\ngem \"activesupport\"\n");
+    write(&elsewhere, "order.rb", "class Order\n  def due\n    1.day\n  end\nend\n");
+    std::os::unix::fs::symlink(elsewhere.join("order.rb"), root.join("core/app/models/order.rb")).unwrap();
+    write(
+        &root,
+        "p5_narrowing_bug.rb",
+        "# typed: true\nclass Appender\n  def append(x)\n    if x.is_a?(String)\n      x.pushh(1)\n    end\n    x\n  end\nend\n\nAppender.new.append(\"a\")\n",
+    );
+    let link = root.join("core/app/models/order.rb");
+    let out = Command::new(env!("CARGO_BIN_EXE_ita")).arg("check").arg(&root).arg(&link).output().unwrap();
+    let text = stdout(&out);
+    assert!(!text.contains("order.rb"), "a symlinked file below a nested Gemfile must stay scoped, got: {text}");
+    assert!(
+        text.contains("p5_narrowing_bug.rb") && text.contains("E0101") && text.contains("pushh"),
+        "the root's own typo must still fire E0101, got: {text}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Review of #21: a directory that can be traversed but not listed hides
+/// whether a `*.gemspec` sits in it. Reading that as "no gems" accused the
+/// `1.day` below it; an unreadable listing is a marker (fail closed).
+#[test]
+fn unlistable_directory_counts_as_a_gem_marker() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tmpdir("core-closed-unlistable");
+    let core = dir.join("core");
+    std::fs::create_dir_all(core.join("app")).unwrap();
+    write(&core, "core.gemspec", "Gem::Specification.new\n");
+    write(&core.join("app"), "order.rb", "class Order\n  def due\n    1.day\n  end\nend\n");
+    std::fs::set_permissions(&core, std::fs::Permissions::from_mode(0o311)).unwrap();
+    let out = run_check(&core.join("app/order.rb"));
+    std::fs::set_permissions(&core, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let text = stdout(&out);
+    assert!(!text.contains("E0101"), "a file below an unlistable directory must stay silent, got: {text}");
     let _ = std::fs::remove_dir_all(&dir);
 }

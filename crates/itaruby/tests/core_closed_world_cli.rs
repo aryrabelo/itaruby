@@ -244,9 +244,15 @@ fn unlistable_directory_counts_as_a_gem_marker() {
     write(&core, "core.gemspec", "Gem::Specification.new\n");
     write(&core.join("app"), "order.rb", "class Order\n  def due\n    1.day\n  end\nend\n");
     std::fs::set_permissions(&core, std::fs::Permissions::from_mode(0o311)).unwrap();
-    let out = run_check(&core.join("app/order.rb"));
+    let ran = std::fs::read_dir(&core).is_err().then(|| run_check(&core.join("app/order.rb")));
+    // Restore before asserting, so a failure never leaves an unremovable
+    // tree behind for the next run.
     std::fs::set_permissions(&core, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    let Some(out) = ran else {
+        eprintln!("skipped: this process still lists a 0o311 directory, so the fixture cannot exist here");
+        return;
+    };
     let text = stdout(&out);
     assert!(!text.contains("E0101"), "a file below an unlistable directory must stay silent, got: {text}");
-    let _ = std::fs::remove_dir_all(&dir);
 }

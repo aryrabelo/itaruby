@@ -218,6 +218,7 @@ fn run_hover(arg: &str) -> ExitCode {
 /// when clean, and only here: `ita server`/LSP never wire it, so they keep
 /// v0's exact behavior (see `ClosedWorld`).
 fn wire_closed_world(db: &Db, paths: &[String], loaded: &[PathBuf]) {
+    let gem_scoped = gem_scoped_files(paths, loaded);
     let loaded: std::collections::HashSet<PathBuf> =
         loaded.iter().flat_map(|p| [Some(p.clone()), std::fs::canonicalize(p).ok()]).flatten().collect();
     let mut projects: Vec<(PathBuf, open_world::LockEvidence)> = Vec::new();
@@ -248,6 +249,9 @@ fn wire_closed_world(db: &Db, paths: &[String], loaded: &[PathBuf]) {
         return;
     }
     itaruby_semantic::ClosedWorld::new(db, true);
+    if !gem_scoped.is_empty() {
+        itaruby_semantic::GemScopedFiles::new(db, gem_scoped);
+    }
     if let Some((_, evidence)) = projects.pop() {
         if std::env::args().any(|a| a == "--verbose" || a == "-v") {
             let mut open: Vec<&String> = evidence.harvest.open.iter().collect();
@@ -1364,16 +1368,8 @@ fn gems_detected(root: &Path) -> bool {
         return true;
     };
     for _ in 0..4 {
-        if dir.join("Gemfile").is_file() || dir.join("Gemfile.lock").is_file() {
+        if has_gem_marker(&dir) {
             return true;
-        }
-        if let Ok(entries) = std::fs::read_dir(&dir) {
-            if entries
-                .filter_map(Result::ok)
-                .any(|e| e.path().extension().is_some_and(|x| x == "gemspec") && e.path().is_file())
-            {
-                return true;
-            }
         }
         let Some(parent) = dir.parent() else {
             return false;
@@ -1381,6 +1377,64 @@ fn gems_detected(root: &Path) -> bool {
         dir = parent.to_path_buf();
     }
     false
+}
+
+/// The three shapes that mean "this directory is a gem project": a
+/// `Gemfile`, a `Gemfile.lock`, or any `*.gemspec` directly in it. A
+/// directory or entry that cannot be read counts as a marker (fail closed:
+/// an unseen `*.gemspec` is not an absent one).
+fn has_gem_marker(dir: &Path) -> bool {
+    dir.join("Gemfile").is_file()
+        || dir.join("Gemfile.lock").is_file()
+        || std::fs::read_dir(dir).map_or(true, |mut entries| {
+            entries.any(|e| {
+                e.map_or(true, |e| e.path().extension().is_some_and(|x| x == "gemspec") && e.path().is_file())
+            })
+        })
+}
+
+/// Issue #6, FP-A: the loaded files below a gem project NESTED inside a
+/// checked root (`GemScopedFiles`). `gems_detected` only walks upward, so a
+/// monorepo checked from a root with no Gemfile read `core/Gemfile`'s app as
+/// gemless and called every `ActiveSupport` core extension under it
+/// (`1.day`, `squish`, `present?`) an undefined method — spree: ~834.
+/// Every directory strictly between a file and its root is read, on both
+/// the lexical path (as walked) and the resolved one, so a symlink cannot
+/// hide a nested `Gemfile`. A file that cannot be resolved, or whose
+/// resolved path leaves every checked root, counts as scoped (fail closed:
+/// silence).
+fn gem_scoped_files(paths: &[String], loaded: &[PathBuf]) -> std::collections::HashSet<PathBuf> {
+    let roots: Vec<PathBuf> = paths
+        .iter()
+        .filter_map(|p| itaruby_semantic::upward_start(Path::new(p)))
+        .collect();
+    let lexical_roots: Vec<&Path> = paths
+        .iter()
+        .map(Path::new)
+        .map(|p| if p.is_dir() { p } else { p.parent().unwrap_or(p) })
+        .collect();
+    let mut marker: std::collections::HashMap<PathBuf, bool> = std::collections::HashMap::new();
+    let mut nested = |file: &Path, root: &Path| {
+        file.ancestors()
+            .skip(1)
+            .take_while(|dir| *dir != root)
+            .any(|dir| *marker.entry(dir.to_path_buf()).or_insert_with(|| has_gem_marker(dir)))
+    };
+    let mut out = std::collections::HashSet::new();
+    for file in loaded {
+        let Ok(real) = std::fs::canonicalize(file) else {
+            out.insert(file.clone());
+            continue;
+        };
+        let under: Vec<&PathBuf> = roots.iter().filter(|root| real.starts_with(root)).collect();
+        let scoped = under.is_empty()
+            || under.iter().any(|root| nested(&real, root))
+            || lexical_roots.iter().filter(|root| file.starts_with(root)).any(|root| nested(file, root));
+        if scoped {
+            out.insert(file.clone());
+        }
+    }
+    out
 }
 
 /// Same 4-level upward walk as `find_upward_dir`, for a bare file name

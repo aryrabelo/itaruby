@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "gate": "closing",
-  "implementation_sha256": "8171722fe524c0546bdcaea55b927bb8fb25e59701f7acc87bd176d10308c80a",
+  "implementation_sha256": "2a28e48537ac5a5d909e412620a826a93984fa0722fede274e7f81144e694b10",
   "runs": [
     {
       "scenario": "closing",
       "status": "passed",
-      "actor": "scripts/closing-evidence, gauntlet run in the gate box at a784ffa14d",
+      "actor": "scripts/closing-evidence, gauntlet run in the gate box at 95a3bfc484",
       "report": ".software-factory/evidence/closing-run.json",
-      "report_sha256": "63dad211198fbfd1fa0a8c35af90d337b9a998dd3885bd1c7cffa7c1a0dead4f",
+      "report_sha256": "1162c8f4fdaf90772fd5c86866b8d1082566d86eeb557c0d4cece8f4c8353715",
       "required_assertions": [
         "dev_gates.exit_zero",
         "corpus.proved_corpus_c",

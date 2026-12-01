@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "a784ffa14dfd5f1cc9e90c769a1bae91679ccb17",
+  "commit": "0933b5481705d89235227779fd9456b6e0541a66",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -38,7 +38,7 @@
         "status": "PASS",
         "numbers": {
           "suites": 119,
-          "passed": 1045,
+          "passed": 1046,
           "failed": 0
         }
       },
@@ -93,7 +93,7 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 5.82,
+            "ms": 6.15,
             "ceiling_ms": 7.04
           }
         }
@@ -128,7 +128,7 @@
               "errors": 2,
               "warnings": 871,
               "lines": 873,
-              "seconds": 1.711,
+              "seconds": 2.071,
               "ceiling_s": 3.0
             },
             {
@@ -139,7 +139,7 @@
               "errors": 0,
               "warnings": 973,
               "lines": 973,
-              "seconds": 0.669,
+              "seconds": 0.816,
               "ceiling_s": 2.0
             },
             {
@@ -150,7 +150,7 @@
               "errors": 10,
               "warnings": 1929,
               "lines": 1939,
-              "seconds": 4.883,
+              "seconds": 5.731,
               "ceiling_s": 10.0
             },
             {
@@ -166,7 +166,7 @@
               "errors": 275,
               "warnings": 1072,
               "lines": 1347,
-              "seconds": 1.337,
+              "seconds": 1.465,
               "ceiling_s": 2.0
             },
             {
@@ -177,7 +177,7 @@
               "errors": 24,
               "warnings": 113,
               "lines": 137,
-              "seconds": 1.275,
+              "seconds": 1.482,
               "ceiling_s": 5.0
             }
           ]

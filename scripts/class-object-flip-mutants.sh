@@ -477,17 +477,17 @@ mutant CO-W5 "$IDX" \
   'the surface check stops counting extend edges: Toolkit reads as namespace-only'
 
 mutant CO-X1 "$IDX" \
-  '                if let Some(found) = self.core_mixin_definition(core, core.includes.iter().rev(), name) {
-                    return Some(found);
-                }' \
-  '' \
+  '        self.core_mixin_definition(core, core.includes.iter().rev(), name)
+    }' \
+  '        None
+    }' \
   core_reopening_mixin_resolves_on_the_class_object_track \
   'the core-reopening consult stops reading its includes: class Module; include T::Sig puts nothing on class objects'
 
 mutant CO-X2 "$IDX" \
-  '                if let Some(found) = self.core_mixin_definition(core, core.prepends.iter().rev(), name) {
-                    return Some(found);
-                }' \
+  '        if let Some(found) = self.core_mixin_definition(core, core.prepends.iter().rev(), name) {
+            return Some(found);
+        }' \
   '' \
   core_reopening_mixin_resolves_on_the_class_object_track \
   'the core-reopening consult stops reading its prepends'
@@ -527,18 +527,18 @@ mutant CO-X5 "$IDX" \
   'the core-reopening consult loses its name key: a misspelling resolves to the mixin method'
 
 mutant CO-Y1 "$IDX" \
-  '            if let Some(found) = self.core_call_mixin_definition(path, true, name) {
-                return Some(found);
-            }' \
+  '        if let Some(found) = self.core_call_mixin_definition(path, true, name) {
+            return Some(found);
+        }' \
   '' \
   core_call_mixin_resolves_on_the_class_object_track \
   'the call-form consult stops reading prepends: Module.prepend(M) puts nothing on class objects'
 
 mutant CO-Y2 "$IDX" \
-  '            if let Some(found) = self.core_call_mixin_definition(path, false, name) {
-                return Some(found);
-            }' \
-  '' \
+  '        self.core_call_mixin_definition(path, false, name)
+    }' \
+  '        None
+    }' \
   core_call_mixin_resolves_on_the_class_object_track \
   'the call-form consult stops reading includes'
 

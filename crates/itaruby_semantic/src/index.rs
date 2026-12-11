@@ -9624,27 +9624,33 @@ impl ProjectIndex {
         } else {
             &["Class", "Module", "Object", "Kernel", "BasicObject"]
         };
-        for path in object_class {
-            if let Some(found) = self.core_call_mixin_definition(path, true, name) {
-                return Some(found);
-            }
-            if let Some(&cid) = self.by_path.get(*path) {
-                let core = self.class(cid);
-                if let Some(found) = self.core_mixin_definition(core, core.prepends.iter().rev(), name) {
-                    return Some(found);
-                }
-                if let Some(m) = core.methods.get(name) {
-                    return Some(MethodLookup::Found(m, cid));
-                }
-                if let Some(found) = self.core_mixin_definition(core, core.includes.iter().rev(), name) {
-                    return Some(found);
-                }
-            }
-            if let Some(found) = self.core_call_mixin_definition(path, false, name) {
-                return Some(found);
-            }
+        object_class.iter().find_map(|path| self.core_link_surface(path, name))
+    }
+
+    /// One link of the class-object chain, nearest first: a called
+    /// `Module.prepend(M)`, then the project reopening of the link, then a
+    /// called `Module.include(M)`.
+    fn core_link_surface(&self, path: &str, name: &str) -> Option<MethodLookup<'_>> {
+        if let Some(found) = self.core_call_mixin_definition(path, true, name) {
+            return Some(found);
         }
-        None
+        if let Some(found) = self.by_path.get(path).and_then(|&cid| self.core_reopening_surface(cid, name)) {
+            return Some(found);
+        }
+        self.core_call_mixin_definition(path, false, name)
+    }
+
+    /// What a project reopening of a chain link literally answers: its
+    /// prepends, its own methods, then its includes.
+    fn core_reopening_surface(&self, cid: ClassId, name: &str) -> Option<MethodLookup<'_>> {
+        let core = self.class(cid);
+        if let Some(found) = self.core_mixin_definition(core, core.prepends.iter().rev(), name) {
+            return Some(found);
+        }
+        if let Some(m) = core.methods.get(name) {
+            return Some(MethodLookup::Found(m, cid));
+        }
+        self.core_mixin_definition(core, core.includes.iter().rev(), name)
     }
 
     /// Issue #6 (FP-E): what a `Module.prepend(M)`-shaped CALL

@@ -942,6 +942,12 @@ fn mri_ground_truth_is_executed() {
         ("core_reopening_mixin_arity_accuses.rb", Mri::Raises("ArgumentError", 19)),
         ("core_reopening_mixin_typo_still_accuses.rb", Mri::Raises("NoMethodError", 19)),
         ("core_reopening_open_mixin_never_blinds.rb", Mri::Raises("NoMethodError", 29)),
+        ("core_call_mixin_resolves.rb", Mri::Clean),
+        ("core_call_mixin_arity_accuses.rb", Mri::Raises("ArgumentError", 17)),
+        ("core_call_mixin_typo_still_accuses.rb", Mri::Raises("NoMethodError", 17)),
+        ("core_call_extend_still_accuses.rb", Mri::Raises("NoMethodError", 17)),
+        ("core_call_mixin_shadowed_receiver_still_accuses.rb", Mri::Raises("NoMethodError", 20)),
+        ("core_call_class_mixin_skips_module_objects.rb", Mri::Raises("NoMethodError", 19)),
     ];
     for (name, expected) in &table {
         assert_mri(name, expected);
@@ -1074,6 +1080,60 @@ fn core_reopening_open_mixin_never_blinds_the_class_object_track() {
     assert_eq!(
         diags("core_reopening_open_mixin_never_blinds.rb"),
         vec!["29:9:E0101"]
+    );
+}
+
+/// Issue #6 (FP-E): a mixin CALLED on `Module` (`Module.prepend(M)`,
+/// `Module.include(M)`, `Module.send(:prepend, M)`) is on every class and
+/// module object's dispatch, exactly like the reopening form above.
+/// gitlab's `Module.prepend(InjectEnterpriseEditionModule)` left every
+/// `X.prepend_mod_with(...)` a false E0101 (measured on main 2026-12-11:
+/// two per spelling in the minimal repro).
+#[test]
+fn core_call_mixin_resolves_on_the_class_object_track() {
+    let d = diags("core_call_mixin_resolves.rb");
+    assert!(d.is_empty(), "resolution is silence, got {d:?}");
+}
+
+/// Resolving through the called mixin is checkable knowledge: its
+/// `ccm_need(width)` makes the zero-argument call an E0102 MRI really
+/// raises, not an E0101 and not silence.
+#[test]
+fn core_call_mixin_arity_is_checked() {
+    assert_eq!(diags("core_call_mixin_arity_accuses.rb"), vec!["17:10:E0102"]);
+}
+
+/// Control: the call-form consult resolves only names the mixin literally
+/// defines; a misspelling of the one it installs keeps its E0101.
+#[test]
+fn core_call_mixin_typo_still_accuses() {
+    assert_eq!(diags("core_call_mixin_typo_still_accuses.rb"), vec!["17:9:E0101"]);
+}
+
+/// Control: `Module.extend(M)` lands on `Module`'s own singleton, never on
+/// a class object's dispatch.
+#[test]
+fn core_call_extend_still_accuses() {
+    assert_eq!(diags("core_call_extend_still_accuses.rb"), vec!["17:9:E0101"]);
+}
+
+/// Control: a `Module` the namespace shadows (`CcmBox::Module`) receives
+/// the prepend itself; the class-object chain gains nothing.
+#[test]
+fn core_call_mixin_shadowed_receiver_still_accuses() {
+    assert_eq!(
+        diags("core_call_mixin_shadowed_receiver_still_accuses.rb"),
+        vec!["20:9:E0101"]
+    );
+}
+
+/// Control: `Class.include(M)` reaches class objects only; a module
+/// object's chain starts at `Module`.
+#[test]
+fn core_call_class_mixin_skips_module_objects() {
+    assert_eq!(
+        diags("core_call_class_mixin_skips_module_objects.rb"),
+        vec!["19:10:E0101"]
     );
 }
 

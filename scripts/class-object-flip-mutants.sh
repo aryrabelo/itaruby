@@ -119,6 +119,27 @@
 #   CO-X5 it loses its NAME key and answers any method the mixin defines
 #         -> core_reopening_mixin_typo_still_accuses must fail: the
 #            misspelling resolves to the mixin's one method
+#   CO-Y1 the CALL-form consult (issue #6, FP-E: `Module.prepend(M)`)
+#         stops reading prepends
+#         -> core_call_mixin_resolves_on_the_class_object_track must fail:
+#            `CcmPlank.ccm_inject` is gitlab's `prepend_mod_with` shape
+#   CO-Y2 it stops reading includes
+#         -> core_call_mixin_resolves_on_the_class_object_track must fail
+#            on `CcmPlank.ccm_shared`
+#   CO-Y3 the collector loses its `send(:prepend, M)` unwrap
+#         -> core_call_mixin_resolves_on_the_class_object_track must fail
+#            on `CcmBeam.ccm_sent`
+#   CO-Y4 the call-form consult loses its NAME key
+#         -> core_call_mixin_typo_still_accuses must fail
+#   CO-Y5 the collector records `Module.extend(M)` as an include
+#         -> core_call_extend_still_accuses must fail: M lands on
+#            `Module`'s own singleton, not on class objects
+#   CO-Y6 the consult stops checking what the receiver resolves to
+#         -> core_call_mixin_shadowed_receiver_still_accuses must fail:
+#            `CcmBox::Module.prepend` reads as the core link
+#   CO-Y7 the consult stops matching the record's link
+#         -> core_call_class_mixin_skips_module_objects must fail:
+#            `Class.include(M)` reaches a module object
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -504,6 +525,61 @@ mutant CO-X5 "$IDX" \
                 if let Some(m) = self.class(a).methods.values().next() {' \
   core_reopening_mixin_typo_still_accuses \
   'the core-reopening consult loses its name key: a misspelling resolves to the mixin method'
+
+mutant CO-Y1 "$IDX" \
+  '            if let Some(found) = self.core_call_mixin_definition(path, true, name) {
+                return Some(found);
+            }' \
+  '' \
+  core_call_mixin_resolves_on_the_class_object_track \
+  'the call-form consult stops reading prepends: Module.prepend(M) puts nothing on class objects'
+
+mutant CO-Y2 "$IDX" \
+  '            if let Some(found) = self.core_call_mixin_definition(path, false, name) {
+                return Some(found);
+            }' \
+  '' \
+  core_call_mixin_resolves_on_the_class_object_track \
+  'the call-form consult stops reading includes'
+
+mutant CO-Y3 "$IDX" \
+  '            b"send" | b"public_send" | b"__send__" => None,
+            _ => return,
+        };
+        let Some(receiver) = node.receiver().as_ref().and_then(const_path_str) else { return };' \
+  '            _ => return,
+        };
+        let Some(receiver) = node.receiver().as_ref().and_then(const_path_str) else { return };' \
+  core_call_mixin_resolves_on_the_class_object_track \
+  'the collector loses its send(:prepend, M) unwrap'
+
+mutant CO-Y4 "$IDX" \
+  '                .find_map(|a| self.class(a).methods.get(name).map(|m| MethodLookup::Found(m, a)));' \
+  '                .find_map(|a| self.class(a).methods.values().next().map(|m| MethodLookup::Found(m, a)));' \
+  core_call_mixin_typo_still_accuses \
+  'the call-form consult loses its name key: a misspelling resolves to the mixin method'
+
+mutant CO-Y5 "$IDX" \
+  '            b"include" => Some(false),
+            b"prepend" => Some(true),' \
+  '            b"include" | b"extend" => Some(false),
+            b"prepend" => Some(true),' \
+  core_call_extend_still_accuses \
+  'the collector records Module.extend(M): Module own singleton read as every class object dispatch'
+
+mutant CO-Y6 "$IDX" \
+  '            if self.resolve_const(&call.nesting, &call.receiver).is_some_and(|id| self.class(id).path != link) {
+                continue;
+            }' \
+  '' \
+  core_call_mixin_shadowed_receiver_still_accuses \
+  'the call-form consult ignores what the receiver resolves to: a namespace-shadowed Module reads as the core link'
+
+mutant CO-Y7 "$IDX" \
+  '            if call.prepend != prepend || call.receiver.trim_start_matches("::") != link {' \
+  '            if call.prepend != prepend {' \
+  core_call_class_mixin_skips_module_objects \
+  'the call-form consult stops matching the record link: Class.include(M) reaches module objects'
 
 echo
 if (( fail )); then

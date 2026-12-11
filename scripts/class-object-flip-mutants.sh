@@ -119,6 +119,14 @@
 #   CO-X5 it loses its NAME key and answers any method the mixin defines
 #         -> core_reopening_mixin_typo_still_accuses must fail: the
 #            misspelling resolves to the mixin's one method
+#   CO-Y1 the INSTANCE track stops consulting the project's core
+#         reopenings (issue #6 FP-O, zammad's `module Kernel; def __`)
+#         -> project_kernel_reopening_resolves_on_the_instance_track must
+#            fail: the receiverless `__("Close")` is E0101 again
+#   CO-Y2 the shared core-chain consult loses its NAME key on the
+#         reopening's own methods
+#         -> project_kernel_reopening_undefined_name_still_accuses must
+#            fail: `fpo_absent` resolves to the reopening's `__`
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -504,6 +512,22 @@ mutant CO-X5 "$IDX" \
                 if let Some(m) = self.class(a).methods.values().next() {' \
   core_reopening_mixin_typo_still_accuses \
   'the core-reopening consult loses its name key: a misspelling resolves to the mixin method'
+
+mutant CO-Y1 "$IDX" \
+  '            if let Some(found) = self.core_chain_definition(&["Object", "Kernel", "BasicObject"], name) {
+                return found;
+            }' \
+  '' \
+  project_kernel_reopening_resolves_on_the_instance_track \
+  'the instance track stops reading project Kernel/Object reopenings: zammad'"'"'s receiverless __ is E0101 again'
+
+mutant CO-Y2 "$IDX" \
+  '                if let Some(m) = core.methods.get(name) {
+                    return Some(MethodLookup::Found(m, cid));' \
+  '                if let Some(m) = core.methods.values().next() {
+                    return Some(MethodLookup::Found(m, cid));' \
+  project_kernel_reopening_undefined_name_still_accuses \
+  'the core-chain consult loses its name key: a name the Kernel reopening does not define resolves to its one method'
 
 echo
 if (( fail )); then

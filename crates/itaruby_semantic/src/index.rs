@@ -855,7 +855,7 @@ const CLASS_OBJECT_CHAIN: &[&str] = &["Class", "Module", "Object", "Kernel", "Ba
 /// `X.prepend_mod_with(...)` exists. `extend` is never recorded: it
 /// lands M on `Module`'s own singleton, not on the objects that are
 /// instances of `Module`. Read Found-only by
-/// `ProjectIndex::core_call_mixin_definition`.
+/// `ProjectIndex::core_call_mixin_definitions`.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct CoreCallMixin {
     /// The receiver as written (`Module`, `::Module`).
@@ -5692,7 +5692,7 @@ pub struct ProjectIndex {
     /// Never read after `project_index` returns.
     attributed_mixin_raw: Vec<AttributedMixinEdge>,
     /// Every merged file's `FileDefs::core_call_mixins`, in merge order;
-    /// read by `core_call_mixin_definition`.
+    /// read by `core_call_mixin_definitions`.
     core_call_mixins: Vec<CoreCallMixin>,
     /// Method name -> every `(path, nesting)` a `def` of that name
     /// provably returns (`FileDefs::const_returning_methods`), merged
@@ -9659,62 +9659,87 @@ impl ProjectIndex {
             .find_map(|path| self.by_path.get(*path).and_then(|&cid| self.core_reopening_surface(cid, name)))
     }
 
-    /// One link of the class-object chain, nearest first: a called
-    /// `Module.prepend(M)`, then the project reopening of the link, then a
-    /// called `Module.include(M)`.
+    /// One link of the class-object chain, nearest first: its prepend
+    /// tier, the project reopening's own methods, then its include tier.
     fn core_link_surface(&self, path: &str, name: &str) -> Option<MethodLookup<'_>> {
-        if let Some(found) = self.core_call_mixin_definition(path, true, name) {
-            return Some(found);
+        let reopened = self.by_path.get(path).copied();
+        self.core_link_mixins(path, reopened, true, name)
+            .or_else(|| reopened.and_then(|cid| self.core_reopening_own(cid, name)))
+            .or_else(|| self.core_link_mixins(path, reopened, false, name))
+    }
+
+    /// One mixin tier of a chain link: every called `Module.prepend(M)`
+    /// (or `include`) plus the reopening's keyword `prepend`s (or
+    /// `include`s). Ruby orders a tier by load time, across files and
+    /// forms, so when two DIFFERENT literal definitions of `name` compete
+    /// the winner is unproven and the answer is `Inconclusive` for that
+    /// name only. Review of #25: a later `class Module; prepend B` shadows
+    /// an earlier `Module.prepend(A)`, and reading A's signature was a
+    /// false E0102.
+    fn core_link_mixins(&self, path: &str, reopened: Option<ClassId>, prepend: bool, name: &str) -> Option<MethodLookup<'_>> {
+        let keyword = reopened.and_then(|cid| self.core_reopening_mixins(cid, prepend, name));
+        let mut answers = self.core_call_mixin_definitions(path, prepend, name).chain(keyword);
+        let first = answers.next()?;
+        let same = |other: &MethodLookup<'_>| match (&first, other) {
+            (MethodLookup::Found(m, a), MethodLookup::Found(n, b)) => std::ptr::eq(*m, *n) && a == b,
+            _ => false,
+        };
+        if !answers.all(|other| same(&other)) {
+            return Some(MethodLookup::Inconclusive);
         }
-        if let Some(found) = self.core_chain_definition(&[path], name) {
-            return Some(found);
-        }
-        self.core_call_mixin_definition(path, false, name)
+        Some(first)
     }
 
     /// What a project reopening of a chain link literally answers: its
     /// prepends, its own methods, then its includes.
     fn core_reopening_surface(&self, cid: ClassId, name: &str) -> Option<MethodLookup<'_>> {
-        let core = self.class(cid);
-        if let Some(found) = self.core_mixin_definition(core, core.prepends.iter().rev(), name) {
-            return Some(found);
-        }
-        if let Some(m) = core.methods.get(name) {
-            return Some(MethodLookup::Found(m, cid));
-        }
-        self.core_mixin_definition(core, core.includes.iter().rev(), name)
+        self.core_reopening_mixins(cid, true, name)
+            .or_else(|| self.core_reopening_own(cid, name))
+            .or_else(|| self.core_reopening_mixins(cid, false, name))
     }
 
-    /// Issue #6 (FP-E): what a `Module.prepend(M)`-shaped CALL
+    /// The keyword prepends (`prepend`) or includes of a project reopening
+    /// of a chain link, read by `core_mixin_definition`.
+    fn core_reopening_mixins(&self, cid: ClassId, prepend: bool, name: &str) -> Option<MethodLookup<'_>> {
+        let core = self.class(cid);
+        let mixins = if prepend { &core.prepends } else { &core.includes };
+        self.core_mixin_definition(core, mixins.iter().rev(), name)
+    }
+
+    /// A literal `def name` in a project reopening of a chain link itself.
+    fn core_reopening_own(&self, cid: ClassId, name: &str) -> Option<MethodLookup<'_>> {
+        self.class(cid).methods.get(name).map(|m| MethodLookup::Found(m, cid))
+    }
+
+    /// Issue #6 (FP-E): what each `Module.prepend(M)`-shaped CALL
     /// (`CoreCallMixin`) puts on chain link `link`, under the same rule as
-    /// `core_mixin_definition` for a link every receiver shares: Found
-    /// only, keyed on a literal `def name` in the mixin's ancestry; an
-    /// unresolvable mixin is skipped, never `Inconclusive`. A receiver
-    /// that resolves to a class other than the link itself
+    /// `core_mixin_definition` for a link every receiver shares: keyed on
+    /// a literal `def name` in the mixin's ancestry; an unresolvable mixin
+    /// is skipped, never `Inconclusive`. A receiver that resolves to a
+    /// class other than the link itself
     /// (`module CcmBox; class Module; end; Module.prepend(M)`) mixes into
     /// that class, so it is skipped too. Measured on main 2026-12-11: the
     /// three spellings each left two false E0101 on a class and a module
     /// receiver. Only `NotFound` -> `Found` moves (invariant #1).
-    fn core_call_mixin_definition(&self, link: &str, prepend: bool, name: &str) -> Option<MethodLookup<'_>> {
-        for call in self.core_call_mixins.iter().rev() {
+    fn core_call_mixin_definitions<'s, 'q>(
+        &'s self,
+        link: &'q str,
+        prepend: bool,
+        name: &'q str,
+    ) -> impl Iterator<Item = MethodLookup<'s>> + use<'s, 'q> {
+        self.core_call_mixins.iter().rev().filter_map(move |call| {
             if call.prepend != prepend || call.receiver.trim_start_matches("::") != link {
-                continue;
+                return None;
             }
             if self.resolve_const(&call.nesting, &call.receiver).is_some_and(|id| self.class(id).path != link) {
-                continue;
+                return None;
             }
-            let Some(module) = self.resolve_const(&call.nesting, &call.module) else {
-                continue;
-            };
+            let module = self.resolve_const(&call.nesting, &call.module)?;
             let (chain, _complete) = self.ancestors(module);
-            let found = chain
+            chain
                 .into_iter()
-                .find_map(|a| self.class(a).methods.get(name).map(|m| MethodLookup::Found(m, a)));
-            if found.is_some() {
-                return found;
-            }
-        }
-        None
+                .find_map(|a| self.class(a).methods.get(name).map(|m| MethodLookup::Found(m, a)))
+        })
     }
 
     /// A method a project reopening of a core receiver-chain class

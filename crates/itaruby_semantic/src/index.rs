@@ -38,6 +38,13 @@ pub enum ConstFallback {
     Opaque,
 }
 
+/// May `reason` replace `current` as a fragment's open reason? First
+/// reason wins, except over `AbstractRaise`, the weakest one: every other
+/// reason replaces it (see `DefWalker::open_class`).
+fn open_reason_replaces(current: Option<OpenReason>, reason: OpenReason) -> bool {
+    current.is_none_or(|r| r == OpenReason::AbstractRaise && reason != OpenReason::AbstractRaise)
+}
+
 /// Open reasons that say nothing about a class's ancestors or constants.
 fn constant_neutral_open(reason: Option<OpenReason>) -> bool {
     matches!(
@@ -2523,10 +2530,7 @@ impl DefWalker<'_> {
         let f = &mut self.fragments[i];
         f.open = true;
         f.body_unreadable = true;
-        if f.open_reason.is_none()
-            || (f.open_reason == Some(OpenReason::AbstractRaise)
-                && reason != OpenReason::AbstractRaise)
-        {
+        if open_reason_replaces(f.open_reason, reason) {
             f.open_reason = Some(reason);
         }
     }
@@ -3258,26 +3262,30 @@ impl DefWalker<'_> {
                     // `full`; attach to the last one with that path. A
                     // dynamic superclass expression (`< Struct.new(...)`)
                     // makes the ancestry unknowable: open.
-                    if let Some(f) = self.fragments.iter_mut().rev().find(|f| f.path == full) {
+                    //
+                    // The body was walked FIRST, so a stub in it may already
+                    // have recorded `AbstractRaise`, the one reason instance
+                    // lookups pass through. Both header reasons must replace
+                    // it (`open_reason_replaces`): issue #6 FP-K, huginn's
+                    // `< ActiveRecord::Migration[x.y]` with a `raise
+                    // NotImplementedError` in `down` lost `change_column`.
+                    if let Some(fi) = self.fragments.iter().rposition(|f| f.path == full) {
                         match superclass {
-                            Some(sc) => f.superclass = Some(sc),
+                            Some(sc) => self.fragments[fi].superclass = Some(sc),
                             None if class.superclass().is_some() => {
-                                f.open = true;
-                                f.body_unreadable = true;
-                                if f.open_reason.is_none() {
-                                    f.open_reason = Some(OpenReason::DynamicSuperclass);
-                                }
+                                self.open_class(fi, OpenReason::DynamicSuperclass);
                             }
                             None => {}
                         }
                         // Bead ita-h6l (mechanism B): reopening a
                         // core/stdlib/gem class — never modeled ancestry,
                         // must stay open regardless of who wrote this
-                        // block. First-reason-wins: a dynamic superclass
-                        // above already explains the open, if present.
+                        // block. A dynamic superclass above already
+                        // explains the open, if present.
                         if is_known_external_class_path(&full) {
+                            let f = &mut self.fragments[fi];
                             f.open = true;
-                            if f.open_reason.is_none() {
+                            if open_reason_replaces(f.open_reason, OpenReason::ReopenedExternal) {
                                 f.open_reason = Some(OpenReason::ReopenedExternal);
                             }
                         }

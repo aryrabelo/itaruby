@@ -64,6 +64,39 @@ fn undefined_name_on_abstract_raise_family_accuses() {
     );
 }
 
+/// Issue #6 FP-K: a CALL superclass (`ActiveRecord::Migration[7.0]`)
+/// keeps the class open even when a method body carries `raise
+/// NotImplementedError`. The stub's `AbstractRaise` was recorded first
+/// (the body is walked before the header) and the dynamic header could
+/// not replace it, so `change_column` read as missing (E0101 at 21:5).
+#[test]
+fn dynamic_superclass_beats_an_abstract_raise_stub() {
+    let diags = check_fixture("dynamic_superclass_stays_silent.rb");
+    assert!(diags.is_empty(), "a call superclass must keep the class open, got: {diags:?}");
+}
+
+/// The FP-K control: the same stub under a CONSTANT superclass keeps a
+/// readable chain, so a name no member defines still accuses.
+#[test]
+fn constant_superclass_abstract_stub_typo_still_accuses() {
+    let diags = check_fixture("constant_superclass_typo_accuses.rb");
+    assert_eq!(diags.len(), 1, "expected exactly 1 diagnostic, got: {diags:?}");
+    assert!(
+        diags[0].starts_with("15:5:E0101") && diags[0].contains("`change_colum`"),
+        "expected E0101 for `change_colum` at 15:5, got: {:?}",
+        diags[0]
+    );
+}
+
+/// Issue #6 FP-K, the other header reason: a core-class reopening with a
+/// stub keeps `ReopenedExternal`, so `Hash#fetch` on a subclass is never
+/// judged missing (E0101 at 15:5 before the fix).
+#[test]
+fn reopened_core_class_beats_an_abstract_raise_stub() {
+    let diags = check_fixture("reopened_core_class_stays_silent.rb");
+    assert!(diags.is_empty(), "a core reopening must stay open, got: {diags:?}");
+}
+
 /// A descendant's closed MIXIN can supply the hook: the family walk reads
 /// each member's full chain (includes included) for the name, so a
 /// definition arriving via `include` keeps the family silent — the control

@@ -153,6 +153,39 @@
 #         `Module.prepend`)
 #         -> core_call_mixin_order_unproven_stays_silent must fail: the
 #            call-first reading judges `cco_size(2, 3)` a false E0102
+#   CO-FH1 a bare reopening through a proven alias (issue #6, FP-H:
+#          `Helper = Core::Helper; module Helper`) is opened instead of
+#          becoming its target
+#          -> const_alias_reopen_typo_still_accuses must fail: the
+#             target's misspelled `fh_tset?` goes silent
+#   CO-FH2 the alias-reopening pass never runs
+#          -> const_alias_reopen_resolves_to_the_target must fail: main's
+#             E0101 on `fh_test?` for the empty `FhApp::Helper`
+#   CO-FH3 the reopening's constant writes stay off the target
+#          -> const_alias_reopen_resolves_to_the_target must fail on
+#             `Helper::FH_LIMIT`
+#   CO-FH4 a reopening that cannot become its target is left closed
+#          -> const_alias_reopen_unproven_target_stays_open must fail:
+#             `Helper.pid` on the empty `FhuApp::Helper`
+#   CO-FH5 a reopening with its own methods or mixin edges counts as bare
+#          -> const_alias_reopen_with_surface_stays_open must fail on
+#             `Method.fhs_method` and `Prepended.fhs_prepended`
+#          (a `class << self; prepend M` is also an `extends` edge, so the
+#          surface check covers it; a separate singleton-prepend check was
+#          BLIND and is not kept)
+#   CO-FH6 an open reopening counts as bare
+#          -> const_alias_reopen_with_surface_stays_open must fail on
+#             `Opened.fhs_opened`
+#   CO-FH7 a target that is itself a redirected reopening is not followed
+#          -> const_alias_reopen_chain_resolves_to_the_target must fail:
+#             `FhcApp::Helper` lands on `FhcMid`'s orphaned empty entry
+#   CO-FH8 the write-once proof is dropped
+#          -> const_alias_reopen_rewritten_stays_open must fail: the first
+#             write (`FhrA::Helper`) is taken as the target of `fhr_b`
+#   CO-FH9 a redirect chain that never leaves the reopenings proves a
+#          target
+#          -> const_alias_reopen_self_resolving_stays_open must fail: the
+#             reopening is redirected to itself and stays empty
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -609,6 +642,67 @@ mutant CO-Z8 "$IDX" \
   '' \
   core_call_mixin_order_unproven_stays_silent \
   'a link tier picks the call form over a later keyword prepend: two competing cco_size definitions read as the narrow one'
+
+mutant CO-FH1 "$IDX" \
+  '                index.by_path.insert(alias, real);' \
+  '                merge_open(index, reopen, OpenReason::AliasReopening);' \
+  const_alias_reopen_typo_still_accuses \
+  'a bare reopening through a proven alias is opened instead of becoming its target: the target misspelling goes silent'
+
+mutant CO-FH2 "$IDX" \
+  '    apply_alias_reopenings(&mut index);
+' \
+  '' \
+  const_alias_reopen_resolves_to_the_target \
+  'the alias-reopening pass never runs: Helper is the empty FhApp::Helper again'
+
+mutant CO-FH3 "$IDX" \
+  '                index.classes[real.0 as usize].consts.extend(consts);' \
+  '                let _ = consts;' \
+  const_alias_reopen_resolves_to_the_target \
+  'the reopening constant writes stay off the target: Helper::FH_LIMIT is unresolved'
+
+mutant CO-FH4 "$IDX" \
+  '            _ => merge_open(index, reopen, OpenReason::AliasReopening),' \
+  '            _ => {}' \
+  const_alias_reopen_unproven_target_stays_open \
+  'a reopening that cannot become its target is left closed and empty'
+
+mutant CO-FH5 "$IDX" \
+  '        !carries_own_surface(class) && !class.open' \
+  '        !class.open' \
+  const_alias_reopen_with_surface_stays_open \
+  'a reopening with its own methods or mixin edges counts as bare: the target never holds them'
+
+mutant CO-FH6 "$IDX" \
+  '        !carries_own_surface(class) && !class.open' \
+  '        !carries_own_surface(class)' \
+  const_alias_reopen_with_surface_stays_open \
+  'an open reopening counts as bare: what its body adds dynamically is lost'
+
+mutant CO-FH7 "$IDX" \
+  '        match real.and_then(|real| follow_redirects(&redirects, real)) {' \
+  '        match real {' \
+  const_alias_reopen_chain_resolves_to_the_target \
+  'a target that is itself a redirected reopening is not followed: the alias lands on an orphaned empty entry'
+
+mutant CO-FH8 "$IDX" \
+  '            .filter(|_| alias_written_once(index, alias));' \
+  '            ;' \
+  const_alias_reopen_rewritten_stays_open \
+  'the write-once proof is dropped: the first of two writes is taken as the target'
+
+mutant CO-FH9 "$IDX" \
+  '            None => return Some(real),
+        }
+    }
+    None' \
+  '            None => return Some(real),
+        }
+    }
+    Some(real)' \
+  const_alias_reopen_self_resolving_stays_open \
+  'a redirect chain that never leaves the reopenings proves a target: the reopening is redirected to itself'
 
 echo
 if (( fail )); then

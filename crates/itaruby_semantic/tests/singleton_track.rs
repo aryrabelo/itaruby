@@ -949,6 +949,13 @@ fn mri_ground_truth_is_executed() {
         ("core_call_mixin_shadowed_receiver_still_accuses.rb", Mri::Raises("NoMethodError", 20)),
         ("core_call_class_mixin_skips_module_objects.rb", Mri::Raises("NoMethodError", 19)),
         ("core_call_mixin_order_unproven.rb", Mri::Clean),
+        ("const_alias_reopen_resolves.rb", Mri::Clean),
+        ("const_alias_reopen_typo_still_accuses.rb", Mri::Raises("NoMethodError", 22)),
+        ("const_alias_reopen_unproven_target_stays_open.rb", Mri::Clean),
+        ("const_alias_reopen_with_surface_stays_open.rb", Mri::Clean),
+        ("const_alias_reopen_chain_resolves.rb", Mri::Clean),
+        ("const_alias_reopen_rewritten_stays_open.rb", Mri::Clean),
+        ("const_alias_reopen_self_resolving_stays_open.rb", Mri::Clean),
     ];
     for (name, expected) in &table {
         assert_mri(name, expected);
@@ -1148,6 +1155,66 @@ fn core_call_class_mixin_skips_module_objects() {
         diags("core_call_class_mixin_skips_module_objects.rb"),
         vec!["19:10:E0101"]
     );
+}
+
+/// Issue #6 (FP-H): `Helper = Core::Helper` and then `module Helper` in the
+/// same namespace reopens the target. fastlane's `Fastlane::Helper` read
+/// as a new, empty, closed module: 115 false E0101 measured 2026-09-23,
+/// and the minimal repro still accused on main 2026-12-12. The reopening's
+/// constant (`Helper::FH_LIMIT`) is the target's too.
+#[test]
+fn const_alias_reopen_resolves_to_the_target() {
+    let d = diags("const_alias_reopen_resolves.rb");
+    assert!(d.is_empty(), "the reopening is the target, got {d:?}");
+}
+
+/// Control: the reopening became the target, which stays closed, so a
+/// name the target never defines keeps its E0101.
+#[test]
+fn const_alias_reopen_typo_still_accuses() {
+    assert_eq!(diags("const_alias_reopen_typo_still_accuses.rb"), vec!["22:10:E0101"]);
+}
+
+/// A target the project does not define (`Process` here, a gem module in
+/// a real tree) proves nothing: the reopening stands down.
+#[test]
+fn const_alias_reopen_unproven_target_stays_open() {
+    let d = diags("const_alias_reopen_unproven_target_stays_open.rb");
+    assert!(d.is_empty(), "an unproven target is unknown, got {d:?}");
+}
+
+/// A reopening with its own method, opening call or singleton prepend
+/// adds that surface to the target at runtime; the target's entry does
+/// not hold it, so the reopening stands down rather than becoming it.
+#[test]
+fn const_alias_reopen_with_surface_stays_open() {
+    let d = diags("const_alias_reopen_with_surface_stays_open.rb");
+    assert!(d.is_empty(), "a reopening with its own surface is unknown, got {d:?}");
+}
+
+/// An alias of a reopened alias follows it to the same target, whatever
+/// order the alias table is walked in.
+#[test]
+fn const_alias_reopen_chain_resolves_to_the_target() {
+    let d = diags("const_alias_reopen_chain_resolves.rb");
+    assert!(d.is_empty(), "the chain ends at one target, got {d:?}");
+}
+
+/// A name written twice: Ruby keeps the last write, the alias table the
+/// first, so no target is proven and the reopening stands down.
+#[test]
+fn const_alias_reopen_rewritten_stays_open() {
+    let d = diags("const_alias_reopen_rewritten_stays_open.rb");
+    assert!(d.is_empty(), "a rewritten alias proves no target, got {d:?}");
+}
+
+/// `FhoHelper = FhoHelper` reads the top-level module at runtime, but the
+/// index resolves it to the reopening itself: a redirect that never
+/// leaves the reopening proves no target, so the reopening stands down.
+#[test]
+fn const_alias_reopen_self_resolving_stays_open() {
+    let d = diags("const_alias_reopen_self_resolving_stays_open.rb");
+    assert!(d.is_empty(), "an alias resolving to its own reopening is unknown, got {d:?}");
 }
 
 /// Bead ita-xta: `extend M` lifts M's WHOLE ancestry onto the class

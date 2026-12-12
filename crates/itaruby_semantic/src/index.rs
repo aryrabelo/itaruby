@@ -169,6 +169,13 @@ pub enum OpenReason {
     /// Set by `apply_namespace_only_modules`; see its doc comment for the
     /// four conditions and the measurement behind them.
     NamespaceOnlyModule,
+    /// Issue #6, FP-H: `module Helper` reopens what a literal alias
+    /// (`Helper = Core::Helper`) names, but this index files the body under
+    /// the alias's own path. Set by `apply_alias_reopenings` whenever that
+    /// path cannot simply become the target: the target is unproven, the
+    /// alias is not provably written once, or the reopening carries a
+    /// surface of its own that the target's entry does not hold.
+    AliasReopening,
     /// H4: a file `sorbet/config` `--ignore`s (`IgnoredFiles`) reopens
     /// this class. Those files are never merged into the index — their
     /// surface is unread by design — but they exist at runtime, so the
@@ -5829,6 +5836,11 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     // owner name resolves against the full index rather than whatever
     // subset had been merged when its file was walked.
     resolve_qualified_const_writes(&mut index, qualified_writes);
+    // Issue #6, FP-H: a `module X` reopening through a literal alias is
+    // the alias's target, not a new module. Runs once every constant write
+    // has landed (the write-once proof reads them) and before every pass
+    // that resolves a receiver, so those passes land on the target.
+    apply_alias_reopenings(&mut index);
     // Singleton-track step N+1, shape (1): a patch that names its target
     // (`X.singleton_class.prepend M`, `class << X`) lands only on a path
     // the project really declares, so it runs after every fragment,
@@ -7136,6 +7148,89 @@ fn carries_own_surface(class: &ClassDef) -> bool {
         || !class.extends.is_empty()
 }
 
+/// Issue #6, FP-H: `Helper = FastlaneCore::Helper` and then `module Helper;
+/// class AdbDevice` in the same namespace (fastlane's `Fastlane::Helper`)
+/// reopens `FastlaneCore::Helper`, but the walker files the body under
+/// `Fastlane::Helper`, and `resolve_const` finds that path before any alias
+/// is read. Measured on main 2026-09-23: 115 E0101 on methods the target
+/// defines, every `Helper.x` read against a closed, empty module.
+///
+/// The fix is the receiver's identity. A reopening whose path can become
+/// its target does: `by_path` sends the alias's path to the target, and the
+/// reopening's constant writes join the target's (they are the target's at
+/// runtime), so a misspelling still accuses on the target. Everything else
+/// stands the reopening down (`OpenReason::AliasReopening`), never the
+/// target, whose own contracts stay checkable:
+///
+/// * the target does not resolve in the project (a gem, a dynamic value),
+///   or the chain of redirects never ends (a cycle; `FhoHelper =
+///   FhoHelper` inside `module FhoApp` resolves to the reopening itself,
+///   where Ruby, writing before the reopening, reads `::FhoHelper`);
+/// * the alias is not provably written once: a top-level path (the index
+///   keeps top-level writes as a set, so a second write is invisible), or a
+///   name its owner writes twice — the first-write-wins alias table would
+///   otherwise pick a target by file order;
+/// * the reopening wrote a method or a mixin edge (a singleton prepend is
+///   also an `extends` edge), or is open: that surface lives on the target
+///   at runtime and the target's entry does not hold it, so redirecting
+///   would lose it.
+///
+/// Decided against the index as merged, then applied: an alias whose target
+/// is itself a redirected reopening follows the redirect, so the order the
+/// table is walked in decides nothing.
+fn apply_alias_reopenings(index: &mut ProjectIndex) {
+    let mut decided: Vec<(String, ClassId, Option<ClassId>)> = Vec::new();
+    for (alias, (nesting, target)) in &index.const_aliases {
+        let Some(&reopen) = index.by_path.get(alias) else { continue };
+        let real = index
+            .resolve_const_through_aliases(nesting, target)
+            .filter(|_| alias_written_once(index, alias));
+        decided.push((alias.clone(), reopen, real));
+    }
+    let bare = |index: &ProjectIndex, id: ClassId| {
+        let class = index.class(id);
+        !carries_own_surface(class) && !class.open
+    };
+    let redirects: FxHashMap<ClassId, ClassId> = decided
+        .iter()
+        .filter_map(|&(_, reopen, real)| Some((reopen, real?)))
+        .filter(|&(reopen, _)| bare(index, reopen))
+        .collect();
+    for (alias, reopen, real) in decided {
+        match real.and_then(|real| follow_redirects(&redirects, real)) {
+            Some(real) if redirects.contains_key(&reopen) => {
+                let consts = std::mem::take(&mut index.classes[reopen.0 as usize].consts);
+                index.classes[real.0 as usize].consts.extend(consts);
+                index.by_path.insert(alias, real);
+            }
+            _ => merge_open(index, reopen, OpenReason::AliasReopening),
+        }
+    }
+}
+
+/// `real` after every redirected reopening it names, or `None` when the
+/// chain never leaves them: a cycle, including a reopening whose alias
+/// resolved to itself, proves no target.
+fn follow_redirects(redirects: &FxHashMap<ClassId, ClassId>, mut real: ClassId) -> Option<ClassId> {
+    for _ in 0..=redirects.len() {
+        match redirects.get(&real) {
+            Some(&next) => real = next,
+            None => return Some(real),
+        }
+    }
+    None
+}
+
+/// Does the owner of a nested alias path write that name exactly once?
+/// A top-level path is never proven: `toplevel_consts` is a set.
+fn alias_written_once(index: &ProjectIndex, path: &str) -> bool {
+    let Some((owner, name)) = path.rsplit_once("::") else { return false };
+    index
+        .by_path
+        .get(owner)
+        .is_some_and(|&id| index.class(id).consts.iter().filter(|c| *c == name).count() == 1)
+}
+
 /// Singleton-track step N+1, shape (1): apply every held-aside by-name
 /// singleton patch (`X.singleton_class.prepend M`, `class << X`) to the
 /// class it names — and ONLY if the project already declares that class.
@@ -7359,7 +7454,7 @@ fn core_fragment_candidates(index: &ProjectIndex) -> Vec<(ClassId, String)> {
 /// `Yes` for every shape that runs unreadable code at definition time.
 /// `No` for the reasons that say only "this class lives outside the
 /// project" (`ReopenedExternal`, `DeclaredExternal`, `DynamicSuperclass`,
-/// `NamespaceOnlyModule`)
+/// `NamespaceOnlyModule`, `AliasReopening`)
 /// — those are why a core reopening is open AT ALL, and reading them as
 /// unreadable makes the whole name-keying inert. `MethodMissing` is
 /// `No` on purpose and loses nothing: the method is in the class's own
@@ -7386,6 +7481,7 @@ fn pollution_is_unreadable(reason: Option<OpenReason>) -> bool {
         Some(
             OpenReason::ReopenedExternal
             | OpenReason::NamespaceOnlyModule
+            | OpenReason::AliasReopening
             | OpenReason::DeclaredExternal
             | OpenReason::DynamicSuperclass
             | OpenReason::MethodMissing,

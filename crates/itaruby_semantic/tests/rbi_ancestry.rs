@@ -5,9 +5,8 @@
 //! mixin whose constants the app references (`probe.rb`), plus a control
 //! (`control.rb`) proving a constant no RBI declares keeps warning. The
 //! RBI is wired explicitly here (the nested `sorbet/rbi` is NOT
-//! discovered when checking `testdata/` as one root — per-root
-//! discovery, same reason `core_conclusive/with_gemfile/` fires on
-//! purpose in gate c).
+//! discovered when checking `testdata/` as one root — declaration
+//! discovery walks upward from each root, never down).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

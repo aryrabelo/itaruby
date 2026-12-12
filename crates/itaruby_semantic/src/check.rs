@@ -241,6 +241,14 @@ pub fn check_file_dark(
     check_file_inner(db, file, true)
 }
 
+/// Closed-world mode (bead ita-2ve) for one checked file: `ClosedWorld` on
+/// and the file not below a gem project nested inside its checked root
+/// (`GemScopedFiles`, issue #6 FP-A).
+fn closed_world_for(db: &dyn salsa::Database, file: SourceFile) -> bool {
+    crate::ClosedWorld::try_get(db).is_some_and(|cw| *cw.enabled(db))
+        && !crate::GemScopedFiles::try_get(db).is_some_and(|g| g.paths(db).contains(file.path(db)))
+}
+
 fn check_file_inner(
     db: &dyn salsa::Database,
     file: SourceFile,
@@ -295,6 +303,7 @@ fn check_file_inner(
         cast_comments,
         diags,
         silent: false,
+        world_closed: closed_world_for(db, file),
         dark: false,
         dark_recs: Vec::new(),
         returns: Vec::new(),
@@ -634,6 +643,7 @@ pub fn call_stats(db: &dyn salsa::Database, file: SourceFile) -> CallStats {
         cast_comments,
         diags: Vec::new(),
         silent: false,
+        world_closed: closed_world_for(db, file),
         dark: false,
         dark_recs: Vec::new(),
         returns: Vec::new(),
@@ -709,6 +719,7 @@ pub fn definition_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) 
         cast_comments,
         diags: Vec::new(),
         silent: true,
+        world_closed: closed_world_for(db, file),
         dark: false,
         dark_recs: Vec::new(),
         returns: Vec::new(),
@@ -812,6 +823,7 @@ pub fn hover_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) -> Op
         cast_comments,
         diags: Vec::new(),
         silent: true,
+        world_closed: closed_world_for(db, file),
         dark: false,
         dark_recs: Vec::new(),
         returns: Vec::new(),
@@ -895,6 +907,7 @@ pub fn constraint_report(db: &dyn salsa::Database, file: SourceFile) -> Vec<Cons
         cast_comments,
         diags: Vec::new(),
         silent: false,
+        world_closed: closed_world_for(db, file),
         dark: false,
         dark_recs: Vec::new(),
         returns: Vec::new(),
@@ -1084,6 +1097,8 @@ struct Checker<'db> {
     diags: Vec<Diagnostic>,
     /// Foreign-body return inference runs silent: no diagnostics emitted.
     silent: bool,
+    /// `closed_world_for` of the checked file, read once per checker.
+    world_closed: bool,
     /// Dark singleton census: set only by `check_file_inner` when called
     /// through `check_file_dark`. Records the `Ty::Class` arms' verdicts,
     /// never a diagnostic.
@@ -1448,7 +1463,7 @@ impl Checker<'_> {
     /// (`ita server`, LSP, corpora with gems, any library caller that
     /// didn't opt in) the checker is byte-identical to v0.
     fn closed_world(&self) -> bool {
-        crate::ClosedWorld::try_get(self.db).is_some_and(|cw| *cw.enabled(self.db))
+        self.world_closed
     }
 
     /// In go-to-definition mode, record `m`'s definition site when `target`

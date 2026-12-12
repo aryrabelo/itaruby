@@ -3,6 +3,7 @@ source "https://rubygems.org"
 # ita-2ve fixture: this Gemfile exists only to be DISCOVERED. Checking
 # this directory as its own root (`ita check .../with_gemfile`) turns
 # closed-world core checking off -> the typo in narrowing_core_typo.rb
-# stays silent. Checking testdata/ as the root does NOT see it (discovery
-# only walks upward), so the same typo fires there — both directions are
-# asserted by crates/itaruby/tests/core_closed_world_cli.rs.
+# stays silent. Checked from a parent root it keeps that file silent too
+# (issue #6 FP-A: a nested gem project scopes the files below it), while
+# the sibling typos outside this directory still fire — both directions
+# are asserted by crates/itaruby/tests/core_closed_world_cli.rs.

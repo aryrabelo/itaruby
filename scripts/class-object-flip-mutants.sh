@@ -153,6 +153,35 @@
 #         `Module.prepend`)
 #         -> core_call_mixin_order_unproven_stays_silent must fail: the
 #            call-first reading judges `cco_size(2, 3)` a false E0102
+#   CO-FG1 the walker stops reading the `prepended` hook's `class << base`
+#         (issue #6, FP-G: spree's `Spree::ServiceModule::Base`)
+#         -> base_singleton_hook_resolves_on_the_class_object_track must
+#            fail: `FpgCreate.fpg_call` is E0101 again
+#   CO-FG2 `class << base; include M` stops being read as an edge
+#         -> base_singleton_hook_include_arity_is_checked must fail: the
+#            zero-argument `fgi_find` goes silent instead of E0102
+#   CO-FG3 every readable hook mixin blinds the class object instead of
+#         becoming its edge
+#         -> base_singleton_hook_typo_still_accuses must fail
+#   CO-FG4 the hook stops matching its keyword (`included` runs on
+#         `prepend` too)
+#         -> base_singleton_hook_wrong_keyword_still_accuses must fail
+#   CO-FG5 the class-object lookup ignores an unreadable hook install
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail: `FguCreate.fgu_level` is a false E0101
+#   CO-FG6 a `class << base` the shallow pass does not reach stops
+#         counting as unreadable
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail on `FguGate.fgu_gate`
+#   CO-FG7 an unreadable install opens the whole class, both tracks
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail: the instance-track `fgu_absent` goes silent
+#   CO-FG8 a hook that rebinds `base` is read as if it had not
+#         -> base_singleton_hook_rebound_base_still_accuses must fail
+#   CO-FG9 a parent's self-send stops seeing its subclass's unreadable
+#         class object
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail on `FguParent`'s `fgu_level`
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -411,11 +440,14 @@ mutant CO-Q "$CHK" \
   'THE FLIP: the class-object E0101 emission is cut'
 
 mutant CO-R "$IDX" \
-  '            if class.open {
+  '            if class.open || class.singleton_unreadable {
                 return MethodLookup::Inconclusive;
             }
             if let Some(m) = class.singleton_methods.get(name) {' \
-  '            if let Some(m) = class.singleton_methods.get(name) {' \
+  '            if class.singleton_unreadable {
+                return MethodLookup::Inconclusive;
+            }
+            if let Some(m) = class.singleton_methods.get(name) {' \
   unrecognized_class_body_call_keeps_the_receiver_open \
   'THE LOOKUP GATE: an open singleton ancestor is treated as closed and emits E0101'
 
@@ -609,6 +641,77 @@ mutant CO-Z8 "$IDX" \
   '' \
   core_call_mixin_order_unproven_stays_silent \
   'a link tier picks the call form over a later keyword prepend: two competing cco_size definitions read as the narrow one'
+
+mutant CO-FG1 "$IDX" \
+  '                        if name == "included" || name == "prepended" {
+                            self.harvest_base_singleton(i, &def, name == "prepended");' \
+  '                        if name == "included" {
+                            self.harvest_base_singleton(i, &def, name == "prepended");' \
+  base_singleton_hook_resolves_on_the_class_object_track \
+  'the walker stops reading the prepended hook: spree'"'"'s Callable never reaches the prepender'"'"'s class object'
+
+mutant CO-FG2 "$IDX" \
+  '        b"include" => false,
+        b"prepend" => true,
+        _ => return None,' \
+  '        b"prepend" => true,
+        _ => return None,' \
+  base_singleton_hook_include_arity_is_checked \
+  'class << base; include M stops being an edge: its signature is no longer checked'
+
+mutant CO-FG3 "$IDX" \
+  '        let Some((prepend, module)) = edge else {
+            index.classes[i].singleton_unreadable = true;
+            continue;
+        };' \
+  '        let Some((prepend, module)) = edge else {
+            index.classes[i].singleton_unreadable = true;
+            continue;
+        };
+        index.classes[i].singleton_unreadable = true;' \
+  base_singleton_hook_typo_still_accuses \
+  'a readable hook mixin blinds the class object: the misspelling goes silent'
+
+mutant CO-FG4 "$IDX" \
+  '.hook_base_singleton.iter().filter(|h| h.on_prepend == on_prepend)' \
+  '.hook_base_singleton.iter().filter(|h| h.on_prepend == on_prepend || !h.on_prepend)' \
+  base_singleton_hook_wrong_keyword_still_accuses \
+  'the included hook is read on prepend: its mixin lands where Ruby never runs it'
+
+mutant CO-FG5 "$IDX" \
+  '            if class.open || class.singleton_unreadable {' \
+  '            if class.open {' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'the class-object lookup ignores an unreadable hook install: attr_accessor in class << base is a false E0101'
+
+mutant CO-FG6 "$IDX" \
+  '        if count_base_singleton_classes(&body, &pname) > read {' \
+  '        if count_base_singleton_classes(&body, &pname) > read + 1 {' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'a class << base inside a conditional reads as absent: fgu_gate is a false E0101'
+
+mutant CO-FG7 "$IDX" \
+  '            index.classes[i].singleton_unreadable = true;
+            continue;' \
+  '            index.classes[i].open = true;
+            continue;' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'an unreadable install opens both tracks: the instance-track fgu_absent goes silent'
+
+mutant CO-FG8 "$IDX" \
+  '        if local_rebound(&body, &pname) {
+            return;
+        }
+        let nesting = self.fragments[i].nesting.clone();' \
+  '        let nesting = self.fragments[i].nesting.clone();' \
+  base_singleton_hook_rebound_base_still_accuses \
+  'a rebound base is read as the mixer: FgrCallable is credited to the prepender'
+
+mutant CO-FG9 "$IDX" \
+  '                if class.open || (singleton && class.singleton_unreadable) || map.contains_key(name) {' \
+  '                if class.open || map.contains_key(name) {' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'a parent self-send ignores its unreadable subclass: FguParent'"'"'s fgu_level is a false E0101'
 
 echo
 if (( fail )); then

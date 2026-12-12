@@ -356,6 +356,33 @@ impl MethodDef {
     }
 }
 
+/// Issue #6, FP-G: one statement of a `class << base` body written in a
+/// module's own `def self.included(base)` / `def self.prepended(base)`
+/// hook — spree's `Spree::ServiceModule::Base`:
+///
+/// ```ruby
+/// def self.prepended(base)
+///   class << base
+///     prepend Callable
+///   end
+/// end
+/// ```
+///
+/// Ruby runs the hook on the module's direct mixer, so `Callable` lands
+/// on THAT class object (`apply_base_singleton_hooks`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BaseSingletonInstall {
+    /// The hook that runs it: `prepended` (on `prepend`) or `included`
+    /// (on `include`).
+    pub on_prepend: bool,
+    /// `(prepend, module)` for a one-constant `include`/`prepend`; `None`
+    /// for anything this read cannot enumerate, which leaves the mixer's
+    /// singleton surface unreadable.
+    pub mixin: Option<(bool, String)>,
+    /// The hook's lexical nesting, where `module` resolves.
+    pub nesting: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClassFragment {
     /// Fully nested constant path, e.g. `Foo::Bar`.
@@ -444,6 +471,9 @@ pub struct ClassFragment {
     /// hold any name, so `apply_extended_hooks` opens it (fail-closed,
     /// invariant #1: silence, never a fabricated accusation).
     pub hook_installs_opaque: bool,
+    /// Issue #6, FP-G: the `class << base` statements of this module's
+    /// `included`/`prepended` hook — see `BaseSingletonInstall`.
+    pub hook_base_singleton: Vec<BaseSingletonInstall>,
 }
 
 impl ClassFragment {
@@ -469,6 +499,7 @@ impl ClassFragment {
             hook_instance_installs: Vec::new(),
             hook_singleton_installs: Vec::new(),
             hook_installs_opaque: false,
+            hook_base_singleton: Vec::new(),
         }
     }
 }
@@ -2927,6 +2958,40 @@ impl DefWalker<'_> {
     }
 
 
+    /// Issue #6, FP-G: the `class << base` statements written directly in
+    /// an `included`/`prepended` hook (see `BaseSingletonInstall`). Each
+    /// statement of such a body is a one-constant `include`/`prepend` or
+    /// unreadable. A `class << base` this shallow pass does not reach
+    /// (inside a conditional or a block) is unreadable too, and a hook
+    /// that can rebind `base` records nothing: its `class << base` may
+    /// name another object.
+    fn harvest_base_singleton(&mut self, i: usize, def: &ruby_prism::DefNode, on_prepend: bool) {
+        let Some(pname) = Self::hook_receiver_param_name(def) else { return };
+        let Some(body) = def.body() else { return };
+        if local_rebound(&body, &pname) {
+            return;
+        }
+        let nesting = self.fragments[i].nesting.clone();
+        let mut read = 0usize;
+        if let Some(stmts) = body.as_statements_node() {
+            for stmt in &stmts.body() {
+                let Some(sc) = stmt.as_singleton_class_node() else { continue };
+                if !hook_param_read(&sc.expression(), &pname) {
+                    continue;
+                }
+                read += 1;
+                for mixin in base_singleton_mixins(sc.body().as_ref()) {
+                    let install = BaseSingletonInstall { on_prepend, mixin, nesting: nesting.clone() };
+                    self.fragments[i].hook_base_singleton.push(install);
+                }
+            }
+        }
+        if count_base_singleton_classes(&body, &pname) > read {
+            let install = BaseSingletonInstall { on_prepend, mixin: None, nesting };
+            self.fragments[i].hook_base_singleton.push(install);
+        }
+    }
+
     /// The hook's receiver parameter name when `def` is exactly the literal
     /// `def self.included(base)` shape — one required positional parameter
     /// and nothing else (no optionals/rest/posts/keywords/kwrest/block).
@@ -3477,6 +3542,12 @@ impl DefWalker<'_> {
                         // `harvest_extended_hook`.
                         if name == "extended" {
                             self.harvest_extended_hook(i, &def);
+                        }
+                        // Issue #6, FP-G: `class << base` in an
+                        // `included`/`prepended` hook — see
+                        // `harvest_base_singleton`.
+                        if name == "included" || name == "prepended" {
+                            self.harvest_base_singleton(i, &def, name == "prepended");
                         }
                     } else {
                         self.fragments[i].methods.push(md);
@@ -5479,6 +5550,13 @@ pub struct ClassDef {
     pub hook_instance_installs: Vec<(String, (usize, usize), SourceFile)>,
     pub hook_singleton_installs: Vec<(String, (usize, usize), SourceFile)>,
     pub hook_installs_opaque: bool,
+    /// See `ClassFragment::hook_base_singleton`, merged across fragments.
+    pub hook_base_singleton: Vec<BaseSingletonInstall>,
+    /// Issue #6, FP-G: an `included`/`prepended` hook this class triggered
+    /// put something on its class object that no read here enumerates.
+    /// Only the singleton track is unknown (`lookup_singleton`); the
+    /// instance track stays checkable.
+    pub singleton_unreadable: bool,
     /// Table this class maps to, if it looks like an `ActiveRecord` model.
     pub table_name: Option<TableNameDecl>,
 }
@@ -5879,6 +5957,9 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     // `apply_concern_class_methods` above has already added its own
     // `ClassMethods` edges to the same field this pass walks).
     apply_extended_hooks(&mut index);
+    // Issue #6, FP-G: the same reading for an `included`/`prepended`
+    // hook's `class << base`, on the merged include/prepend edges.
+    apply_base_singleton_hooks(&mut index);
     // Issue #6, FP-B: a top-level module the project only ever wrote as a
     // namespace is a reopened gem namespace by shape. Runs last of the
     // merge passes because it reads each module's FINAL surface — see
@@ -6348,6 +6429,7 @@ fn merge_hook_installs(class: &mut ClassDef, frag: &ClassFragment, file: SourceF
         class.hook_singleton_installs.push((name.clone(), *span, file));
     }
     class.hook_installs_opaque |= frag.hook_installs_opaque;
+    class.hook_base_singleton.extend(frag.hook_base_singleton.iter().cloned());
 }
 
 /// Bead ita-exc defect B: resolve every constant PATH write (`A::B =
@@ -6708,6 +6790,49 @@ fn apply_one_extended_hook(index: &mut ProjectIndex, extender: ClassId, module: 
     }
 }
 
+/// Issue #6, FP-G: what a module's `included`/`prepended` hook puts on
+/// `base`'s class object through `class << base` lands on each class that
+/// mixes the module in DIRECTLY with the matching keyword: Ruby runs
+/// `prepended` on `prepend` and `included` on `include`, and a module
+/// that includes the hook's module receives the edge itself, never its
+/// own includers. A readable mixin becomes the mixer's singleton edge,
+/// resolved in the hook's scope and written absolute (the mixer resolves
+/// `extends` in its own), and a prepend also lands in
+/// `singleton_prepends`, where it shadows a signed singleton method
+/// (`poison_prepend_shadowed_contracts`). An unreadable statement, or a
+/// module that does not resolve, makes only the mixer's singleton surface
+/// unknown (`ClassDef::singleton_unreadable`).
+fn apply_base_singleton_hooks(index: &mut ProjectIndex) {
+    let mut edges: Vec<(usize, Option<(bool, ClassId)>)> = Vec::new();
+    for (i, class) in index.classes.iter().enumerate() {
+        let mixed = class.includes.iter().map(|n| (false, n)).chain(class.prepends.iter().map(|n| (true, n)));
+        for (on_prepend, name) in mixed {
+            let Some(module) = index.resolve_const(&class.nesting, name) else { continue };
+            for install in index.class(module).hook_base_singleton.iter().filter(|h| h.on_prepend == on_prepend) {
+                let edge = install
+                    .mixin
+                    .as_ref()
+                    .and_then(|(prepend, path)| index.resolve_const(&install.nesting, path).map(|m| (*prepend, m)));
+                edges.push((i, edge));
+            }
+        }
+    }
+    for (i, edge) in edges {
+        let Some((prepend, module)) = edge else {
+            index.classes[i].singleton_unreadable = true;
+            continue;
+        };
+        let path = format!("::{}", index.class(module).path);
+        let class = &mut index.classes[i];
+        if prepend && !class.singleton_prepends.contains(&path) {
+            class.singleton_prepends.push(path.clone());
+        }
+        if !class.extends.contains(&path) {
+            class.extends.push(path);
+        }
+    }
+}
+
 /// First-wins for the body, as every merge here. An install over a method
 /// the extender already defines runs when `extend` runs, so the written
 /// signature of that method is no longer proven to govern it.
@@ -6857,6 +6982,53 @@ impl<'pr> Visit<'pr> for NestedDefScan<'_> {
 fn hook_param_read(node: &Node<'_>, pname: &str) -> bool {
     node.as_local_variable_read_node()
         .is_some_and(|read| String::from_utf8_lossy(read.name().as_slice()) == pname)
+}
+
+/// The mixins one `class << base` body puts on `base`'s class object, one
+/// entry per statement (see `BaseSingletonInstall`). Only a one-constant
+/// `include`/`prepend` is read. `extend` there reaches the singleton's own
+/// singleton, but an `extended` hook it runs receives that singleton as
+/// its base, and nothing here reads what that hook installs.
+fn base_singleton_mixins(body: Option<&Node<'_>>) -> Vec<Option<(bool, String)>> {
+    let Some(body) = body else { return Vec::new() };
+    let Some(stmts) = body.as_statements_node() else { return vec![None] };
+    stmts.body().iter().map(|stmt| base_singleton_mixin(&stmt)).collect()
+}
+
+fn base_singleton_mixin(stmt: &Node<'_>) -> Option<(bool, String)> {
+    let call = stmt.as_call_node()?;
+    if call.receiver().is_some() || call.block().is_some() {
+        return None;
+    }
+    let prepend = match call.name().as_slice() {
+        b"include" => false,
+        b"prepend" => true,
+        _ => return None,
+    };
+    let mut args = call.arguments()?.arguments().iter();
+    let module = const_path_str(&args.next()?)?;
+    args.next().is_none().then_some((prepend, module))
+}
+
+/// How many `class << <name>` nodes `node` holds, at any depth: the
+/// surplus over those `harvest_base_singleton` read is a `class << base`
+/// it never modelled.
+fn count_base_singleton_classes(node: &Node<'_>, name: &str) -> usize {
+    struct Counter<'a> {
+        name: &'a str,
+        n: usize,
+    }
+    impl<'pr> Visit<'pr> for Counter<'_> {
+        fn visit_singleton_class_node(&mut self, node: &ruby_prism::SingletonClassNode<'pr>) {
+            if hook_param_read(&node.expression(), self.name) {
+                self.n += 1;
+            }
+            ruby_prism::visit_singleton_class_node(self, node);
+        }
+    }
+    let mut c = Counter { name, n: 0 };
+    c.visit(node);
+    c.n
 }
 
 /// The names `<base>.delegate` installs when it is called ON the base,
@@ -8969,6 +9141,8 @@ impl ProjectIndex {
             hook_instance_installs: Vec::new(),
             hook_singleton_installs: Vec::new(),
             hook_installs_opaque: false,
+            hook_base_singleton: Vec::new(),
+            singleton_unreadable: false,
             table_name: None,
         });
         self.by_path.insert(path.to_string(), id);
@@ -9358,7 +9532,7 @@ impl ProjectIndex {
                 } else {
                     &class.methods
                 };
-                if class.open || map.contains_key(name) {
+                if class.open || (singleton && class.singleton_unreadable) || map.contains_key(name) {
                     return true;
                 }
                 stack.push(kid);
@@ -9527,7 +9701,7 @@ impl ProjectIndex {
         let (ancestors, complete) = self.ancestors(id);
         for &a in &ancestors {
             let class = self.class(a);
-            if class.open {
+            if class.open || class.singleton_unreadable {
                 return MethodLookup::Inconclusive;
             }
             if let Some(m) = class.singleton_methods.get(name) {

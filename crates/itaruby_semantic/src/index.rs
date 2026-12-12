@@ -9298,11 +9298,30 @@ impl ProjectIndex {
         }
         // A module's instance methods run with `self` = the including
         // class, which we don't know from here: never claim NotFound.
-        if complete && !self.class(id).is_module && !self.abstract_family_defines(id, name) {
-            MethodLookup::NotFound
-        } else {
-            MethodLookup::Inconclusive
+        if complete && !self.class(id).is_module {
+            // Issue #6 FP-O (2026-12-11, measured on zammad): a complete
+            // chain ends in the implicit `Object` terminator, so dispatch
+            // continues `Object` -> `Kernel` -> `BasicObject`, and a
+            // project reopening of those names defines methods every
+            // instance answers. zammad's `lib/core_ext/kernel.rb` is
+            // `module Kernel; def __(string)`, and its 222 receiverless
+            // `__('...')` calls read as E0101. Same consult and same rules
+            // as the class-object track (`core_object_instance_surface`):
+            // those links are shared by every receiver, so it is Found-only
+            // and keyed on a literal definition of the NAME; an unreadable
+            // reopening or mixin never answers `Inconclusive`. A chain that
+            // reaches `BasicObject` some other way never gets here: a
+            // `< BasicObject` header is unresolved (incomplete) unless the
+            // project reopens it, and a reopening is open, which the walk
+            // above already answered.
+            if let Some(found) = self.core_chain_definition(&["Object", "Kernel", "BasicObject"], name) {
+                return found;
+            }
+            if !self.abstract_family_defines(id, name) {
+                return MethodLookup::NotFound;
+            }
         }
+        MethodLookup::Inconclusive
     }
 
     /// Does any descendant of `id` define `name`? A self-send inside a
@@ -9627,6 +9646,19 @@ impl ProjectIndex {
         object_class.iter().find_map(|path| self.core_link_surface(path, name))
     }
 
+    /// The first literal definition of `name` in the PROJECT reopenings
+    /// of `object_class` (core classes in dispatch order), reading each
+    /// reopening's prepends, own methods and includes in MRO order. A
+    /// missing fragment is skipped. Found-only: openness never answers
+    /// here, because every receiver shares these links. Shared by the
+    /// class-object track (`core_link_surface`) and the instance track
+    /// (`lookup_method`).
+    fn core_chain_definition(&self, object_class: &[&str], name: &str) -> Option<MethodLookup<'_>> {
+        object_class
+            .iter()
+            .find_map(|path| self.by_path.get(*path).and_then(|&cid| self.core_reopening_surface(cid, name)))
+    }
+
     /// One link of the class-object chain, nearest first: a called
     /// `Module.prepend(M)`, then the project reopening of the link, then a
     /// called `Module.include(M)`.
@@ -9634,7 +9666,7 @@ impl ProjectIndex {
         if let Some(found) = self.core_call_mixin_definition(path, true, name) {
             return Some(found);
         }
-        if let Some(found) = self.by_path.get(path).and_then(|&cid| self.core_reopening_surface(cid, name)) {
+        if let Some(found) = self.core_chain_definition(&[path], name) {
             return Some(found);
         }
         self.core_call_mixin_definition(path, false, name)

@@ -4,7 +4,6 @@
 {"code":"E0101","column":14,"line":75,"message":"undefined method `Pathname` for class `Cask::TokenGenerator`","path":"brew/Library/Homebrew/cask/token_generator.rb","severity":"error"}
 {"code":"E0101","column":46,"line":75,"message":"undefined method `Pathname` for class `Cask::TokenGenerator`","path":"brew/Library/Homebrew/cask/token_generator.rb","severity":"error"}
 {"code":"E0101","column":18,"line":112,"message":"undefined method `Pathname` for class `Cask::TokenGenerator`","path":"brew/Library/Homebrew/cask/token_generator.rb","severity":"error"}
-{"code":"E0101","column":24,"line":162,"message":"undefined method `present?` for `Homebrew::BumpVersionParser`","path":"brew/Library/Homebrew/dev-cmd/bump-cask-pr.rb","severity":"error"}
 {"code":"E0104","column":23,"line":10,"message":"unresolved constant `Sorbet::Private::Static::ENVClass`","path":"brew/Library/Homebrew/extend/ENV/sensitive.rb","severity":"warning"}
 {"code":"E0104","column":23,"line":20,"message":"unresolved constant `Sorbet::Private::Static::ENVClass`","path":"brew/Library/Homebrew/extend/ENV/shared.rb","severity":"warning"}
 {"code":"E0104","column":47,"line":56,"message":"unresolved constant `REXML::Document`","path":"brew/Library/Homebrew/livecheck/strategy/xml.rb","severity":"warning"}

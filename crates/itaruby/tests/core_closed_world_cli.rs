@@ -126,10 +126,11 @@ fn gemfile_lock_and_gemspec_also_open_the_world() {
 }
 
 /// The checked-in `with_gemfile/` fixture: silent when checked as its own
-/// root (Gemfile discovered upward), and the Gemfile nested below
-/// `testdata/` does NOT open the world for the sibling fixtures — per-root
-/// discovery only walks upward. Both directions asserted in one run over
-/// the fixture dir and one over the parent `core_conclusive/` dir.
+/// root (Gemfile discovered upward), silent from the parent root too
+/// (issue #6 FP-A: the nested Gemfile scopes the files below it), and the
+/// nested Gemfile does NOT open the world for the sibling fixtures. Both
+/// directions asserted in one run over the fixture dir and one over the
+/// parent `core_conclusive/` dir.
 #[test]
 fn with_gemfile_fixture_is_per_root() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/core_conclusive");
@@ -155,10 +156,103 @@ fn with_gemfile_fixture_is_per_root() {
         text.contains("ivar_core_typo.rb") && text.contains("push"),
         "ivar typo must fire too, got: {text}"
     );
-    for quiet in ["core_real_method_silent.rb", "reopened_core_silent.rb"] {
+    for quiet in ["core_real_method_silent.rb", "reopened_core_silent.rb", "with_gemfile/"] {
         assert!(
             !text.contains(quiet),
             "{quiet} must stay silent in the merged run, got: {text}"
         );
     }
+}
+
+/// Issue #6, FP-A (spree: ~834 errors): a monorepo checked from a root
+/// with no Gemfile of its own, the app in `core/` beside `core/Gemfile`.
+/// Discovery walks upward only, so the root read as gemless and every
+/// `ActiveSupport` core extension under `core/` became an E0101. MRI with
+/// activesupport 7.1.3 runs this body clean (`1 day`, `"a b"`, `true`).
+/// Control in the same run: a typo in a file at the root, outside the
+/// nested gem project, still fires — the scope is per file, not per run.
+#[test]
+fn nested_gem_project_scopes_its_files_out_of_the_closed_world() {
+    let dir = tmpdir("core-closed-monorepo");
+    let core = dir.join("core");
+    std::fs::create_dir_all(core.join("app/models")).unwrap();
+    write(&core, "Gemfile", "source \"https://rubygems.org\"\ngem \"activesupport\"\n");
+    write(
+        &core.join("app/models"),
+        "order.rb",
+        "class Order\n  def due\n    1.day\n  end\n\n  def label\n    \"  a   b \".squish\n  end\n\n  def given\n    \"x\".present?\n  end\nend\n",
+    );
+    write(
+        &dir,
+        "p5_narrowing_bug.rb",
+        "# typed: true\nclass Appender\n  def append(x)\n    if x.is_a?(String)\n      x.pushh(1)\n    end\n    x\n  end\nend\n\nAppender.new.append(\"a\")\n",
+    );
+    let out = run_check(&dir);
+    let text = stdout(&out);
+    assert!(
+        !text.contains("order.rb"),
+        "a file below a nested Gemfile must not be checked as gemless, got: {text}"
+    );
+    assert!(
+        text.contains("p5_narrowing_bug.rb") && text.contains("E0101") && text.contains("pushh"),
+        "a root file outside the nested gem project must still fire E0101, got: {text}"
+    );
+    assert_eq!(out.status.code(), Some(1), "the conclusive E0101 must fail the run, got: {text}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Review of #21: the walker skips symlinks, but an explicit argument can
+/// name one. `ita check root root/core/app/models/order.rb`, the link
+/// resolving outside the nested gem project: a resolved-path-only scan
+/// never sees `core/Gemfile` and the closed world accused its `1.day`.
+/// Same run, same control as above: the root's own typo still fires.
+#[test]
+fn symlinked_file_below_a_nested_gem_project_stays_scoped() {
+    let dir = tmpdir("core-closed-monorepo-symlink");
+    let root = dir.join("root");
+    let elsewhere = dir.join("elsewhere");
+    std::fs::create_dir_all(root.join("core/app/models")).unwrap();
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    write(&root.join("core"), "Gemfile", "source \"https://rubygems.org\"\ngem \"activesupport\"\n");
+    write(&elsewhere, "order.rb", "class Order\n  def due\n    1.day\n  end\nend\n");
+    std::os::unix::fs::symlink(elsewhere.join("order.rb"), root.join("core/app/models/order.rb")).unwrap();
+    write(
+        &root,
+        "p5_narrowing_bug.rb",
+        "# typed: true\nclass Appender\n  def append(x)\n    if x.is_a?(String)\n      x.pushh(1)\n    end\n    x\n  end\nend\n\nAppender.new.append(\"a\")\n",
+    );
+    let link = root.join("core/app/models/order.rb");
+    let out = Command::new(env!("CARGO_BIN_EXE_ita")).arg("check").arg(&root).arg(&link).output().unwrap();
+    let text = stdout(&out);
+    assert!(!text.contains("order.rb"), "a symlinked file below a nested Gemfile must stay scoped, got: {text}");
+    assert!(
+        text.contains("p5_narrowing_bug.rb") && text.contains("E0101") && text.contains("pushh"),
+        "the root's own typo must still fire E0101, got: {text}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Review of #21: a directory that can be traversed but not listed hides
+/// whether a `*.gemspec` sits in it. Reading that as "no gems" accused the
+/// `1.day` below it; an unreadable listing is a marker (fail closed).
+#[test]
+fn unlistable_directory_counts_as_a_gem_marker() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tmpdir("core-closed-unlistable");
+    let core = dir.join("core");
+    std::fs::create_dir_all(core.join("app")).unwrap();
+    write(&core, "core.gemspec", "Gem::Specification.new\n");
+    write(&core.join("app"), "order.rb", "class Order\n  def due\n    1.day\n  end\nend\n");
+    std::fs::set_permissions(&core, std::fs::Permissions::from_mode(0o311)).unwrap();
+    let ran = std::fs::read_dir(&core).is_err().then(|| run_check(&core.join("app/order.rb")));
+    // Restore before asserting, so a failure never leaves an unremovable
+    // tree behind for the next run.
+    std::fs::set_permissions(&core, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    let Some(out) = ran else {
+        eprintln!("skipped: this process still lists a 0o311 directory, so the fixture cannot exist here");
+        return;
+    };
+    let text = stdout(&out);
+    assert!(!text.contains("E0101"), "a file below an unlistable directory must stay silent, got: {text}");
 }

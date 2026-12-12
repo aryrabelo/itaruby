@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "7af022400afb2c31fbf0aac937fd69cd985ec53b",
+  "commit": "4ade1b760fd74a4ed6db1c383ebd12878af2ddbd",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -93,7 +93,7 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 5.77,
+            "ms": 6.11,
             "ceiling_ms": 7.04
           }
         }
@@ -128,7 +128,7 @@
               "errors": 2,
               "warnings": 871,
               "lines": 873,
-              "seconds": 1.711,
+              "seconds": 1.792,
               "ceiling_s": 3.0
             },
             {
@@ -139,7 +139,7 @@
               "errors": 0,
               "warnings": 973,
               "lines": 973,
-              "seconds": 0.683,
+              "seconds": 0.697,
               "ceiling_s": 2.0
             },
             {
@@ -150,7 +150,7 @@
               "errors": 10,
               "warnings": 1929,
               "lines": 1939,
-              "seconds": 5.055,
+              "seconds": 5.012,
               "ceiling_s": 10.0
             },
             {
@@ -166,7 +166,7 @@
               "errors": 53,
               "warnings": 1072,
               "lines": 1125,
-              "seconds": 1.266,
+              "seconds": 1.337,
               "ceiling_s": 2.0
             },
             {
@@ -177,7 +177,7 @@
               "errors": 23,
               "warnings": 113,
               "lines": 136,
-              "seconds": 1.185,
+              "seconds": 1.252,
               "ceiling_s": 5.0
             }
           ]

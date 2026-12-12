@@ -318,5 +318,25 @@
       "contradicts": 0.11,
       "says_nothing": 0.76
     }
+  },
+  "83adefc8604bc49b8e89faa8685bd129c2a42bac4f3e42a4e9d313bccc9c657a": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.91,
+    "probabilities": {
+      "supports": 0.94,
+      "contradicts": 0.04,
+      "says_nothing": 0.02
+    }
+  },
+  "ddd6d4ddf397aeffbd2988c20517486d7845b735887f3c7167d4691a67b3cda5": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.61,
+    "probabilities": {
+      "supports": 0.17,
+      "contradicts": 0.09,
+      "says_nothing": 0.74
+    }
   }
 }

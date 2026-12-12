@@ -299,68 +299,16 @@
 {"code":"E0104","column":7,"line":32,"message":"unresolved constant `Telegram::Bot::Client`","path":"zammad/app/jobs/communicate_telegram_job.rb","severity":"warning"}
 {"code":"E0104","column":20,"line":43,"message":"unresolved constant `Faraday::UploadIO`","path":"zammad/app/jobs/communicate_telegram_job.rb","severity":"warning"}
 {"code":"E0104","column":19,"line":35,"message":"unresolved constant `ActiveRecord::SessionStore::Session`","path":"zammad/app/jobs/session_timeout_job.rb","severity":"warning"}
-{"code":"E0101","column":5,"line":6,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":5,"line":10,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":17,"line":21,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":26,"line":25,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":26,"line":28,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":26,"line":29,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":26,"line":34,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":26,"line":37,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":26,"line":38,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":43,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":45,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":55,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":57,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":67,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":69,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":79,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":22,"line":81,"message":"undefined method `__` for `AI::Agent::Type::CustomAIAgent`","path":"zammad/app/models/ai/agent/type/custom_ai_agent.rb","severity":"error"}
-{"code":"E0101","column":5,"line":6,"message":"undefined method `__` for `AI::Agent::Type::TicketGroupDispatcher`","path":"zammad/app/models/ai/agent/type/ticket_group_dispatcher.rb","severity":"error"}
-{"code":"E0101","column":5,"line":10,"message":"undefined method `__` for `AI::Agent::Type::TicketGroupDispatcher`","path":"zammad/app/models/ai/agent/type/ticket_group_dispatcher.rb","severity":"error"}
-{"code":"E0101","column":17,"line":16,"message":"undefined method `__` for `AI::Agent::Type::TicketGroupDispatcher`","path":"zammad/app/models/ai/agent/type/ticket_group_dispatcher.rb","severity":"error"}
-{"code":"E0101","column":38,"line":23,"message":"undefined method `__` for `AI::Agent::Type::TicketGroupDispatcher`","path":"zammad/app/models/ai/agent/type/ticket_group_dispatcher.rb","severity":"error"}
-{"code":"E0101","column":38,"line":24,"message":"undefined method `__` for `AI::Agent::Type::TicketGroupDispatcher`","path":"zammad/app/models/ai/agent/type/ticket_group_dispatcher.rb","severity":"error"}
-{"code":"E0101","column":38,"line":25,"message":"undefined method `__` for `AI::Agent::Type::TicketGroupDispatcher`","path":"zammad/app/models/ai/agent/type/ticket_group_dispatcher.rb","severity":"error"}
-{"code":"E0101","column":5,"line":6,"message":"undefined method `__` for `AI::Agent::Type::TicketPrioritizer`","path":"zammad/app/models/ai/agent/type/ticket_prioritizer.rb","severity":"error"}
-{"code":"E0101","column":5,"line":10,"message":"undefined method `__` for `AI::Agent::Type::TicketPrioritizer`","path":"zammad/app/models/ai/agent/type/ticket_prioritizer.rb","severity":"error"}
-{"code":"E0101","column":17,"line":20,"message":"undefined method `__` for `AI::Agent::Type::TicketPrioritizer`","path":"zammad/app/models/ai/agent/type/ticket_prioritizer.rb","severity":"error"}
-{"code":"E0101","column":38,"line":28,"message":"undefined method `__` for `AI::Agent::Type::TicketPrioritizer`","path":"zammad/app/models/ai/agent/type/ticket_prioritizer.rb","severity":"error"}
-{"code":"E0101","column":38,"line":29,"message":"undefined method `__` for `AI::Agent::Type::TicketPrioritizer`","path":"zammad/app/models/ai/agent/type/ticket_prioritizer.rb","severity":"error"}
-{"code":"E0101","column":38,"line":30,"message":"undefined method `__` for `AI::Agent::Type::TicketPrioritizer`","path":"zammad/app/models/ai/agent/type/ticket_prioritizer.rb","severity":"error"}
-{"code":"E0101","column":5,"line":51,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":5,"line":55,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":19,"line":123,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":31,"line":127,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":22,"line":134,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":22,"line":138,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":22,"line":143,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":22,"line":147,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":24,"line":153,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":24,"line":157,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":17,"line":164,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":25,"line":168,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":37,"line":172,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":38,"line":173,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":41,"line":174,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":25,"line":176,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":25,"line":183,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":25,"line":187,"message":"undefined method `__` for `AI::Agent::Type::TicketTagger`","path":"zammad/app/models/ai/agent/type/ticket_tagger.rb","severity":"error"}
-{"code":"E0101","column":5,"line":6,"message":"undefined method `__` for `AI::Agent::Type::TicketTitleRewriter`","path":"zammad/app/models/ai/agent/type/ticket_title_rewriter.rb","severity":"error"}
-{"code":"E0101","column":5,"line":10,"message":"undefined method `__` for `AI::Agent::Type::TicketTitleRewriter`","path":"zammad/app/models/ai/agent/type/ticket_title_rewriter.rb","severity":"error"}
 {"code":"E0104","column":12,"line":230,"message":"unresolved constant `Icalendar::Calendar`","path":"zammad/app/models/calendar.rb","severity":"warning"}
 {"code":"E0104","column":55,"line":267,"message":"unresolved constant `Icalendar::Values::Date`","path":"zammad/app/models/calendar.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":345,"message":"unresolved constant `Biz::Schedule`","path":"zammad/app/models/calendar.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":448,"message":"unresolved constant `Biz`","path":"zammad/app/models/calendar.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":451,"message":"unresolved constant `Biz`","path":"zammad/app/models/calendar.rb","severity":"warning"}
-{"code":"E0101","column":45,"line":36,"message":"undefined method `__` for `Channel::Driver::Sms::Base`","path":"zammad/app/models/channel/driver/sms/base.rb","severity":"error"}
-{"code":"E0101","column":45,"line":39,"message":"undefined method `__` for `Channel::Driver::Sms::Base`","path":"zammad/app/models/channel/driver/sms/base.rb","severity":"error"}
 {"code":"E0104","column":14,"line":108,"message":"unresolved constant `::MessageBird::Client`","path":"zammad/app/models/channel/driver/sms/message_bird.rb","severity":"warning"}
 {"code":"E0104","column":50,"line":44,"message":"unresolved constant `Twilio::TwiML::MessagingResponse`","path":"zammad/app/models/channel/driver/sms/twilio.rb","severity":"warning"}
 {"code":"E0104","column":41,"line":53,"message":"unresolved constant `Twilio::TwiML::MessagingResponse`","path":"zammad/app/models/channel/driver/sms/twilio.rb","severity":"warning"}
 {"code":"E0104","column":20,"line":91,"message":"unresolved constant `Loofah::Scrubber`","path":"zammad/app/models/channel/email_build.rb","severity":"warning"}
 {"code":"E0101","column":9,"line":100,"message":"undefined method `logger` for class `Channel::EmailBuild`","path":"zammad/app/models/channel/email_build.rb","severity":"error"}
-{"code":"E0101","column":13,"line":92,"message":"undefined method `__` for `Channel::EmailParser`","path":"zammad/app/models/channel/email_parser.rb","severity":"error"}
 {"code":"E0104","column":16,"line":13,"message":"unresolved constant `Loofah::Scrubber`","path":"zammad/app/models/channel/filter/attachment_reference_remove.rb","severity":"warning"}
 {"code":"E0104","column":20,"line":37,"message":"unresolved constant `CGI`","path":"zammad/app/models/channel/filter/attachment_reference_remove.rb","severity":"warning"}
 {"code":"E0104","column":22,"line":18,"message":"unresolved constant `TwitterCldr::Collation::Collator`","path":"zammad/app/models/concerns/can_selector/advanced_sorting/boolean_field_sort.rb","severity":"warning"}
@@ -370,40 +318,14 @@
 {"code":"E0104","column":18,"line":128,"message":"unresolved constant `Loofah::Scrubber`","path":"zammad/app/models/concerns/has_rich_text.rb","severity":"warning"}
 {"code":"E0104","column":18,"line":151,"message":"unresolved constant `Loofah::Scrubber`","path":"zammad/app/models/concerns/has_rich_text.rb","severity":"warning"}
 {"code":"E0104","column":31,"line":81,"message":"unresolved constant `Elastic::Transport::Transport::Error`","path":"zammad/app/models/concerns/has_vector_index.rb","severity":"warning"}
-{"code":"E0101","column":48,"line":156,"message":"undefined method `__` for `Cti::Driver::Base`","path":"zammad/app/models/cti/driver/base.rb","severity":"error"}
 {"code":"E0104","column":18,"line":527,"message":"unresolved constant `TelephoneNumber`","path":"zammad/app/models/cti/log.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":159,"message":"unresolved constant `Loofah::Scrubber`","path":"zammad/app/models/knowledge_base/answer/translation.rb","severity":"warning"}
 {"code":"E0104","column":20,"line":60,"message":"unresolved constant `TwitterCldr::Shared::Locale`","path":"zammad/app/models/locale.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":95,"message":"unresolved constant `TwitterCldr`","path":"zammad/app/models/locale.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":97,"message":"unresolved constant `TwitterCldr`","path":"zammad/app/models/locale.rb","severity":"warning"}
-{"code":"E0101","column":22,"line":88,"message":"undefined method `__` for `OnlineNotification::PushPayload`","path":"zammad/app/models/online_notification/push_payload.rb","severity":"error"}
 {"code":"E0104","column":18,"line":90,"message":"unresolved constant `CGI`","path":"zammad/app/models/overview.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":3,"message":"unresolved constant `ActiveRecord::SessionStore::Session`","path":"zammad/app/models/session.rb","severity":"warning"}
-{"code":"E0101","column":19,"line":13,"message":"undefined method `__` for `Setting::Validation::AIProvider`","path":"zammad/app/models/setting/validation/ai_provider.rb","severity":"error"}
-{"code":"E0101","column":19,"line":10,"message":"undefined method `__` for `Setting::Validation::AIRelevanceScore`","path":"zammad/app/models/setting/validation/ai_relevance_score.rb","severity":"error"}
-{"code":"E0101","column":19,"line":11,"message":"undefined method `__` for `Setting::Validation::ContentTranslationService`","path":"zammad/app/models/setting/validation/content_translation_service.rb","severity":"error"}
-{"code":"E0101","column":26,"line":9,"message":"undefined method `__` for `Setting::Validation::ContentTranslationServiceConfig`","path":"zammad/app/models/setting/validation/content_translation_service_config.rb","severity":"error"}
-{"code":"E0101","column":26,"line":10,"message":"undefined method `__` for `Setting::Validation::ContentTranslationServiceConfig`","path":"zammad/app/models/setting/validation/content_translation_service_config.rb","severity":"error"}
-{"code":"E0101","column":26,"line":11,"message":"undefined method `__` for `Setting::Validation::ContentTranslationServiceConfig`","path":"zammad/app/models/setting/validation/content_translation_service_config.rb","severity":"error"}
-{"code":"E0101","column":28,"line":6,"message":"undefined method `__` for `Setting::Validation::KbSelfHostedVideoServers`","path":"zammad/app/models/setting/validation/kb_self_hosted_video_servers.rb","severity":"error"}
-{"code":"E0101","column":28,"line":10,"message":"undefined method `__` for `Setting::Validation::KbSelfHostedVideoServers`","path":"zammad/app/models/setting/validation/kb_self_hosted_video_servers.rb","severity":"error"}
-{"code":"E0101","column":26,"line":16,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":12,"line":33,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":12,"line":34,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":14,"line":43,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":14,"line":44,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":12,"line":63,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":12,"line":64,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":12,"line":65,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":14,"line":75,"message":"undefined method `__` for `Setting::Validation::Saml::Security`","path":"zammad/app/models/setting/validation/saml/security.rb","severity":"error"}
-{"code":"E0101","column":7,"line":37,"message":"undefined method `__` for `Setting::Validation::Saml::TLS`","path":"zammad/app/models/setting/validation/saml/tls.rb","severity":"error"}
-{"code":"E0101","column":7,"line":39,"message":"undefined method `__` for `Setting::Validation::Saml::TLS`","path":"zammad/app/models/setting/validation/saml/tls.rb","severity":"error"}
-{"code":"E0101","column":33,"line":9,"message":"undefined method `__` for `Setting::Validation::SsoTrustedIps`","path":"zammad/app/models/setting/validation/sso_trusted_ips.rb","severity":"error"}
 {"code":"E0104","column":12,"line":22,"message":"unresolved constant `Store::Provider::S3::Error`","path":"zammad/app/models/setting/validation/storage_provider.rb","severity":"warning"}
-{"code":"E0101","column":28,"line":6,"message":"undefined method `__` for `Setting::Validation::TimeZone`","path":"zammad/app/models/setting/validation/time_zone.rb","severity":"error"}
-{"code":"E0101","column":28,"line":10,"message":"undefined method `__` for `Setting::Validation::TimeZone`","path":"zammad/app/models/setting/validation/time_zone.rb","severity":"error"}
-{"code":"E0101","column":26,"line":14,"message":"undefined method `__` for `Setting::Validation::VectorDB`","path":"zammad/app/models/setting/validation/vectordb.rb","severity":"error"}
-{"code":"E0101","column":26,"line":20,"message":"undefined method `__` for `Setting::Validation::VectorDB`","path":"zammad/app/models/setting/validation/vectordb.rb","severity":"error"}
 {"code":"E0101","column":37,"line":55,"message":"undefined method `location` for class `Store::Provider::File`","path":"zammad/app/models/store/provider/file.rb","severity":"error"}
 {"code":"E0104","column":22,"line":21,"message":"unresolved constant `Aws`","path":"zammad/app/models/store/provider/s3/config.rb","severity":"warning"}
 {"code":"E0104","column":23,"line":25,"message":"unresolved constant `Aws::Credentials`","path":"zammad/app/models/store/provider/s3/config.rb","severity":"warning"}
@@ -421,22 +343,8 @@
 {"code":"E0104","column":30,"line":47,"message":"unresolved constant `Open3`","path":"zammad/app/models/system_report/plugin/hardware.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":7,"message":"unresolved constant `Mac`","path":"zammad/app/models/system_report/plugin/mac_address.rb","severity":"warning"}
 {"code":"E0104","column":28,"line":7,"message":"unresolved constant `Mac`","path":"zammad/app/models/system_report/plugin/mac_address.rb","severity":"warning"}
-{"code":"E0101","column":45,"line":113,"message":"undefined method `__` for `Transaction::Notification`","path":"zammad/app/models/transaction/notification.rb","severity":"error"}
-{"code":"E0101","column":31,"line":224,"message":"undefined method `__` for `Transaction::Notification`","path":"zammad/app/models/transaction/notification.rb","severity":"error"}
 {"code":"E0104","column":43,"line":3,"message":"unresolved constant `SimpleDelegator`","path":"zammad/app/models/user_device/notification_presenter.rb","severity":"warning"}
-{"code":"E0101","column":5,"line":5,"message":"undefined method `__` for `Webhook::PreDefined::Mattermost`","path":"zammad/app/models/webhook/pre_defined/mattermost.rb","severity":"error"}
-{"code":"E0101","column":22,"line":31,"message":"undefined method `__` for `Webhook::PreDefined::Mattermost`","path":"zammad/app/models/webhook/pre_defined/mattermost.rb","severity":"error"}
-{"code":"E0101","column":22,"line":38,"message":"undefined method `__` for `Webhook::PreDefined::Mattermost`","path":"zammad/app/models/webhook/pre_defined/mattermost.rb","severity":"error"}
-{"code":"E0101","column":22,"line":45,"message":"undefined method `__` for `Webhook::PreDefined::Mattermost`","path":"zammad/app/models/webhook/pre_defined/mattermost.rb","severity":"error"}
-{"code":"E0101","column":5,"line":5,"message":"undefined method `__` for `Webhook::PreDefined::MicrosoftTeams`","path":"zammad/app/models/webhook/pre_defined/microsoft_teams.rb","severity":"error"}
-{"code":"E0101","column":5,"line":5,"message":"undefined method `__` for `Webhook::PreDefined::RocketChat`","path":"zammad/app/models/webhook/pre_defined/rocket_chat.rb","severity":"error"}
-{"code":"E0101","column":5,"line":5,"message":"undefined method `__` for `Webhook::PreDefined::Slack`","path":"zammad/app/models/webhook/pre_defined/slack.rb","severity":"error"}
 {"code":"E0104","column":14,"line":43,"message":"unresolved constant `Pundit::PolicyFinder`","path":"zammad/app/policies/controllers/tags_controller_policy.rb","severity":"warning"}
-{"code":"E0101","column":12,"line":26,"message":"undefined method `__` for `Ticket::SharedDraftStartPolicy`","path":"zammad/app/policies/ticket/shared_draft_start_policy.rb","severity":"error"}
-{"code":"E0101","column":29,"line":6,"message":"undefined method `__` for `Ticket::TimeAccountingPolicy`","path":"zammad/app/policies/ticket/time_accounting_policy.rb","severity":"error"}
-{"code":"E0101","column":57,"line":36,"message":"undefined method `__` for `TicketPolicy`","path":"zammad/app/policies/ticket_policy.rb","severity":"error"}
-{"code":"E0101","column":57,"line":49,"message":"undefined method `__` for `TicketPolicy`","path":"zammad/app/policies/ticket_policy.rb","severity":"error"}
-{"code":"E0101","column":20,"line":67,"message":"undefined method `__` for `TicketPolicy`","path":"zammad/app/policies/ticket_policy.rb","severity":"error"}
 {"code":"E0104","column":49,"line":3,"message":"unresolved constant `SimpleDelegator`","path":"zammad/app/services/service/ai/agent/run/perform/agent.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":241,"message":"unresolved constant `ERB`","path":"zammad/app/services/service/ai/feature.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":18,"message":"unresolved constant `Icalendar::Calendar`","path":"zammad/app/services/service/calendar/ics_file/parse.rb","severity":"warning"}
@@ -474,17 +382,12 @@
 {"code":"E0104","column":23,"line":8,"message":"unresolved constant `SimpleIDN::ACE_PREFIX`","path":"zammad/db/migrate/20221010142630_issue_2401_convert_user_login_email_to_unicode.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":25,"message":"unresolved constant `ActiveStorageBlob`","path":"zammad/db/migrate/20240909062109_add_service_name_to_active_storage_blobs.active_storage.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":76,"message":"unresolved constant `Elastic::Transport::Transport::Error`","path":"zammad/lib/ai/vectordb.rb","severity":"warning"}
-{"code":"E0101","column":32,"line":78,"message":"undefined method `__` for `AI::VectorDB`","path":"zammad/lib/ai/vectordb.rb","severity":"error"}
 {"code":"E0104","column":10,"line":318,"message":"unresolved constant `Elastic::Transport::Transport::Error`","path":"zammad/lib/ai/vectordb.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":329,"message":"unresolved constant `Elastic::Transport::Transport::Error`","path":"zammad/lib/ai/vectordb.rb","severity":"warning"}
-{"code":"E0101","column":32,"line":331,"message":"undefined method `__` for `AI::VectorDB`","path":"zammad/lib/ai/vectordb.rb","severity":"error"}
-{"code":"E0101","column":32,"line":348,"message":"undefined method `__` for `AI::VectorDB`","path":"zammad/lib/ai/vectordb.rb","severity":"error"}
-{"code":"E0101","column":41,"line":355,"message":"undefined method `__` for `AI::VectorDB`","path":"zammad/lib/ai/vectordb.rb","severity":"error"}
 {"code":"E0104","column":19,"line":24,"message":"unresolved constant `SimpleDelegator`","path":"zammad/lib/assets_set/proxy.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":25,"message":"unresolved constant `SimpleDelegator`","path":"zammad/lib/assets_set/proxy.rb","severity":"warning"}
 {"code":"E0104","column":19,"line":19,"message":"unresolved constant `SimpleDelegator`","path":"zammad/lib/assets_set.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":25,"message":"unresolved constant `ROTP::Base32`","path":"zammad/lib/auth/two_factor/authentication_method/authenticator_app.rb","severity":"warning"}
-{"code":"E0101","column":45,"line":40,"message":"undefined method `__` for `Auth::TwoFactor::AuthenticationMethod::AuthenticatorApp`","path":"zammad/lib/auth/two_factor/authentication_method/authenticator_app.rb","severity":"error"}
 {"code":"E0104","column":5,"line":12,"message":"unresolved constant `WebAuthn::Credential`","path":"zammad/lib/auth/two_factor/authentication_method/security_keys.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":28,"message":"unresolved constant `WebAuthn::Credential`","path":"zammad/lib/auth/two_factor/authentication_method/security_keys.rb","severity":"warning"}
 {"code":"E0104","column":23,"line":30,"message":"unresolved constant `WebAuthn`","path":"zammad/lib/auth/two_factor/authentication_method/security_keys.rb","severity":"warning"}
@@ -500,7 +403,6 @@
 {"code":"E0101","column":73,"line":47,"message":"undefined method `work_off` for `Delayed::Worker`","path":"zammad/lib/background_services/service/base_delayed_jobs.rb","severity":"error"}
 {"code":"E0104","column":17,"line":139,"message":"unresolved constant `Icalendar::Values::Date`","path":"zammad/lib/calendar_subscriptions/tickets.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":150,"message":"unresolved constant `Icalendar::Values::DateTime`","path":"zammad/lib/calendar_subscriptions/tickets.rb","severity":"warning"}
-{"code":"E0101","column":45,"line":31,"message":"undefined method `__` for `CalendarSubscriptions`","path":"zammad/lib/calendar_subscriptions.rb","severity":"error"}
 {"code":"E0104","column":11,"line":37,"message":"unresolved constant `Icalendar::Calendar`","path":"zammad/lib/calendar_subscriptions.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":59,"message":"unresolved constant `Icalendar::Values::DateTime`","path":"zammad/lib/calendar_subscriptions.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":60,"message":"unresolved constant `Icalendar::Values::DateTime`","path":"zammad/lib/calendar_subscriptions.rb","severity":"warning"}
@@ -551,67 +453,6 @@
 {"code":"E0104","column":11,"line":152,"message":"unresolved constant `::Clearbit`","path":"zammad/lib/enrichment/clearbit/user.rb","severity":"warning"}
 {"code":"E0104","column":20,"line":153,"message":"unresolved constant `::Clearbit::Enrichment`","path":"zammad/lib/enrichment/clearbit/user.rb","severity":"warning"}
 {"code":"E0101","column":24,"line":166,"message":"undefined method `of_role` for class `Enrichment::Clearbit::User`","path":"zammad/lib/enrichment/clearbit/user.rb","severity":"error"}
-{"code":"E0101","column":18,"line":24,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":25,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":26,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":27,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":29,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":30,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":31,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":32,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":34,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":36,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":37,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":38,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":40,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::Errors`","path":"zammad/lib/excel_sheet/ai/analytics/errors.rb","severity":"error"}
-{"code":"E0101","column":18,"line":24,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":25,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":26,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":27,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":29,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":30,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":31,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":32,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":34,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":36,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":37,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":38,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":40,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":42,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":43,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":44,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":46,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":47,"message":"undefined method `__` for `ExcelSheet::AI::Analytics::WithUsage`","path":"zammad/lib/excel_sheet/ai/analytics/with_usage.rb","severity":"error"}
-{"code":"E0101","column":18,"line":37,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":38,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":39,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":40,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":41,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":42,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":43,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":44,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":45,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":46,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":47,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":70,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":71,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":72,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":73,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":74,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":75,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":76,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":77,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":78,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":79,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":80,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":81,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":82,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":83,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":84,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":85,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":86,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":87,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
-{"code":"E0101","column":18,"line":88,"message":"undefined method `__` for `ExcelSheet::Ticket`","path":"zammad/lib/excel_sheet/ticket.rb","severity":"error"}
 {"code":"E0104","column":24,"line":17,"message":"unresolved constant `WriteXLSX`","path":"zammad/lib/excel_sheet.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":26,"message":"unresolved constant `Koala::Facebook::OAuth`","path":"zammad/lib/external_credential/facebook.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":47,"message":"unresolved constant `Koala::Facebook::OAuth`","path":"zammad/lib/external_credential/facebook.rb","severity":"warning"}
@@ -619,15 +460,7 @@
 {"code":"E0104","column":72,"line":57,"message":"unresolved constant `CGI`","path":"zammad/lib/form_spam_protection/captcha/recaptcha_enterprise.rb","severity":"warning"}
 {"code":"E0104","column":40,"line":12,"message":"unresolved constant `GraphQL::Introspection::INTROSPECTION_QUERY`","path":"zammad/lib/generators/zammad/graphql_introspection_generator.rb","severity":"warning"}
 {"code":"E0104","column":54,"line":3,"message":"unresolved constant `SimpleDelegator`","path":"zammad/lib/generators/zammad/translation_catalog/extracted_strings.rb","severity":"warning"}
-{"code":"E0101","column":13,"line":26,"message":"undefined method `__` for `GitHub::Credentials`","path":"zammad/lib/github/credentials.rb","severity":"error"}
-{"code":"E0101","column":13,"line":10,"message":"undefined method `__` for `GitHub::HttpClient`","path":"zammad/lib/github/http_client.rb","severity":"error"}
-{"code":"E0101","column":15,"line":32,"message":"undefined method `__` for `GitHub::HttpClient`","path":"zammad/lib/github/http_client.rb","severity":"error"}
-{"code":"E0101","column":49,"line":132,"message":"undefined method `__` for `GitHub::LinkedIssue`","path":"zammad/lib/github/linked_issue.rb","severity":"error"}
-{"code":"E0101","column":13,"line":26,"message":"undefined method `__` for `GitLab::Credentials`","path":"zammad/lib/gitlab/credentials.rb","severity":"error"}
-{"code":"E0101","column":13,"line":10,"message":"undefined method `__` for `GitLab::HttpClient`","path":"zammad/lib/gitlab/http_client.rb","severity":"error"}
-{"code":"E0101","column":15,"line":46,"message":"undefined method `__` for `GitLab::HttpClient`","path":"zammad/lib/gitlab/http_client.rb","severity":"error"}
 {"code":"E0104","column":56,"line":57,"message":"unresolved constant `ERB::Util`","path":"zammad/lib/gitlab/http_client.rb","severity":"warning"}
-{"code":"E0101","column":49,"line":122,"message":"undefined method `__` for `GitLab::LinkedIssue`","path":"zammad/lib/gitlab/linked_issue.rb","severity":"error"}
 {"code":"E0104","column":20,"line":4,"message":"unresolved constant `Loofah::Scrubber`","path":"zammad/lib/html_sanitizer/cid_to_src.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":6,"message":"unresolved constant `CONTINUE`","path":"zammad/lib/html_sanitizer/cid_to_src.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":7,"message":"unresolved constant `CONTINUE`","path":"zammad/lib/html_sanitizer/cid_to_src.rb","severity":"warning"}
@@ -663,12 +496,6 @@
 {"code":"E0104","column":14,"line":58,"message":"unresolved constant `Viewpoint::EWS::EwsFolderNotFound`","path":"zammad/lib/import/exchange/folder.rb","severity":"warning"}
 {"code":"E0101","column":11,"line":122,"message":"undefined method `active?` for `Import::IntegrationBase`","path":"zammad/lib/import/integration_base.rb","severity":"error"}
 {"code":"E0101","column":38,"line":123,"message":"undefined method `display_name` for `Import::IntegrationBase`","path":"zammad/lib/import/integration_base.rb","severity":"error"}
-{"code":"E0101","column":47,"line":94,"message":"undefined method `__` for `KnowledgeBase::MenuItemUpdateAction`","path":"zammad/lib/knowledge_base/menu_item_update_action.rb","severity":"error"}
-{"code":"E0101","column":47,"line":79,"message":"undefined method `__` for `KnowledgeBase::PermissionsUpdate`","path":"zammad/lib/knowledge_base/permissions_update.rb","severity":"error"}
-{"code":"E0101","column":19,"line":106,"message":"undefined method `__` for `KnowledgeBase::PermissionsUpdate`","path":"zammad/lib/knowledge_base/permissions_update.rb","severity":"error"}
-{"code":"E0101","column":19,"line":108,"message":"undefined method `__` for `KnowledgeBase::PermissionsUpdate`","path":"zammad/lib/knowledge_base/permissions_update.rb","severity":"error"}
-{"code":"E0101","column":19,"line":110,"message":"undefined method `__` for `KnowledgeBase::PermissionsUpdate`","path":"zammad/lib/knowledge_base/permissions_update.rb","severity":"error"}
-{"code":"E0101","column":47,"line":10,"message":"undefined method `__` for `KnowledgeBase::ServerSnippet`","path":"zammad/lib/knowledge_base/server_snippet.rb","severity":"error"}
 {"code":"E0104","column":16,"line":27,"message":"unresolved constant `Loofah::Scrubber`","path":"zammad/lib/knowledge_base_rich_text.rb","severity":"warning"}
 {"code":"E0104","column":22,"line":59,"message":"unresolved constant `CGI`","path":"zammad/lib/knowledge_base_rich_text.rb","severity":"warning"}
 {"code":"E0104","column":103,"line":61,"message":"unresolved constant `CGI`","path":"zammad/lib/knowledge_base_rich_text.rb","severity":"warning"}
@@ -691,32 +518,19 @@
 {"code":"E0104","column":23,"line":122,"message":"unresolved constant `OneLogin::RubySaml::Logoutresponse`","path":"zammad/lib/omni_auth/strategies/saml_database.rb","severity":"warning"}
 {"code":"E0104","column":47,"line":3,"message":"unresolved constant `OmniAuth::Strategies::Twitter`","path":"zammad/lib/omni_auth/strategies/twitter_database.rb","severity":"warning"}
 {"code":"E0104","column":45,"line":3,"message":"unresolved constant `OmniAuth::Strategies::Weibo`","path":"zammad/lib/omni_auth/strategies/weibo_database.rb","severity":"warning"}
-{"code":"E0101","column":34,"line":39,"message":"undefined method `__` for `OperationsRateLimiter`","path":"zammad/lib/operations_rate_limiter.rb","severity":"error"}
 {"code":"E0104","column":5,"line":12,"message":"unresolved constant `Argon2::Password`","path":"zammad/lib/password_hash.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":16,"message":"unresolved constant `Argon2::Password`","path":"zammad/lib/password_hash.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":50,"message":"unresolved constant `Argon2::Password`","path":"zammad/lib/password_hash.rb","severity":"warning"}
-{"code":"E0101","column":8,"line":15,"message":"undefined method `__` for `PasswordPolicy::Backend`","path":"zammad/lib/password_policy/backend.rb","severity":"error"}
-{"code":"E0101","column":8,"line":13,"message":"undefined method `__` for `PasswordPolicy::Digit`","path":"zammad/lib/password_policy/digit.rb","severity":"error"}
-{"code":"E0101","column":8,"line":11,"message":"undefined method `__` for `PasswordPolicy::MinLength`","path":"zammad/lib/password_policy/min_length.rb","severity":"error"}
-{"code":"E0101","column":8,"line":13,"message":"undefined method `__` for `PasswordPolicy::SpecialCharacter`","path":"zammad/lib/password_policy/special_character.rb","severity":"error"}
-{"code":"E0101","column":8,"line":13,"message":"undefined method `__` for `PasswordPolicy::UpperAndLowerCaseCharacters`","path":"zammad/lib/password_policy/upper_and_lower_case_characters.rb","severity":"error"}
 {"code":"E0104","column":7,"line":32,"message":"unresolved constant `Rack::Attack`","path":"zammad/lib/rack_attack_setup/form_endpoint.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":27,"message":"unresolved constant `Rack::Attack`","path":"zammad/lib/rack_attack_setup/public_endpoint.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":36,"message":"unresolved constant `Rack::Attack`","path":"zammad/lib/rack_attack_setup/public_endpoint.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":99,"message":"unresolved constant `CGI`","path":"zammad/lib/scrub_html/div_removing_stream_parser.rb","severity":"warning"}
 {"code":"E0104","column":35,"line":112,"message":"unresolved constant `CGI`","path":"zammad/lib/scrub_html/div_removing_stream_parser.rb","severity":"warning"}
-{"code":"E0101","column":5,"line":41,"message":"undefined method `__` for `SecureMailing::Backend::HandlerSecurityOptions`","path":"zammad/lib/secure_mailing/backend/handler_security_options.rb","severity":"error"}
-{"code":"E0101","column":18,"line":55,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
-{"code":"E0101","column":18,"line":80,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
-{"code":"E0101","column":18,"line":93,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
-{"code":"E0101","column":18,"line":105,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
-{"code":"E0101","column":18,"line":118,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
 {"code":"E0104","column":16,"line":208,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::NoData`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":209,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::BadPassphrase`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":210,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::NoPassphrase`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":211,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::UnknownError`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":220,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::NoSecretKey`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
-{"code":"E0101","column":20,"line":238,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
 {"code":"E0104","column":14,"line":248,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::NoPublicKey`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":249,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::ExpiredKey`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":250,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::RevokedKey`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
@@ -724,30 +538,7 @@
 {"code":"E0104","column":14,"line":252,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::BadSignature`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":253,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::ExpiredKeySignature`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":254,"message":"unresolved constant `SecureMailing::PGP::Tool::Error::RevokedKeySignature`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"warning"}
-{"code":"E0101","column":22,"line":277,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
-{"code":"E0101","column":29,"line":307,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
-{"code":"E0101","column":77,"line":307,"message":"undefined method `__` for `SecureMailing::PGP::Incoming`","path":"zammad/lib/secure_mailing/pgp/incoming.rb","severity":"error"}
-{"code":"E0101","column":5,"line":12,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
-{"code":"E0101","column":32,"line":25,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
-{"code":"E0101","column":34,"line":41,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
-{"code":"E0101","column":34,"line":43,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
-{"code":"E0101","column":32,"line":46,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
-{"code":"E0101","column":37,"line":76,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
-{"code":"E0101","column":37,"line":78,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
-{"code":"E0101","column":35,"line":82,"message":"undefined method `__` for `SecureMailing::PGP::SecurityOptions`","path":"zammad/lib/secure_mailing/pgp/security_options.rb","severity":"error"}
 {"code":"E0104","column":30,"line":9,"message":"unresolved constant `Open3`","path":"zammad/lib/secure_mailing/pgp/tool.rb","severity":"warning"}
-{"code":"E0101","column":15,"line":48,"message":"undefined method `__` for `SecureMailing::SMIME::Incoming`","path":"zammad/lib/secure_mailing/smime/incoming.rb","severity":"error"}
-{"code":"E0101","column":15,"line":88,"message":"undefined method `__` for `SecureMailing::SMIME::Incoming`","path":"zammad/lib/secure_mailing/smime/incoming.rb","severity":"error"}
-{"code":"E0101","column":19,"line":101,"message":"undefined method `__` for `SecureMailing::SMIME::Incoming`","path":"zammad/lib/secure_mailing/smime/incoming.rb","severity":"error"}
-{"code":"E0101","column":18,"line":114,"message":"undefined method `__` for `SecureMailing::SMIME::Incoming`","path":"zammad/lib/secure_mailing/smime/incoming.rb","severity":"error"}
-{"code":"E0101","column":15,"line":31,"message":"undefined method `__` for `SecureMailing::SMIME::PrivateKey`","path":"zammad/lib/secure_mailing/smime/private_key.rb","severity":"error"}
-{"code":"E0101","column":5,"line":12,"message":"undefined method `__` for `SecureMailing::SMIME::SecurityOptions`","path":"zammad/lib/secure_mailing/smime/security_options.rb","severity":"error"}
-{"code":"E0101","column":34,"line":37,"message":"undefined method `__` for `SecureMailing::SMIME::SecurityOptions`","path":"zammad/lib/secure_mailing/smime/security_options.rb","severity":"error"}
-{"code":"E0101","column":34,"line":39,"message":"undefined method `__` for `SecureMailing::SMIME::SecurityOptions`","path":"zammad/lib/secure_mailing/smime/security_options.rb","severity":"error"}
-{"code":"E0101","column":32,"line":42,"message":"undefined method `__` for `SecureMailing::SMIME::SecurityOptions`","path":"zammad/lib/secure_mailing/smime/security_options.rb","severity":"error"}
-{"code":"E0101","column":37,"line":66,"message":"undefined method `__` for `SecureMailing::SMIME::SecurityOptions`","path":"zammad/lib/secure_mailing/smime/security_options.rb","severity":"error"}
-{"code":"E0101","column":37,"line":68,"message":"undefined method `__` for `SecureMailing::SMIME::SecurityOptions`","path":"zammad/lib/secure_mailing/smime/security_options.rb","severity":"error"}
-{"code":"E0101","column":35,"line":72,"message":"undefined method `__` for `SecureMailing::SMIME::SecurityOptions`","path":"zammad/lib/secure_mailing/smime/security_options.rb","severity":"error"}
 {"code":"E0104","column":5,"line":13,"message":"unresolved constant `Viewpoint::EWSClient`","path":"zammad/lib/sequencer/unit/exchange/connection.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":56,"message":"unresolved constant `Viewpoint::EWS::Connection`","path":"zammad/lib/sequencer/unit/exchange/connection.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":152,"message":"unresolved constant `Viewpoint::EWSClient`","path":"zammad/lib/sequencer/unit/exchange/connection.rb","severity":"warning"}
@@ -780,9 +571,6 @@
 {"code":"E0104","column":7,"line":20,"message":"unresolved constant `Telegram::Bot::Client`","path":"zammad/lib/telegram_helper.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":47,"message":"unresolved constant `Telegram::Bot::Client`","path":"zammad/lib/telegram_helper.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":234,"message":"unresolved constant `Telegram::Bot::Client`","path":"zammad/lib/telegram_helper.rb","severity":"warning"}
-{"code":"E0101","column":74,"line":730,"message":"undefined method `__` for `TelegramHelper`","path":"zammad/lib/telegram_helper.rb","severity":"error"}
-{"code":"E0101","column":22,"line":780,"message":"undefined method `__` for `TelegramHelper`","path":"zammad/lib/telegram_helper.rb","severity":"error"}
-{"code":"E0101","column":22,"line":788,"message":"undefined method `__` for `TelegramHelper`","path":"zammad/lib/telegram_helper.rb","severity":"error"}
 {"code":"E0104","column":5,"line":798,"message":"unresolved constant `Telegram::Bot::Client`","path":"zammad/lib/telegram_helper.rb","severity":"warning"}
 {"code":"E0101","column":9,"line":27,"message":"undefined method `descendants` for class `Text::QuoteRemover::AttributionPattern`","path":"zammad/lib/text/quote_remover/attribution_pattern.rb","severity":"error"}
 {"code":"E0104","column":15,"line":120,"message":"unresolved constant `CharDet`","path":"zammad/lib/text_encoding.rb","severity":"warning"}
@@ -798,10 +586,8 @@
 {"code":"E0104","column":7,"line":50,"message":"unresolved constant `EventMachine`","path":"zammad/lib/websocket_server.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":54,"message":"unresolved constant `EventMachine`","path":"zammad/lib/websocket_server.rb","severity":"warning"}
 {"code":"E0104","column":26,"line":11,"message":"unresolved constant `WhatsappSdk::Api::PhoneNumbers`","path":"zammad/lib/whatsapp/account/phone_numbers.rb","severity":"warning"}
-{"code":"E0101","column":26,"line":15,"message":"undefined method `__` for `Whatsapp::Account::PhoneNumbers`","path":"zammad/lib/whatsapp/account/phone_numbers.rb","severity":"error"}
 {"code":"E0104","column":10,"line":27,"message":"unresolved constant `WhatsappSdk::Api::Responses::HttpResponseError`","path":"zammad/lib/whatsapp/account/phone_numbers.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":40,"message":"unresolved constant `WhatsappSdk::Api::Responses::HttpResponseError`","path":"zammad/lib/whatsapp/account/phone_numbers.rb","severity":"warning"}
-{"code":"E0101","column":26,"line":12,"message":"undefined method `__` for `Whatsapp::Client`","path":"zammad/lib/whatsapp/client.rb","severity":"error"}
 {"code":"E0104","column":15,"line":14,"message":"unresolved constant `WhatsappSdk::Api::Client`","path":"zammad/lib/whatsapp/client.rb","severity":"warning"}
 {"code":"E0104","column":19,"line":10,"message":"unresolved constant `WhatsappSdk::Api::Medias`","path":"zammad/lib/whatsapp/incoming/media.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":21,"message":"unresolved constant `WhatsappSdk::Api::Medias::InvalidMediaTypeError`","path":"zammad/lib/whatsapp/incoming/media.rb","severity":"warning"}
@@ -817,14 +603,6 @@
 {"code":"E0104","column":10,"line":55,"message":"unresolved constant `WhatsappSdk::Api::Responses::HttpResponseError`","path":"zammad/lib/whatsapp/outgoing/message/media.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":8,"message":"unresolved constant `WhatsappSdk::Api::Responses::HttpResponseError`","path":"zammad/lib/whatsapp/outgoing/message/text.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":12,"message":"unresolved constant `WhatsappSdk::Api::Messages`","path":"zammad/lib/whatsapp/outgoing/message.rb","severity":"warning"}
-{"code":"E0101","column":57,"line":13,"message":"undefined method `__` for `Whatsapp::Webhook::Message::Reaction`","path":"zammad/lib/whatsapp/webhook/message/reaction.rb","severity":"error"}
-{"code":"E0101","column":57,"line":15,"message":"undefined method `__` for `Whatsapp::Webhook::Message::Status`","path":"zammad/lib/whatsapp/webhook/message/status.rb","severity":"error"}
-{"code":"E0101","column":77,"line":53,"message":"undefined method `__` for `Whatsapp::Webhook::Message`","path":"zammad/lib/whatsapp/webhook/message.rb","severity":"error"}
-{"code":"E0101","column":31,"line":18,"message":"undefined method `__` for `Whatsapp::Webhook::Payload`","path":"zammad/lib/whatsapp/webhook/payload.rb","severity":"error"}
-{"code":"E0101","column":31,"line":22,"message":"undefined method `__` for `Whatsapp::Webhook::Payload`","path":"zammad/lib/whatsapp/webhook/payload.rb","severity":"error"}
-{"code":"E0101","column":31,"line":23,"message":"undefined method `__` for `Whatsapp::Webhook::Payload`","path":"zammad/lib/whatsapp/webhook/payload.rb","severity":"error"}
-{"code":"E0101","column":33,"line":31,"message":"undefined method `__` for `Whatsapp::Webhook::Payload`","path":"zammad/lib/whatsapp/webhook/payload.rb","severity":"error"}
-{"code":"E0101","column":31,"line":46,"message":"undefined method `__` for `Whatsapp::Webhook::Payload`","path":"zammad/lib/whatsapp/webhook/payload.rb","severity":"error"}
 {"code":"E0104","column":20,"line":34,"message":"unresolved constant `PG::ConnectionBad`","path":"zammad/lib/zammad/application/initializer/db_preflight_check.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":28,"message":"unresolved constant `ActionDispatch::Session::ActiveRecordStore`","path":"zammad/lib/zammad/application/initializer/session_store.rb","severity":"warning"}
 {"code":"E0104","column":1,"line":29,"message":"unresolved constant `Daemons`","path":"zammad/script/ci/daemonize.rb","severity":"warning"}

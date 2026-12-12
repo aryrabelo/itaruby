@@ -8,11 +8,17 @@
 //! never loaded. Fixtures live under `testdata/gem_kernel_dsl/`:
 //! `silence.rb` proves the fix (no diagnostics), `control.rb` proves the
 //! allowlist is narrow (a genuinely unknown bare name still warns).
-//! Mechanism: `core::GEM_KERNEL_METHODS`, consulted by
+//! `project_kernel_reopening*.rb` (issue #6 FP-O) cover the project's own
+//! `module Kernel`/`class Object`/`class BasicObject` reopenings on the
+//! instance track.
+//! Mechanism (gem DSL): `core::GEM_KERNEL_METHODS`, consulted by
 //! `core::kernel_object_instance_method` — same fallback path bead ita-4xy
 //! already wired for Ruby's own Kernel private methods
 //! (`crates/itaruby_semantic/tests/lookup_gaps.rs`), no `index.rs`/
 //! `check.rs` change needed.
+//! Mechanism (FP-O): `Index::lookup_method` asks `core_chain_definition`
+//! about the project's `Object`/`Kernel`/`BasicObject` reopenings after a
+//! complete chain, Found-only and keyed on the name (`index.rs`).
 
 fn sev(s: itaruby_semantic::Severity) -> &'static str {
     match s {
@@ -66,6 +72,27 @@ fn unrelated_bare_call_still_warns_e0101() {
     assert!(
         diags[0].contains("gem_kernel_dsl_totally_unknown_bare_call"),
         "expected the diagnostic to name the unresolved method, got: {diags:?}"
+    );
+}
+
+/// Issue #6 FP-O: a project `module Kernel` / `class Object` reopening is
+/// on every instance's dispatch, so a receiverless call to a name it
+/// literally defines resolves. zammad's `module Kernel; def __(string)`
+/// made 222 `__('...')` calls read as E0101.
+#[test]
+fn project_kernel_reopening_resolves_on_the_instance_track() {
+    let diags = check_fixture("project_kernel_reopening.rb");
+    assert!(diags.is_empty(), "resolution is silence, got: {diags:?}");
+}
+
+/// Control for FP-O: the consult is keyed on the NAME and is Found-only.
+/// The `Kernel` reopening carries a computed `define_method`, and a name
+/// it does not define still accuses at the call MRI raises on.
+#[test]
+fn project_kernel_reopening_undefined_name_still_accuses() {
+    assert_eq!(
+        check_fixture("project_kernel_reopening_control.rb"),
+        vec!["22:5:error E0101 undefined method `fpo_absent` for `FpoLabeler`"]
     );
 }
 

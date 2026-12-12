@@ -552,7 +552,7 @@ from the triage are this binary's.
 
 | family | lines | verdict | evidence read |
 |---|---:|---|---|
-| Z1 project `module Kernel` method called from an instance method (`__`) | 222 | FALSE POSITIVE | `lib/core_ext/kernel.rb:1-5` is `module Kernel; def __(string)`; sites such as `app/models/ai/agent/type/custom_ai_agent.rb:6` call `__('…')` from instance methods. The instance-track lookup does not read project `Kernel`/`Object` reopenings (the class-object track does). |
+| Z1 project `module Kernel` method called from an instance method (`__`) | 222 | FALSE POSITIVE | `lib/core_ext/kernel.rb:3-8` is `module Kernel; def __(string)`; sites such as `app/models/ai/agent/type/custom_ai_agent.rb:6` call `__('…')` from instance methods. The instance-track lookup does not read project `Kernel`/`Object` reopenings (the class-object track does). |
 | Z2 gem class reopened in project code reads as closed | 36 | FALSE POSITIVE | `Net::SMTP` 22: `lib/core_ext/net/smtp.rb:2-47` reopens the locked `net-smtp` 0.5.2 class and calls its private helpers (`check_auth_args`, `tlsconnect`, `do_helo`, …). `Delayed::Worker` 14: `config/initializers/delayed_jobs_log_level.rb:18-19` reopens the locked `delayed_job` 4.1.13 class; sites call its `work_off`, `plugins`, `logger`, `logger=`, `max_run_time=`, `reset`, `run`. Gem name ≠ namespace (`delayed_job` → `Delayed`, bundled `net-smtp` → `Net::SMTP`). |
 | Z3 `Class#descendants` (ActiveSupport) | 6 | FALSE POSITIVE | `app/graphql/gql/types/enum/authentication_provider_type.rb:7`, `lib/text/quote_remover/attribution_pattern.rb:27`; ActiveSupport's `core_ext/class/subclasses.rb` defines it and zammad defines no override. |
 | Z4 `Kernel.silence_warnings` | 3 | FALSE POSITIVE | `lib/certificate/apply_ssl_certificates.rb:29`, `lib/core_ext/em-websocket/{framing07,masking04}.rb`; ActiveSupport's `core_ext/kernel/reporting.rb` uses `module_function`, so it is also a singleton method of `Kernel`. |
@@ -805,3 +805,48 @@ first-baseline audit (B3). brew's error set goes 26 -> 24 (B2 18, B3 5, B4
 1); warnings are unchanged. `brew.jsonl` keeps its previous line order, so
 the diff is a pure deletion of 2 lines, and its `sort -u` set equals the
 gate's fresh artifact byte-for-byte.
+
+## Regeneration 2026-12-11 — zammad Z1 / brew B4: project `Kernel`/`Object` reopenings on the instance track (issue #6, FP-O)
+
+The change: after a complete ancestor chain, the instance-track lookup
+(`lookup_method`) now asks the project's reopenings of `Object`, `Kernel`
+and `BasicObject` about the name (`core_chain_definition`, the same consult
+the class-object track already used). It is Found-only and keyed on a literal
+definition of the name, because those links are shared by every receiver. An
+unreadable reopening or mixin is skipped, never answered `Inconclusive`.
+
+Measured on m5 with the gate's own normalization (`PUBLIC_COLUMN=dev`) against
+the pinned clones, release build of `bffdf46` (`cargo build --release`,
+exit 0):
+
+| corpus | new | gone |
+|---|---:|---:|
+| rails | 0 | 0 |
+| mastodon | 0 | 0 |
+| discourse | 0 | 0 |
+| zammad | 0 | 222 |
+| brew | 0 | 1 |
+
+### zammad GONE: 222 lines, family Z1, all FALSE POSITIVE
+
+Every gone line is E0101 ``undefined method `__` `` in 61 files. A
+mechanical check against the pinned clone found a `__` call at the blamed
+column on all 222 lines and on no other line. The method's only definition
+is `lib/core_ext/kernel.rb:3-8` (`module Kernel; def __(string) string;
+end`), which `config/initializers/core_ext.rb` loads. No class under
+`app/` or `lib/` subclasses `BasicObject`. Sites read:
+`app/policies/ticket/shared_draft_start_policy.rb:26` (a private instance
+method) and `app/models/setting/validation/saml/security.rb:16`.
+
+### brew GONE: 1 line, family B4, FALSE POSITIVE
+
+`dev-cmd/bump-cask-pr.rb:162` `new_version.present?` on
+`Homebrew::BumpVersionParser`. `extend/blank.rb:4,28` is `class Object …
+def present? = !blank?`, which `global.rb:151` requires. This is the
+"same root as zammad Z1" the first-baseline ledger named.
+
+**TRUE POSITIVES lost: 0.** zammad's error set goes 275 -> 53 (Z2 36, Z3 6,
+Z4 3, Z5a 2, Z5b 2, Z6 4 TRUE POSITIVE, all unchanged). brew's goes
+24 -> 23 (B2 18, B3 5). Warnings are unchanged on both. Both `.jsonl` files
+keep their previous line order, so each diff is a pure deletion, and each
+`sort -u` set equals the gate's fresh artifact byte for byte.

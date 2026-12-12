@@ -9,12 +9,16 @@
 //! `silence.rb` proves the fix (no diagnostics), `control.rb` proves the
 //! allowlist is narrow (a genuinely unknown bare name still warns).
 //! `project_kernel_reopening*.rb` (issue #6 FP-O) cover the project's own
-//! `module Kernel`/`class Object` reopenings on the instance track.
-//! Mechanism: `core::GEM_KERNEL_METHODS`, consulted by
+//! `module Kernel`/`class Object`/`class BasicObject` reopenings on the
+//! instance track.
+//! Mechanism (gem DSL): `core::GEM_KERNEL_METHODS`, consulted by
 //! `core::kernel_object_instance_method` — same fallback path bead ita-4xy
 //! already wired for Ruby's own Kernel private methods
 //! (`crates/itaruby_semantic/tests/lookup_gaps.rs`), no `index.rs`/
 //! `check.rs` change needed.
+//! Mechanism (FP-O): `Index::lookup_method` asks `core_chain_definition`
+//! about the project's `Object`/`Kernel`/`BasicObject` reopenings after a
+//! complete chain, Found-only and keyed on the name (`index.rs`).
 
 fn sev(s: itaruby_semantic::Severity) -> &'static str {
     match s {

@@ -162,3 +162,17 @@ pub struct TapiocaEvidence {
 pub struct ClosedWorld {
     pub enabled: bool,
 }
+
+/// Singleton input (issue #6, FP-A): the loaded files that sit below a
+/// `Gemfile`/`Gemfile.lock`/`*.gemspec` NESTED inside a checked root — a
+/// monorepo checked from a root with no Gemfile of its own, whose app
+/// lives in `core/` beside `core/Gemfile`. `ClosedWorld` was proven for the
+/// root only (discovery walks upward), so it says nothing about the gems
+/// those files run with: for them the conclusive core lookup stays off,
+/// exactly as if `core/` had been checked as its own root. Wired by `ita
+/// check` only, beside `ClosedWorld`; absent means no file is exempt.
+#[salsa::input(singleton)]
+pub struct GemScopedFiles {
+    #[returns(ref)]
+    pub paths: std::collections::HashSet<std::path::PathBuf>,
+}

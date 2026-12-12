@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "ffe3751ca05878b0eabf6bdd70af39dca15f014b",
+  "commit": "3d7d06786737d5853bb44f0f48b46571b0062d64",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -38,7 +38,7 @@
         "status": "PASS",
         "numbers": {
           "suites": 119,
-          "passed": 1045,
+          "passed": 1048,
           "failed": 0
         }
       },
@@ -93,7 +93,7 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 5.7,
+            "ms": 5.93,
             "ceiling_ms": 7.04
           }
         }
@@ -128,7 +128,7 @@
               "errors": 2,
               "warnings": 871,
               "lines": 873,
-              "seconds": 1.727,
+              "seconds": 1.873,
               "ceiling_s": 3.0
             },
             {
@@ -139,7 +139,7 @@
               "errors": 0,
               "warnings": 973,
               "lines": 973,
-              "seconds": 0.679,
+              "seconds": 0.725,
               "ceiling_s": 2.0
             },
             {
@@ -150,7 +150,7 @@
               "errors": 10,
               "warnings": 1929,
               "lines": 1939,
-              "seconds": 4.878,
+              "seconds": 5.235,
               "ceiling_s": 10.0
             },
             {
@@ -166,7 +166,7 @@
               "errors": 275,
               "warnings": 1072,
               "lines": 1347,
-              "seconds": 1.262,
+              "seconds": 1.393,
               "ceiling_s": 2.0
             },
             {
@@ -177,7 +177,7 @@
               "errors": 24,
               "warnings": 113,
               "lines": 137,
-              "seconds": 1.216,
+              "seconds": 1.275,
               "ceiling_s": 5.0
             }
           ]

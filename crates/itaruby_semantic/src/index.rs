@@ -584,6 +584,10 @@ pub struct FileDefs {
     /// (`app_base.rb`'s `builder_class.include(ActionMethods)`), which
     /// `DefWalker`'s contour-limited walk never visits.
     pub attributed_mixin_edges: Vec<AttributedMixinEdge>,
+    /// Every `include`/`prepend` written as a CALL on a class-object chain
+    /// constant — see `CoreCallMixin`. Collected by the full-tree
+    /// `FileScan`, in source order.
+    pub core_call_mixins: Vec<CoreCallMixin>,
     /// `def f; <const path or ternary of const paths>; end`, as
     /// `(method name, path as written, lexical nesting at the def)` —
     /// the Rails `get_builder_class` shape
@@ -705,6 +709,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         string_source_consts: Vec::new(),
         nested: 0,
         attributed_mixin_edges: Vec::new(),
+        core_call_mixins: Vec::new(),
         const_returning_methods: Vec::new(),
         load_hook_bases: Vec::new(),
         def_locals: Vec::new(),
@@ -738,6 +743,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         type_aliases: w.type_aliases,
         dynamic_mixin_targets: scan.targets,
         attributed_mixin_edges: scan.attributed_mixin_edges,
+        core_call_mixins: scan.core_call_mixins,
         const_returning_methods: scan.const_returning_methods,
         load_hook_bases: scan.load_hook_bases,
         hidden_ivar_writes: scan.hidden_ivar_writes,
@@ -834,6 +840,34 @@ pub struct AttributedMixinEdge {
     /// `module` (`ActionMethods` inside `module Rails` is
     /// `Rails::ActionMethods`).
     pub module_nesting: Vec<String>,
+}
+
+/// The constants whose instance surface every class or module object
+/// dispatches through (`ProjectIndex::core_object_instance_surface`).
+const CLASS_OBJECT_CHAIN: &[&str] = &["Class", "Module", "Object", "Kernel", "BasicObject"];
+
+/// Issue #6 (FP-E): `Module.prepend(M)`, `Module.include(M)` or
+/// `Module.send(:prepend, M)` — a mixin CALLED on a class-object chain
+/// constant (`CLASS_OBJECT_CHAIN`) rather than written inside a
+/// `class Module` reopening. Ruby gives every class object M's methods
+/// exactly as the reopening form does; gitlab's
+/// `Module.prepend(InjectEnterpriseEditionModule)` is how
+/// `X.prepend_mod_with(...)` exists. `extend` is never recorded: it
+/// lands M on `Module`'s own singleton, not on the objects that are
+/// instances of `Module`. Read Found-only by
+/// `ProjectIndex::core_call_mixin_definitions`.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct CoreCallMixin {
+    /// The receiver as written (`Module`, `::Module`).
+    pub receiver: String,
+    /// `prepend` (consulted before the link's own methods) rather than
+    /// `include` (after them).
+    pub prepend: bool,
+    /// The mixin's literal constant argument, as written.
+    pub module: String,
+    /// Lexical nesting at the call site: resolves both `module` and the
+    /// receiver, which a namespace may shadow (`CcmBox::Module`).
+    pub nesting: Vec<String>,
 }
 
 /// What ONE pollution source can add to the class it targets — the
@@ -938,6 +972,8 @@ struct FileScan {
     nested: usize,
     /// Mixin calls with a namable receiver — see `AttributedMixinEdge`.
     attributed_mixin_edges: Vec<AttributedMixinEdge>,
+    /// `Module.prepend(M)` and its spellings — see `CoreCallMixin`.
+    core_call_mixins: Vec<CoreCallMixin>,
     /// `def f; <const path / ternary of const paths>; end` — see
     /// `FileDefs::const_returning_methods`.
     const_returning_methods: Vec<(String, String, Vec<String>)>,
@@ -1175,6 +1211,7 @@ impl<'pr> Visit<'pr> for FileScan {
         self.call_blocks_lexical.push(core::core_block_keeps_lexical_self(&name));
         self.note_dynamic_mixin(node);
         self.note_attributed_mixin(node);
+        self.note_core_call_mixin(node);
         self.note_refinement(node);
         self.note_opaque_eval(node);
         self.note_injection(node);
@@ -1318,6 +1355,44 @@ impl FileScan {
                     module_nesting: self.nesting.clone(),
                 });
             }
+        }
+    }
+
+    /// `<chain constant>.include/prepend(M)` and the one-level
+    /// `send(:include|:prepend, M)` unwrap — see `CoreCallMixin`. A
+    /// non-constant argument is a mixin nobody can read and is skipped,
+    /// the verdict the Found-only consult gives an unresolvable one.
+    /// Arguments are recorded last-first: in `prepend A, B` (and
+    /// `include A, B`) Ruby puts A nearer, and the consult walks the
+    /// records newest-first, as a later call lands nearer.
+    fn note_core_call_mixin(&mut self, node: &ruby_prism::CallNode<'_>) {
+        let id = node.name();
+        let direct = match id.as_slice() {
+            b"include" => Some(false),
+            b"prepend" => Some(true),
+            b"send" | b"public_send" | b"__send__" => None,
+            _ => return,
+        };
+        let Some(receiver) = node.receiver().as_ref().and_then(const_path_str) else { return };
+        if !CLASS_OBJECT_CHAIN.contains(&receiver.trim_start_matches("::")) {
+            return;
+        }
+        let args: Vec<Node<'_>> = node.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default();
+        let (prepend, modules) = match direct {
+            Some(prepend) => (prepend, &args[..]),
+            None => match args.first().and_then(literal_method_name).as_deref() {
+                Some("include") => (false, &args[1..]),
+                Some("prepend") => (true, &args[1..]),
+                _ => return,
+            },
+        };
+        for module in modules.iter().rev().filter_map(const_path_str) {
+            self.core_call_mixins.push(CoreCallMixin {
+                receiver: receiver.clone(),
+                prepend,
+                module,
+                nesting: self.nesting.clone(),
+            });
         }
     }
 
@@ -5616,6 +5691,9 @@ pub struct ProjectIndex {
     /// dynamic-mixin question, resolved once the full `by_path` exists.
     /// Never read after `project_index` returns.
     attributed_mixin_raw: Vec<AttributedMixinEdge>,
+    /// Every merged file's `FileDefs::core_call_mixins`, in merge order;
+    /// read by `core_call_mixin_definitions`.
+    core_call_mixins: Vec<CoreCallMixin>,
     /// Method name -> every `(path, nesting)` a `def` of that name
     /// provably returns (`FileDefs::const_returning_methods`), merged
     /// across the project. Keyed by NAME because the call site and the
@@ -6077,6 +6155,7 @@ fn merge_file_accumulators(index: &mut ProjectIndex, defs: &FileDefs) {
     index.keyed_raw.extend(defs.keyed_pollution.iter().cloned());
     index.dynamic_mixin_raw.extend(defs.dynamic_mixin_targets.iter().cloned());
     index.attributed_mixin_raw.extend(defs.attributed_mixin_edges.iter().cloned());
+    index.core_call_mixins.extend(defs.core_call_mixins.iter().cloned());
     index.load_hook_raw.extend(defs.load_hook_bases.iter().cloned());
     index.hidden_ivar_writes.extend(defs.hidden_ivar_writes.iter().cloned());
     index.hidden_ivar_writes_any |= defs.hidden_ivar_writes_any;
@@ -9564,7 +9643,7 @@ impl ProjectIndex {
         } else {
             &["Class", "Module", "Object", "Kernel", "BasicObject"]
         };
-        self.core_chain_definition(object_class, name)
+        object_class.iter().find_map(|path| self.core_link_surface(path, name))
     }
 
     /// The first literal definition of `name` in the PROJECT reopenings
@@ -9572,24 +9651,95 @@ impl ProjectIndex {
     /// reopening's prepends, own methods and includes in MRO order. A
     /// missing fragment is skipped. Found-only: openness never answers
     /// here, because every receiver shares these links. Shared by the
-    /// class-object track (`core_object_instance_surface`) and the
-    /// instance track (`lookup_method`).
+    /// class-object track (`core_link_surface`) and the instance track
+    /// (`lookup_method`).
     fn core_chain_definition(&self, object_class: &[&str], name: &str) -> Option<MethodLookup<'_>> {
-        for path in object_class {
-            if let Some(&cid) = self.by_path.get(*path) {
-                let core = self.class(cid);
-                if let Some(found) = self.core_mixin_definition(core, core.prepends.iter().rev(), name) {
-                    return Some(found);
-                }
-                if let Some(m) = core.methods.get(name) {
-                    return Some(MethodLookup::Found(m, cid));
-                }
-                if let Some(found) = self.core_mixin_definition(core, core.includes.iter().rev(), name) {
-                    return Some(found);
-                }
-            }
+        object_class
+            .iter()
+            .find_map(|path| self.by_path.get(*path).and_then(|&cid| self.core_reopening_surface(cid, name)))
+    }
+
+    /// One link of the class-object chain, nearest first: its prepend
+    /// tier, the project reopening's own methods, then its include tier.
+    fn core_link_surface(&self, path: &str, name: &str) -> Option<MethodLookup<'_>> {
+        let reopened = self.by_path.get(path).copied();
+        self.core_link_mixins(path, reopened, true, name)
+            .or_else(|| reopened.and_then(|cid| self.core_reopening_own(cid, name)))
+            .or_else(|| self.core_link_mixins(path, reopened, false, name))
+    }
+
+    /// One mixin tier of a chain link: every called `Module.prepend(M)`
+    /// (or `include`) plus the reopening's keyword `prepend`s (or
+    /// `include`s). Ruby orders a tier by load time, across files and
+    /// forms, so when two DIFFERENT literal definitions of `name` compete
+    /// the winner is unproven and the answer is `Inconclusive` for that
+    /// name only. Review of #25: a later `class Module; prepend B` shadows
+    /// an earlier `Module.prepend(A)`, and reading A's signature was a
+    /// false E0102.
+    fn core_link_mixins(&self, path: &str, reopened: Option<ClassId>, prepend: bool, name: &str) -> Option<MethodLookup<'_>> {
+        let keyword = reopened.and_then(|cid| self.core_reopening_mixins(cid, prepend, name));
+        let mut answers = self.core_call_mixin_definitions(path, prepend, name).chain(keyword);
+        let first = answers.next()?;
+        let same = |other: &MethodLookup<'_>| match (&first, other) {
+            (MethodLookup::Found(m, a), MethodLookup::Found(n, b)) => std::ptr::eq(*m, *n) && a == b,
+            _ => false,
+        };
+        if !answers.all(|other| same(&other)) {
+            return Some(MethodLookup::Inconclusive);
         }
-        None
+        Some(first)
+    }
+
+    /// What a project reopening of a chain link literally answers: its
+    /// prepends, its own methods, then its includes.
+    fn core_reopening_surface(&self, cid: ClassId, name: &str) -> Option<MethodLookup<'_>> {
+        self.core_reopening_mixins(cid, true, name)
+            .or_else(|| self.core_reopening_own(cid, name))
+            .or_else(|| self.core_reopening_mixins(cid, false, name))
+    }
+
+    /// The keyword prepends (`prepend`) or includes of a project reopening
+    /// of a chain link, read by `core_mixin_definition`.
+    fn core_reopening_mixins(&self, cid: ClassId, prepend: bool, name: &str) -> Option<MethodLookup<'_>> {
+        let core = self.class(cid);
+        let mixins = if prepend { &core.prepends } else { &core.includes };
+        self.core_mixin_definition(core, mixins.iter().rev(), name)
+    }
+
+    /// A literal `def name` in a project reopening of a chain link itself.
+    fn core_reopening_own(&self, cid: ClassId, name: &str) -> Option<MethodLookup<'_>> {
+        self.class(cid).methods.get(name).map(|m| MethodLookup::Found(m, cid))
+    }
+
+    /// Issue #6 (FP-E): what each `Module.prepend(M)`-shaped CALL
+    /// (`CoreCallMixin`) puts on chain link `link`, under the same rule as
+    /// `core_mixin_definition` for a link every receiver shares: keyed on
+    /// a literal `def name` in the mixin's ancestry; an unresolvable mixin
+    /// is skipped, never `Inconclusive`. A receiver that resolves to a
+    /// class other than the link itself
+    /// (`module CcmBox; class Module; end; Module.prepend(M)`) mixes into
+    /// that class, so it is skipped too. Measured on main 2026-12-11: the
+    /// three spellings each left two false E0101 on a class and a module
+    /// receiver. Only `NotFound` -> `Found` moves (invariant #1).
+    fn core_call_mixin_definitions<'s, 'q>(
+        &'s self,
+        link: &'q str,
+        prepend: bool,
+        name: &'q str,
+    ) -> impl Iterator<Item = MethodLookup<'s>> + use<'s, 'q> {
+        self.core_call_mixins.iter().rev().filter_map(move |call| {
+            if call.prepend != prepend || call.receiver.trim_start_matches("::") != link {
+                return None;
+            }
+            if self.resolve_const(&call.nesting, &call.receiver).is_some_and(|id| self.class(id).path != link) {
+                return None;
+            }
+            let module = self.resolve_const(&call.nesting, &call.module)?;
+            let (chain, _complete) = self.ancestors(module);
+            chain
+                .into_iter()
+                .find_map(|a| self.class(a).methods.get(name).map(|m| MethodLookup::Found(m, a)))
+        })
     }
 
     /// A method a project reopening of a core receiver-chain class

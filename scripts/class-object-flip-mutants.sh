@@ -127,6 +127,32 @@
 #         reopening's own methods
 #         -> project_kernel_reopening_undefined_name_still_accuses must
 #            fail: `fpo_absent` resolves to the reopening's `__`
+#   CO-Z1 the CALL-form consult (issue #6, FP-E: `Module.prepend(M)`)
+#         stops reading prepends
+#         -> core_call_mixin_resolves_on_the_class_object_track must fail:
+#            `CcmPlank.ccm_inject` is gitlab's `prepend_mod_with` shape
+#   CO-Z2 it stops reading includes
+#         -> core_call_mixin_resolves_on_the_class_object_track must fail
+#            on `CcmPlank.ccm_shared`
+#   CO-Z3 the collector loses its `send(:prepend, M)` unwrap
+#         -> core_call_mixin_resolves_on_the_class_object_track must fail
+#            on `CcmBeam.ccm_sent`
+#   CO-Z4 the call-form consult loses its NAME key
+#         -> core_call_mixin_typo_still_accuses must fail
+#   CO-Z5 the collector records `Module.extend(M)` as an include
+#         -> core_call_extend_still_accuses must fail: M lands on
+#            `Module`'s own singleton, not on class objects
+#   CO-Z6 the consult stops checking what the receiver resolves to
+#         -> core_call_mixin_shadowed_receiver_still_accuses must fail:
+#            `CcmBox::Module.prepend` reads as the core link
+#   CO-Z7 the consult stops matching the record's link
+#         -> core_call_class_mixin_skips_module_objects must fail:
+#            `Class.include(M)` reaches a module object
+#   CO-Z8 a link tier stops reading an unproven load order as no answer
+#         (review of #25: a later keyword `prepend` shadows an earlier
+#         `Module.prepend`)
+#         -> core_call_mixin_order_unproven_stays_silent must fail: the
+#            call-first reading judges `cco_size(2, 3)` a false E0102
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -464,18 +490,14 @@ mutant CO-W5 "$IDX" \
   'the surface check stops counting extend edges: Toolkit reads as namespace-only'
 
 mutant CO-X1 "$IDX" \
-  '                if let Some(found) = self.core_mixin_definition(core, core.includes.iter().rev(), name) {
-                    return Some(found);
-                }' \
-  '' \
+  '        let mixins = if prepend { &core.prepends } else { &core.includes };' \
+  '        let mixins = if prepend { &core.prepends } else { return None };' \
   core_reopening_mixin_resolves_on_the_class_object_track \
   'the core-reopening consult stops reading its includes: class Module; include T::Sig puts nothing on class objects'
 
 mutant CO-X2 "$IDX" \
-  '                if let Some(found) = self.core_mixin_definition(core, core.prepends.iter().rev(), name) {
-                    return Some(found);
-                }' \
-  '' \
+  '        let mixins = if prepend { &core.prepends } else { &core.includes };' \
+  '        let mixins = if prepend { return None } else { &core.includes };' \
   core_reopening_mixin_resolves_on_the_class_object_track \
   'the core-reopening consult stops reading its prepends'
 
@@ -522,12 +544,71 @@ mutant CO-Y1 "$IDX" \
   'the instance track stops reading project Kernel/Object reopenings: zammad'"'"'s receiverless __ is E0101 again'
 
 mutant CO-Y2 "$IDX" \
-  '                if let Some(m) = core.methods.get(name) {
-                    return Some(MethodLookup::Found(m, cid));' \
-  '                if let Some(m) = core.methods.values().next() {
-                    return Some(MethodLookup::Found(m, cid));' \
+  '        self.class(cid).methods.get(name).map(|m| MethodLookup::Found(m, cid))' \
+  '        self.class(cid).methods.values().next().map(|m| MethodLookup::Found(m, cid))' \
   project_kernel_reopening_undefined_name_still_accuses \
   'the core-chain consult loses its name key: a name the Kernel reopening does not define resolves to its one method'
+
+mutant CO-Z1 "$IDX" \
+  '            if call.prepend != prepend || call.receiver.trim_start_matches("::") != link {' \
+  '            if call.prepend != prepend || call.prepend || call.receiver.trim_start_matches("::") != link {' \
+  core_call_mixin_resolves_on_the_class_object_track \
+  'the call-form consult stops reading prepends: Module.prepend(M) puts nothing on class objects'
+
+mutant CO-Z2 "$IDX" \
+  '            if call.prepend != prepend || call.receiver.trim_start_matches("::") != link {' \
+  '            if call.prepend != prepend || !call.prepend || call.receiver.trim_start_matches("::") != link {' \
+  core_call_mixin_resolves_on_the_class_object_track \
+  'the call-form consult stops reading includes'
+
+mutant CO-Z3 "$IDX" \
+  '            b"send" | b"public_send" | b"__send__" => None,
+            _ => return,
+        };
+        let Some(receiver) = node.receiver().as_ref().and_then(const_path_str) else { return };' \
+  '            _ => return,
+        };
+        let Some(receiver) = node.receiver().as_ref().and_then(const_path_str) else { return };' \
+  core_call_mixin_resolves_on_the_class_object_track \
+  'the collector loses its send(:prepend, M) unwrap'
+
+mutant CO-Z4 "$IDX" \
+  '                .find_map(|a| self.class(a).methods.get(name).map(|m| MethodLookup::Found(m, a)))
+        })' \
+  '                .find_map(|a| self.class(a).methods.values().next().map(|m| MethodLookup::Found(m, a)))
+        })' \
+  core_call_mixin_typo_still_accuses \
+  'the call-form consult loses its name key: a misspelling resolves to the mixin method'
+
+mutant CO-Z5 "$IDX" \
+  '            b"include" => Some(false),
+            b"prepend" => Some(true),' \
+  '            b"include" | b"extend" => Some(false),
+            b"prepend" => Some(true),' \
+  core_call_extend_still_accuses \
+  'the collector records Module.extend(M): Module own singleton read as every class object dispatch'
+
+mutant CO-Z6 "$IDX" \
+  '            if self.resolve_const(&call.nesting, &call.receiver).is_some_and(|id| self.class(id).path != link) {
+                return None;
+            }' \
+  '' \
+  core_call_mixin_shadowed_receiver_still_accuses \
+  'the call-form consult ignores what the receiver resolves to: a namespace-shadowed Module reads as the core link'
+
+mutant CO-Z7 "$IDX" \
+  '            if call.prepend != prepend || call.receiver.trim_start_matches("::") != link {' \
+  '            if call.prepend != prepend {' \
+  core_call_class_mixin_skips_module_objects \
+  'the call-form consult stops matching the record link: Class.include(M) reaches module objects'
+
+mutant CO-Z8 "$IDX" \
+  '        if !answers.all(|other| same(&other)) {
+            return Some(MethodLookup::Inconclusive);
+        }' \
+  '' \
+  core_call_mixin_order_unproven_stays_silent \
+  'a link tier picks the call form over a later keyword prepend: two competing cco_size definitions read as the narrow one'
 
 echo
 if (( fail )); then

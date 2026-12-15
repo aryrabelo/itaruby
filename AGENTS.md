@@ -899,7 +899,13 @@ NAME, never receiver-blind:
   of #28: a closed target accused it, also on main). A class the
   reopening nests answers to the target's spelling as well
   (`answer_target_spelling`); a nested name both define is one runtime
-  class split across two entries, so both stand down.
+  class split across two entries, so both stand down. Known false
+  negative (review of #28): the pass never compares where the alias is
+  written with where the module body is, so a `module Helper` BEFORE `Helper =
+  Core::Helper` reassigns the name (MRI warns `already initialized
+  constant`) still lends its nested names to the target's spelling, and
+  `Core::Helper::Old` stays silent where MRI raises NameError. Main
+  accused the reassigned name's real methods there (`E0101`) instead.
 
 The emission's second `inconclusive_reason` guard was redundant (learned
 2026-09-22, binding): CO-R removed it and the suite stayed green because

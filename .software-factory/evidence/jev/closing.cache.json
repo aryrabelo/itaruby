@@ -358,5 +358,45 @@
       "contradicts": 0.07,
       "says_nothing": 0.8
     }
+  },
+  "651be53df226853b695922ee11173a05bef4596f1f1d25781d57a7ff730c70fc": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.91,
+    "probabilities": {
+      "supports": 0.94,
+      "contradicts": 0.04,
+      "says_nothing": 0.02
+    }
+  },
+  "a61e790582c7107f9a917ec880fc29e7a8b6150b585d839b2d32aaf7a30742b5": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.68,
+    "probabilities": {
+      "supports": 0.13,
+      "contradicts": 0.08,
+      "says_nothing": 0.79
+    }
+  },
+  "ede52c927bfc8c4f08d97034ffc9c24df444cf9700040465a5590e7ff8ea9155": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.92,
+    "probabilities": {
+      "supports": 0.95,
+      "contradicts": 0.03,
+      "says_nothing": 0.02
+    }
+  },
+  "40ec125d456c8af625ccd64759e67e0978b7c66089432de7063970c04f829c90": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.62,
+    "probabilities": {
+      "supports": 0.16,
+      "contradicts": 0.09,
+      "says_nothing": 0.75
+    }
   }
 }

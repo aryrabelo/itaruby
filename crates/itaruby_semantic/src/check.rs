@@ -4323,9 +4323,13 @@ impl Checker<'_> {
             // every non-DSL/meta/missing project open. Issue #6's
             // namespace-only reopening of a gem module is the same kind of
             // blocker found by shape instead of by path, so it lands here
-            // too.
+            // too, as does FP-H's reopening through an alias it could not
+            // send to its target.
             Some(Blocker::Project(
-                OpenReason::ReopenedExternal | OpenReason::NamespaceOnlyModule | OpenReason::IgnoredReopening,
+                OpenReason::ReopenedExternal
+                | OpenReason::NamespaceOnlyModule
+                | OpenReason::AliasReopening
+                | OpenReason::IgnoredReopening,
             )) => s.anc_other += 1,
             // Unreachable by `inconclusive_reason`'s own contract:
             // `merge_declared_fragment` always sets a declared fragment's

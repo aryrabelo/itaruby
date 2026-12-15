@@ -186,6 +186,26 @@
 #          target
 #          -> const_alias_reopen_self_resolving_stays_open must fail: the
 #             reopening is redirected to itself and stays empty
+#   CO-FH10 a reopening with its own surface leaves its target closed
+#           (review of #28)
+#           -> const_alias_reopen_with_surface_stays_open must fail on
+#              `FhsCore::Method.fhs_method`, the surface read through the
+#              target's own name
+#   CO-FH11 a nested class of the reopening never answers to the target's
+#           spelling (review of #28)
+#           -> const_alias_reopen_nested_answers_both_spellings must fail:
+#              main's E0104 on `FhnCore::Helper::Device`
+#   CO-FH12 a nested class split across target and reopening leaves the
+#           reopening's entry closed
+#           -> const_alias_reopen_nested_collision_stays_open must fail on
+#              `FhxApp::Helper::Device.fhx_core`
+#   CO-FH13 ... and leaves the target's entry closed
+#           -> const_alias_reopen_nested_collision_stays_open must fail on
+#              `FhxCore::Helper::Device.fhx_app`
+#   CO-FH14 the constant writes of a reopening with its own surface stay
+#           off its (opened) target
+#           -> const_alias_reopen_with_surface_stays_open must fail: E0104
+#              on `FhsCore::Method::FHS_LIMIT`
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -644,8 +664,8 @@ mutant CO-Z8 "$IDX" \
   'a link tier picks the call form over a later keyword prepend: two competing cco_size definitions read as the narrow one'
 
 mutant CO-FH1 "$IDX" \
-  '                index.by_path.insert(alias, real);' \
-  '                merge_open(index, reopen, OpenReason::AliasReopening);' \
+  '            index.by_path.insert(alias, real);' \
+  '            merge_open(index, reopen, OpenReason::AliasReopening);' \
   const_alias_reopen_typo_still_accuses \
   'a bare reopening through a proven alias is opened instead of becoming its target: the target misspelling goes silent'
 
@@ -657,14 +677,15 @@ mutant CO-FH2 "$IDX" \
   'the alias-reopening pass never runs: Helper is the empty FhApp::Helper again'
 
 mutant CO-FH3 "$IDX" \
-  '                index.classes[real.0 as usize].consts.extend(consts);' \
-  '                let _ = consts;' \
+  '            index.classes[real.0 as usize].consts.extend(consts);' \
+  '            let _ = consts;' \
   const_alias_reopen_resolves_to_the_target \
   'the reopening constant writes stay off the target: Helper::FH_LIMIT is unresolved'
 
 mutant CO-FH4 "$IDX" \
-  '            _ => merge_open(index, reopen, OpenReason::AliasReopening),' \
-  '            _ => {}' \
+  '            merge_open(index, reopen, OpenReason::AliasReopening);
+            continue;' \
+  '            continue;' \
   const_alias_reopen_unproven_target_stays_open \
   'a reopening that cannot become its target is left closed and empty'
 
@@ -681,8 +702,8 @@ mutant CO-FH6 "$IDX" \
   'an open reopening counts as bare: what its body adds dynamically is lost'
 
 mutant CO-FH7 "$IDX" \
-  '        match real.and_then(|real| follow_redirects(&redirects, real)) {' \
-  '        match real {' \
+  '        let Some(real) = real.and_then(|real| follow_redirects(&redirects, real)) else {' \
+  '        let Some(real) = real else {' \
   const_alias_reopen_chain_resolves_to_the_target \
   'a target that is itself a redirected reopening is not followed: the alias lands on an orphaned empty entry'
 
@@ -703,6 +724,40 @@ mutant CO-FH9 "$IDX" \
     Some(real)' \
   const_alias_reopen_self_resolving_stays_open \
   'a redirect chain that never leaves the reopenings proves a target: the reopening is redirected to itself'
+
+mutant CO-FH10 "$IDX" \
+  '            merge_open(index, real, OpenReason::AliasReopening);
+' \
+  '' \
+  const_alias_reopen_with_surface_stays_open \
+  'a reopening with its own surface leaves its target closed: the surface read through the target name is accused'
+
+mutant CO-FH11 "$IDX" \
+  '        answer_target_spelling(index, &alias, real);
+' \
+  '' \
+  const_alias_reopen_nested_answers_both_spellings \
+  'a nested class of the reopening never answers to the target spelling: FhnCore::Helper::Device is unresolved'
+
+mutant CO-FH12 "$IDX" \
+  '                merge_open(index, id, OpenReason::AliasReopening);
+' \
+  '' \
+  const_alias_reopen_nested_collision_stays_open \
+  'a nested class split across target and reopening leaves the reopening entry closed'
+
+mutant CO-FH13 "$IDX" \
+  '                merge_open(index, other, OpenReason::AliasReopening);
+' \
+  '' \
+  const_alias_reopen_nested_collision_stays_open \
+  'a nested class split across target and reopening leaves the target entry closed'
+
+mutant CO-FH14 "$IDX" \
+  '            index.classes[real.0 as usize].consts.extend(shared);' \
+  '            let _ = shared;' \
+  const_alias_reopen_with_surface_stays_open \
+  'the constant writes of a reopening with its own surface stay off its target: FHS_LIMIT is unresolved'
 
 echo
 if (( fail )); then

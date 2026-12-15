@@ -956,6 +956,8 @@ fn mri_ground_truth_is_executed() {
         ("const_alias_reopen_chain_resolves.rb", Mri::Clean),
         ("const_alias_reopen_rewritten_stays_open.rb", Mri::Clean),
         ("const_alias_reopen_self_resolving_stays_open.rb", Mri::Clean),
+        ("const_alias_reopen_nested_answers_both_spellings.rb", Mri::Raises("NoMethodError", 26)),
+        ("const_alias_reopen_nested_collision_stays_open.rb", Mri::Clean),
     ];
     for (name, expected) in &table {
         assert_mri(name, expected);
@@ -1185,7 +1187,9 @@ fn const_alias_reopen_unproven_target_stays_open() {
 
 /// A reopening with its own method, opening call or singleton prepend
 /// adds that surface to the target at runtime; the target's entry does
-/// not hold it, so the reopening stands down rather than becoming it.
+/// not hold it, so the reopening stands down rather than becoming it, and
+/// the target with it: read through the target's name, the surface is
+/// still there (review of #28).
 #[test]
 fn const_alias_reopen_with_surface_stays_open() {
     let d = diags("const_alias_reopen_with_surface_stays_open.rb");
@@ -1215,6 +1219,22 @@ fn const_alias_reopen_rewritten_stays_open() {
 fn const_alias_reopen_self_resolving_stays_open() {
     let d = diags("const_alias_reopen_self_resolving_stays_open.rb");
     assert!(d.is_empty(), "an alias resolving to its own reopening is unknown, got {d:?}");
+}
+
+/// A class the reopening nests is the target's: it resolves under the
+/// target's spelling (no E0104) and stays closed there, so the misspelled
+/// `fhn_mkae` keeps its E0101 (review of #28).
+#[test]
+fn const_alias_reopen_nested_answers_both_spellings() {
+    assert_eq!(diags("const_alias_reopen_nested_answers_both_spellings.rb"), vec!["26:25:E0101"]);
+}
+
+/// Target and reopening both nest `Device`: one runtime class, two
+/// entries, each missing the other's methods, so both stand down.
+#[test]
+fn const_alias_reopen_nested_collision_stays_open() {
+    let d = diags("const_alias_reopen_nested_collision_stays_open.rb");
+    assert!(d.is_empty(), "a class split across two entries is unknown, got {d:?}");
 }
 
 /// Bead ita-xta: `extend M` lifts M's WHOLE ancestry onto the class

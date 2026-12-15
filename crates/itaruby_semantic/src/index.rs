@@ -7158,9 +7158,10 @@ fn carries_own_surface(class: &ClassDef) -> bool {
 /// The fix is the receiver's identity. A reopening whose path can become
 /// its target does: `by_path` sends the alias's path to the target, and the
 /// reopening's constant writes join the target's (they are the target's at
-/// runtime), so a misspelling still accuses on the target. Everything else
-/// stands the reopening down (`OpenReason::AliasReopening`), never the
-/// target, whose own contracts stay checkable:
+/// runtime), so a misspelling still accuses on the target. With a proven
+/// target, a class the reopening nests answers to the target's spelling too
+/// (`answer_target_spelling`). Everything else stands the reopening down
+/// (`OpenReason::AliasReopening`):
 ///
 /// * the target does not resolve in the project (a gem, a dynamic value),
 ///   or the chain of redirects never ends (a cycle; `FhoHelper =
@@ -7173,7 +7174,10 @@ fn carries_own_surface(class: &ClassDef) -> bool {
 /// * the reopening wrote a method or a mixin edge (a singleton prepend is
 ///   also an `extends` edge), or is open: that surface lives on the target
 ///   at runtime and the target's entry does not hold it, so redirecting
-///   would lose it.
+///   would lose it. The target stands down with it (review of #28):
+///   `FhsCore::Method.fhs_method` is that surface read through the
+///   target's own name, and a closed target accused it. Its contracts go
+///   with it; a missed accusation is the price, a wrong one never.
 ///
 /// Decided against the index as merged, then applied: an alias whose target
 /// is itself a redirected reopening follows the redirect, so the order the
@@ -7197,13 +7201,47 @@ fn apply_alias_reopenings(index: &mut ProjectIndex) {
         .filter(|&(reopen, _)| bare(index, reopen))
         .collect();
     for (alias, reopen, real) in decided {
-        match real.and_then(|real| follow_redirects(&redirects, real)) {
-            Some(real) if redirects.contains_key(&reopen) => {
-                let consts = std::mem::take(&mut index.classes[reopen.0 as usize].consts);
-                index.classes[real.0 as usize].consts.extend(consts);
-                index.by_path.insert(alias, real);
+        let Some(real) = real.and_then(|real| follow_redirects(&redirects, real)) else {
+            merge_open(index, reopen, OpenReason::AliasReopening);
+            continue;
+        };
+        answer_target_spelling(index, &alias, real);
+        if redirects.contains_key(&reopen) {
+            let consts = std::mem::take(&mut index.classes[reopen.0 as usize].consts);
+            index.classes[real.0 as usize].consts.extend(consts);
+            index.by_path.insert(alias, real);
+        } else {
+            let shared = index.classes[reopen.0 as usize].consts.clone();
+            index.classes[real.0 as usize].consts.extend(shared);
+            merge_open(index, reopen, OpenReason::AliasReopening);
+            merge_open(index, real, OpenReason::AliasReopening);
+        }
+    }
+}
+
+/// A class the reopening nests (`module FhnApp::Helper; class Device`) is
+/// the target's at runtime, so `FhnCore::Helper::Device` names it too: each
+/// path under the alias also files under the target's spelling. A spelling
+/// the target already holds is one runtime class split across two entries,
+/// neither holding the other's surface, so both stand down.
+fn answer_target_spelling(index: &mut ProjectIndex, alias: &str, real: ClassId) {
+    let prefix = format!("{alias}::");
+    let target = &index.class(real).path;
+    let nested: Vec<(String, ClassId)> = index
+        .by_path
+        .iter()
+        .filter_map(|(path, &id)| Some((format!("{target}::{}", path.strip_prefix(&prefix)?), id)))
+        .collect();
+    for (path, id) in nested {
+        match index.by_path.get(&path) {
+            None => {
+                index.by_path.insert(path, id);
             }
-            _ => merge_open(index, reopen, OpenReason::AliasReopening),
+            Some(&other) if other != id => {
+                merge_open(index, id, OpenReason::AliasReopening);
+                merge_open(index, other, OpenReason::AliasReopening);
+            }
+            Some(_) => {}
         }
     }
 }

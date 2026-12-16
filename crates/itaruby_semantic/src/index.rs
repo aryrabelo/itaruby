@@ -2969,21 +2969,26 @@ impl DefWalker<'_> {
     /// an `included`/`prepended` hook (see `BaseSingletonInstall`). Each
     /// statement of such a body is a one-constant `include`/`prepend` or
     /// unreadable. A `class << base` this shallow pass does not reach
-    /// (inside a conditional or a block) is unreadable too, and a hook
-    /// that can rebind `base` records nothing: its `class << base` may
-    /// name another object.
+    /// (inside a conditional or a block) is unreadable too. So is every
+    /// `class <<` that may name the mixer in a hook that can rebind `base`
+    /// (a conditional rebind may not run) or whose parameter list is not
+    /// the literal `(base)` shape.
     fn harvest_base_singleton(&mut self, i: usize, def: &ruby_prism::DefNode, on_prepend: bool) {
-        let Some(pname) = Self::hook_receiver_param_name(def) else { return };
         let Some(body) = def.body() else { return };
-        if local_rebound(&body, &pname) {
-            return;
-        }
+        let param = Self::hook_receiver_param_name(def);
         let nesting = self.fragments[i].nesting.clone();
+        let Some(pname) = param.as_deref().filter(|p| !local_rebound(&body, p)) else {
+            if count_base_singleton_classes(&body, param.as_deref()) > 0 {
+                let install = BaseSingletonInstall { on_prepend, mixin: None, nesting };
+                self.fragments[i].hook_base_singleton.push(install);
+            }
+            return;
+        };
         let mut read = 0usize;
         if let Some(stmts) = body.as_statements_node() {
             for stmt in &stmts.body() {
                 let Some(sc) = stmt.as_singleton_class_node() else { continue };
-                if !hook_param_read(&sc.expression(), &pname) {
+                if !hook_param_read(&sc.expression(), pname) {
                     continue;
                 }
                 read += 1;
@@ -2993,7 +2998,7 @@ impl DefWalker<'_> {
                 }
             }
         }
-        if count_base_singleton_classes(&body, &pname) > read {
+        if count_base_singleton_classes(&body, Some(pname)) > read {
             let install = BaseSingletonInstall { on_prepend, mixin: None, nesting };
             self.fragments[i].hook_base_singleton.push(install);
         }
@@ -7024,15 +7029,22 @@ fn base_singleton_mixin(stmt: &Node<'_>) -> Option<(bool, String)> {
 
 /// How many `class << <name>` nodes `node` holds, at any depth: the
 /// surplus over those `harvest_base_singleton` read is a `class << base`
-/// it never modelled.
-fn count_base_singleton_classes(node: &Node<'_>, name: &str) -> usize {
+/// it never modelled. With no `name` (a hook parameter list this read
+/// does not model), every `class <<` on anything but `self` or a
+/// constant counts: any of them may name the mixer.
+fn count_base_singleton_classes(node: &Node<'_>, name: Option<&str>) -> usize {
     struct Counter<'a> {
-        name: &'a str,
+        name: Option<&'a str>,
         n: usize,
     }
     impl<'pr> Visit<'pr> for Counter<'_> {
         fn visit_singleton_class_node(&mut self, node: &ruby_prism::SingletonClassNode<'pr>) {
-            if hook_param_read(&node.expression(), self.name) {
+            let expr = node.expression();
+            let may_be_base = match self.name {
+                Some(name) => hook_param_read(&expr, name),
+                None => expr.as_self_node().is_none() && const_path_str(&expr).is_none(),
+            };
+            if may_be_base {
                 self.n += 1;
             }
             ruby_prism::visit_singleton_class_node(self, node);

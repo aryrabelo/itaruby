@@ -177,11 +177,20 @@
 #         -> base_singleton_hook_unreadable_blinds_only_the_class_object
 #            must fail: the instance-track `fgu_absent` goes silent
 #   CO-FG8 a hook that rebinds `base` is read as if it had not
-#         -> base_singleton_hook_rebound_base_still_accuses must fail
+#         -> base_singleton_hook_rebound_base_stays_silent must fail: the
+#            mixin's signature judges `FgrCreate.fgr_call` a false E0102
 #   CO-FG9 a parent's self-send stops seeing its subclass's unreadable
 #         class object
 #         -> base_singleton_hook_unreadable_blinds_only_the_class_object
 #            must fail on `FguParent`'s `fgu_level`
+#   CO-FG10 a hook that can rebind `base` records nothing (review of #27)
+#         -> base_singleton_hook_conditional_rebound_stays_silent must
+#            fail: the rebind does not run, `FgcCreate.fgc_call` is a
+#            false E0101
+#   CO-FG11 a hook parameter list other than `(base)` records nothing
+#         (review of #27)
+#         -> base_singleton_hook_param_shape_stays_silent must fail:
+#            `FgpCreate.fgp_call` is a false E0101
 #   CO-FH1 a bare reopening through a proven alias (issue #6, FP-H:
 #          `Helper = Core::Helper; module Helper`) is opened instead of
 #          becoming its target
@@ -738,8 +747,8 @@ mutant CO-FG5 "$IDX" \
   'the class-object lookup ignores an unreadable hook install: attr_accessor in class << base is a false E0101'
 
 mutant CO-FG6 "$IDX" \
-  '        if count_base_singleton_classes(&body, &pname) > read {' \
-  '        if count_base_singleton_classes(&body, &pname) > read + 1 {' \
+  '        if count_base_singleton_classes(&body, Some(pname)) > read {' \
+  '        if count_base_singleton_classes(&body, Some(pname)) > read + 1 {' \
   base_singleton_hook_unreadable_blinds_only_the_class_object \
   'a class << base inside a conditional reads as absent: fgu_gate is a false E0101'
 
@@ -752,13 +761,22 @@ mutant CO-FG7 "$IDX" \
   'an unreadable install opens both tracks: the instance-track fgu_absent goes silent'
 
 mutant CO-FG8 "$IDX" \
-  '        if local_rebound(&body, &pname) {
-            return;
-        }
-        let nesting = self.fragments[i].nesting.clone();' \
-  '        let nesting = self.fragments[i].nesting.clone();' \
-  base_singleton_hook_rebound_base_still_accuses \
+  '        let Some(pname) = param.as_deref().filter(|p| !local_rebound(&body, p)) else {' \
+  '        let Some(pname) = param.as_deref() else {' \
+  base_singleton_hook_rebound_base_stays_silent \
   'a rebound base is read as the mixer: FgrCallable is credited to the prepender'
+
+mutant CO-FG10 "$IDX" \
+  '            if count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  '            if param.is_none() && count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  base_singleton_hook_conditional_rebound_stays_silent \
+  'a hook that can rebind base records nothing: a rebind that does not run leaves a false E0101'
+
+mutant CO-FG11 "$IDX" \
+  '            if count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  '            if param.is_some() && count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  base_singleton_hook_param_shape_stays_silent \
+  'a hook parameter list other than (base) records nothing: its class << base mixin is a false E0101'
 
 mutant CO-FG9 "$IDX" \
   '                if class.open || (singleton && class.singleton_unreadable) || map.contains_key(name) {' \

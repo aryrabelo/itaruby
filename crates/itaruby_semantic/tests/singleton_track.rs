@@ -949,6 +949,15 @@ fn mri_ground_truth_is_executed() {
         ("core_call_mixin_shadowed_receiver_still_accuses.rb", Mri::Raises("NoMethodError", 20)),
         ("core_call_class_mixin_skips_module_objects.rb", Mri::Raises("NoMethodError", 19)),
         ("core_call_mixin_order_unproven.rb", Mri::Clean),
+        ("base_singleton_hook_resolves.rb", Mri::Clean),
+        ("base_singleton_hook_arity_accuses.rb", Mri::Raises("ArgumentError", 28)),
+        ("base_singleton_hook_typo_still_accuses.rb", Mri::Raises("NoMethodError", 24)),
+        ("base_singleton_hook_wrong_keyword_still_accuses.rb", Mri::Raises("NoMethodError", 24)),
+        ("base_singleton_hook_unreadable_stays_silent.rb", Mri::Raises("NoMethodError", 46)),
+        ("base_singleton_hook_include_arity_accuses.rb", Mri::Raises("ArgumentError", 24)),
+        ("base_singleton_hook_rebound_stays_silent.rb", Mri::Raises("NoMethodError", 29)),
+        ("base_singleton_hook_conditional_rebound_stays_silent.rb", Mri::Clean),
+        ("base_singleton_hook_param_shape_stays_silent.rb", Mri::Clean),
         ("const_alias_reopen_resolves.rb", Mri::Clean),
         ("const_alias_reopen_typo_still_accuses.rb", Mri::Raises("NoMethodError", 22)),
         ("const_alias_reopen_unproven_target_stays_open.rb", Mri::Clean),
@@ -1358,4 +1367,80 @@ fn string_source_definition_opens_a_bare_stub() {
 fn string_source_definition_never_opens_a_real_class() {
     let (_, _, open) = facts("string_source_named_class_still_accuses.rb", "SrcNamed");
     assert!(!open, "a class with its own methods must stay closed");
+}
+
+/// Issue #6, FP-G: a `prepended` hook's `class << base; prepend Callable`
+/// (spree's `Spree::ServiceModule::Base`) and an `included` hook's
+/// `class << base; include Shared` put the module on the mixer's class
+/// object.
+#[test]
+fn base_singleton_hook_resolves_on_the_class_object_track() {
+    let d = diags("base_singleton_hook_resolves.rb");
+    assert!(d.is_empty(), "resolution is silence, got {d:?}");
+}
+
+/// The hook's mixin is a real edge, not an opening: its signature makes
+/// the zero-argument call an E0102 MRI raises.
+#[test]
+fn base_singleton_hook_arity_is_checked() {
+    assert_eq!(diags("base_singleton_hook_arity_accuses.rb"), vec!["28:11:E0102"]);
+}
+
+/// The same for the `included` spelling's `class << base; include M`.
+#[test]
+fn base_singleton_hook_include_arity_is_checked() {
+    assert_eq!(diags("base_singleton_hook_include_arity_accuses.rb"), vec!["24:11:E0102"]);
+}
+
+/// Control: a name the hook's mixin does not define keeps its E0101.
+#[test]
+fn base_singleton_hook_typo_still_accuses() {
+    assert_eq!(diags("base_singleton_hook_typo_still_accuses.rb"), vec!["24:11:E0101"]);
+}
+
+/// Control: an `included` hook never runs on `prepend`.
+#[test]
+fn base_singleton_hook_wrong_keyword_still_accuses() {
+    assert_eq!(
+        diags("base_singleton_hook_wrong_keyword_still_accuses.rb"),
+        vec!["24:11:E0101"]
+    );
+}
+
+/// Fail-closed: an unreadable `class << base` statement, or one the
+/// shallow pass does not reach, leaves the class object unknown, and a
+/// parent's self-send may reach that subclass; the instance track keeps
+/// accusing.
+#[test]
+fn base_singleton_hook_unreadable_blinds_only_the_class_object() {
+    assert_eq!(
+        diags("base_singleton_hook_unreadable_stays_silent.rb"),
+        vec!["46:15:E0101"]
+    );
+}
+
+/// Fail-closed (review of #27): a hook that can rebind `base` is
+/// unreadable, never an edge. Read as one, the mixin's signature would
+/// judge `FgrCreate.fgr_call` a false E0102 (MRI raises `NoMethodError`,
+/// the mixin went to another object).
+#[test]
+fn base_singleton_hook_rebound_base_stays_silent() {
+    let d = diags("base_singleton_hook_rebound_stays_silent.rb");
+    assert!(d.is_empty(), "a rebound base is unreadable, got {d:?}");
+}
+
+/// Fail-closed (review of #27): a rebind that does not run leaves the
+/// mixin on the mixer, so the hook cannot record nothing.
+#[test]
+fn base_singleton_hook_conditional_rebound_stays_silent() {
+    let d = diags("base_singleton_hook_conditional_rebound_stays_silent.rb");
+    assert!(d.is_empty(), "a conditional rebind may not run, got {d:?}");
+}
+
+/// Fail-closed (review of #27): a hook parameter list other than the
+/// literal `(base)` shape still names the mixer.
+#[test]
+fn base_singleton_hook_param_shape_stays_silent() {
+    let d = diags("base_singleton_hook_param_shape_stays_silent.rb");
+    assert!(d.is_empty(), "an unmodelled hook parameter list is unreadable, got {d:?}");
 }

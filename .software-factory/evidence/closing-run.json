@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "655d4f1ec807f32e7c45d0806958a233e141e490",
+  "commit": "3bf4a79bf0d619dda9d6a8038e2305161c7c913e",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -38,7 +38,7 @@
         "status": "PASS",
         "numbers": {
           "suites": 119,
-          "passed": 1066,
+          "passed": 1073,
           "failed": 0
         }
       },
@@ -55,7 +55,7 @@
         "label": "mutation probe (testdata/)",
         "status": "PASS",
         "numbers": {
-          "errors": 153,
+          "errors": 159,
           "warnings": 114
         }
       },
@@ -93,7 +93,7 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 5.98,
+            "ms": 6.07,
             "ceiling_ms": 7.04
           }
         }
@@ -128,7 +128,7 @@
               "errors": 2,
               "warnings": 871,
               "lines": 873,
-              "seconds": 1.867,
+              "seconds": 1.875,
               "ceiling_s": 3.0
             },
             {
@@ -139,7 +139,7 @@
               "errors": 0,
               "warnings": 973,
               "lines": 973,
-              "seconds": 0.807,
+              "seconds": 0.755,
               "ceiling_s": 2.0
             },
             {
@@ -150,7 +150,7 @@
               "errors": 10,
               "warnings": 1929,
               "lines": 1939,
-              "seconds": 5.557,
+              "seconds": 5.558,
               "ceiling_s": 10.0
             },
             {
@@ -166,7 +166,7 @@
               "errors": 53,
               "warnings": 1072,
               "lines": 1125,
-              "seconds": 1.345,
+              "seconds": 1.467,
               "ceiling_s": 2.0
             },
             {
@@ -177,7 +177,7 @@
               "errors": 23,
               "warnings": 113,
               "lines": 136,
-              "seconds": 1.26,
+              "seconds": 1.392,
               "ceiling_s": 5.0
             }
           ]

@@ -6328,11 +6328,8 @@ fn merge_file_fragments(
         class.open |= frag.open;
         // Same precedence as `open_class`: a non-AbstractRaise reason
         // always beats an existing AbstractRaise (2026-09-03, measured).
-        if class.open_reason.is_none()
-            || (class.open_reason == Some(OpenReason::AbstractRaise)
-                && frag.open_reason.is_some_and(|r| r != OpenReason::AbstractRaise))
-        {
-            class.open_reason = frag.open_reason;
+        if let Some(r) = frag.open_reason.filter(|&r| open_reason_replaces(class.open_reason, r)) {
+            class.open_reason = Some(r);
         }
         if class.nesting.is_empty() {
             class.nesting.clone_from(&frag.nesting);
@@ -6574,7 +6571,7 @@ fn apply_gem_reopenings(index: &mut ProjectIndex, namespaces: &std::collections:
         class.open = true;
         // ReopenedExternal blinds lookups — it beats AbstractRaise
         // (2026-09-03, same precedence as `open_class`).
-        if class.open_reason.is_none_or(|r| r == OpenReason::AbstractRaise) {
+        if open_reason_replaces(class.open_reason, OpenReason::ReopenedExternal) {
             class.open_reason = Some(OpenReason::ReopenedExternal);
         }
     }
@@ -6647,7 +6644,7 @@ fn apply_undeclared_namespace_reopenings(index: &mut ProjectIndex) {
         class.open = true;
         // ReopenedExternal blinds lookups — it beats AbstractRaise
         // (2026-09-03, same precedence as `open_class`).
-        if class.open_reason.is_none_or(|r| r == OpenReason::AbstractRaise) {
+        if open_reason_replaces(class.open_reason, OpenReason::ReopenedExternal) {
             class.open_reason = Some(OpenReason::ReopenedExternal);
         }
     }
@@ -7506,11 +7503,8 @@ fn apply_singleton_patches(index: &mut ProjectIndex) {
         }
         if frag.open {
             class.open = true;
-            if class.open_reason.is_none()
-                || (class.open_reason == Some(OpenReason::AbstractRaise)
-                    && frag.open_reason.is_some_and(|r| r != OpenReason::AbstractRaise))
-            {
-                class.open_reason = frag.open_reason;
+            if let Some(r) = frag.open_reason.filter(|&r| open_reason_replaces(class.open_reason, r)) {
+                class.open_reason = Some(r);
             }
         }
     }

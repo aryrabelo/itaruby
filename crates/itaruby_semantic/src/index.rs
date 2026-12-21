@@ -176,6 +176,13 @@ pub enum OpenReason {
     /// Set by `apply_namespace_only_modules`; see its doc comment for the
     /// four conditions and the measurement behind them.
     NamespaceOnlyModule,
+    /// Issue #6, FP-H: `module Helper` reopens what a literal alias
+    /// (`Helper = Core::Helper`) names, but this index files the body under
+    /// the alias's own path. Set by `apply_alias_reopenings` whenever that
+    /// path cannot simply become the target: the target is unproven, the
+    /// alias is not provably written once, or the reopening carries a
+    /// surface of its own that the target's entry does not hold.
+    AliasReopening,
     /// H4: a file `sorbet/config` `--ignore`s (`IgnoredFiles`) reopens
     /// this class. Those files are never merged into the index — their
     /// surface is unread by design — but they exist at runtime, so the
@@ -363,6 +370,33 @@ impl MethodDef {
     }
 }
 
+/// Issue #6, FP-G: one statement of a `class << base` body written in a
+/// module's own `def self.included(base)` / `def self.prepended(base)`
+/// hook — spree's `Spree::ServiceModule::Base`:
+///
+/// ```ruby
+/// def self.prepended(base)
+///   class << base
+///     prepend Callable
+///   end
+/// end
+/// ```
+///
+/// Ruby runs the hook on the module's direct mixer, so `Callable` lands
+/// on THAT class object (`apply_base_singleton_hooks`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BaseSingletonInstall {
+    /// The hook that runs it: `prepended` (on `prepend`) or `included`
+    /// (on `include`).
+    pub on_prepend: bool,
+    /// `(prepend, module)` for a one-constant `include`/`prepend`; `None`
+    /// for anything this read cannot enumerate, which leaves the mixer's
+    /// singleton surface unreadable.
+    pub mixin: Option<(bool, String)>,
+    /// The hook's lexical nesting, where `module` resolves.
+    pub nesting: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClassFragment {
     /// Fully nested constant path, e.g. `Foo::Bar`.
@@ -451,6 +485,9 @@ pub struct ClassFragment {
     /// hold any name, so `apply_extended_hooks` opens it (fail-closed,
     /// invariant #1: silence, never a fabricated accusation).
     pub hook_installs_opaque: bool,
+    /// Issue #6, FP-G: the `class << base` statements of this module's
+    /// `included`/`prepended` hook — see `BaseSingletonInstall`.
+    pub hook_base_singleton: Vec<BaseSingletonInstall>,
 }
 
 impl ClassFragment {
@@ -476,6 +513,7 @@ impl ClassFragment {
             hook_instance_installs: Vec::new(),
             hook_singleton_installs: Vec::new(),
             hook_installs_opaque: false,
+            hook_base_singleton: Vec::new(),
         }
     }
 }
@@ -2931,6 +2969,45 @@ impl DefWalker<'_> {
     }
 
 
+    /// Issue #6, FP-G: the `class << base` statements written directly in
+    /// an `included`/`prepended` hook (see `BaseSingletonInstall`). Each
+    /// statement of such a body is a one-constant `include`/`prepend` or
+    /// unreadable. A `class << base` this shallow pass does not reach
+    /// (inside a conditional or a block) is unreadable too. So is every
+    /// `class <<` that may name the mixer in a hook that can rebind `base`
+    /// (a conditional rebind may not run) or whose parameter list is not
+    /// the literal `(base)` shape.
+    fn harvest_base_singleton(&mut self, i: usize, def: &ruby_prism::DefNode, on_prepend: bool) {
+        let Some(body) = def.body() else { return };
+        let param = Self::hook_receiver_param_name(def);
+        let nesting = self.fragments[i].nesting.clone();
+        let Some(pname) = param.as_deref().filter(|p| !local_rebound(&body, p)) else {
+            if count_base_singleton_classes(&body, param.as_deref()) > 0 {
+                let install = BaseSingletonInstall { on_prepend, mixin: None, nesting };
+                self.fragments[i].hook_base_singleton.push(install);
+            }
+            return;
+        };
+        let mut read = 0usize;
+        if let Some(stmts) = body.as_statements_node() {
+            for stmt in &stmts.body() {
+                let Some(sc) = stmt.as_singleton_class_node() else { continue };
+                if !hook_param_read(&sc.expression(), pname) {
+                    continue;
+                }
+                read += 1;
+                for mixin in base_singleton_mixins(sc.body().as_ref()) {
+                    let install = BaseSingletonInstall { on_prepend, mixin, nesting: nesting.clone() };
+                    self.fragments[i].hook_base_singleton.push(install);
+                }
+            }
+        }
+        if count_base_singleton_classes(&body, Some(pname)) > read {
+            let install = BaseSingletonInstall { on_prepend, mixin: None, nesting };
+            self.fragments[i].hook_base_singleton.push(install);
+        }
+    }
+
     /// The hook's receiver parameter name when `def` is exactly the literal
     /// `def self.included(base)` shape — one required positional parameter
     /// and nothing else (no optionals/rest/posts/keywords/kwrest/block).
@@ -3485,6 +3562,12 @@ impl DefWalker<'_> {
                         // `harvest_extended_hook`.
                         if name == "extended" {
                             self.harvest_extended_hook(i, &def);
+                        }
+                        // Issue #6, FP-G: `class << base` in an
+                        // `included`/`prepended` hook — see
+                        // `harvest_base_singleton`.
+                        if name == "included" || name == "prepended" {
+                            self.harvest_base_singleton(i, &def, name == "prepended");
                         }
                     } else {
                         self.fragments[i].methods.push(md);
@@ -5487,6 +5570,13 @@ pub struct ClassDef {
     pub hook_instance_installs: Vec<(String, (usize, usize), SourceFile)>,
     pub hook_singleton_installs: Vec<(String, (usize, usize), SourceFile)>,
     pub hook_installs_opaque: bool,
+    /// See `ClassFragment::hook_base_singleton`, merged across fragments.
+    pub hook_base_singleton: Vec<BaseSingletonInstall>,
+    /// Issue #6, FP-G: an `included`/`prepended` hook this class triggered
+    /// put something on its class object that no read here enumerates.
+    /// Only the singleton track is unknown (`lookup_singleton`); the
+    /// instance track stays checkable.
+    pub singleton_unreadable: bool,
     /// Table this class maps to, if it looks like an `ActiveRecord` model.
     pub table_name: Option<TableNameDecl>,
 }
@@ -5837,6 +5927,11 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     // owner name resolves against the full index rather than whatever
     // subset had been merged when its file was walked.
     resolve_qualified_const_writes(&mut index, qualified_writes);
+    // Issue #6, FP-H: a `module X` reopening through a literal alias is
+    // the alias's target, not a new module. Runs once every constant write
+    // has landed (the write-once proof reads them) and before every pass
+    // that resolves a receiver, so those passes land on the target.
+    apply_alias_reopenings(&mut index);
     // Singleton-track step N+1, shape (1): a patch that names its target
     // (`X.singleton_class.prepend M`, `class << X`) lands only on a path
     // the project really declares, so it runs after every fragment,
@@ -5887,6 +5982,9 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     // `apply_concern_class_methods` above has already added its own
     // `ClassMethods` edges to the same field this pass walks).
     apply_extended_hooks(&mut index);
+    // Issue #6, FP-G: the same reading for an `included`/`prepended`
+    // hook's `class << base`, on the merged include/prepend edges.
+    apply_base_singleton_hooks(&mut index);
     // Issue #6, FP-B: a top-level module the project only ever wrote as a
     // namespace is a reopened gem namespace by shape. Runs last of the
     // merge passes because it reads each module's FINAL surface — see
@@ -6356,6 +6454,7 @@ fn merge_hook_installs(class: &mut ClassDef, frag: &ClassFragment, file: SourceF
         class.hook_singleton_installs.push((name.clone(), *span, file));
     }
     class.hook_installs_opaque |= frag.hook_installs_opaque;
+    class.hook_base_singleton.extend(frag.hook_base_singleton.iter().cloned());
 }
 
 /// Bead ita-exc defect B: resolve every constant PATH write (`A::B =
@@ -6716,6 +6815,49 @@ fn apply_one_extended_hook(index: &mut ProjectIndex, extender: ClassId, module: 
     }
 }
 
+/// Issue #6, FP-G: what a module's `included`/`prepended` hook puts on
+/// `base`'s class object through `class << base` lands on each class that
+/// mixes the module in DIRECTLY with the matching keyword: Ruby runs
+/// `prepended` on `prepend` and `included` on `include`, and a module
+/// that includes the hook's module receives the edge itself, never its
+/// own includers. A readable mixin becomes the mixer's singleton edge,
+/// resolved in the hook's scope and written absolute (the mixer resolves
+/// `extends` in its own), and a prepend also lands in
+/// `singleton_prepends`, where it shadows a signed singleton method
+/// (`poison_prepend_shadowed_contracts`). An unreadable statement, or a
+/// module that does not resolve, makes only the mixer's singleton surface
+/// unknown (`ClassDef::singleton_unreadable`).
+fn apply_base_singleton_hooks(index: &mut ProjectIndex) {
+    let mut edges: Vec<(usize, Option<(bool, ClassId)>)> = Vec::new();
+    for (i, class) in index.classes.iter().enumerate() {
+        let mixed = class.includes.iter().map(|n| (false, n)).chain(class.prepends.iter().map(|n| (true, n)));
+        for (on_prepend, name) in mixed {
+            let Some(module) = index.resolve_const(&class.nesting, name) else { continue };
+            for install in index.class(module).hook_base_singleton.iter().filter(|h| h.on_prepend == on_prepend) {
+                let edge = install
+                    .mixin
+                    .as_ref()
+                    .and_then(|(prepend, path)| index.resolve_const(&install.nesting, path).map(|m| (*prepend, m)));
+                edges.push((i, edge));
+            }
+        }
+    }
+    for (i, edge) in edges {
+        let Some((prepend, module)) = edge else {
+            index.classes[i].singleton_unreadable = true;
+            continue;
+        };
+        let path = format!("::{}", index.class(module).path);
+        let class = &mut index.classes[i];
+        if prepend && !class.singleton_prepends.contains(&path) {
+            class.singleton_prepends.push(path.clone());
+        }
+        if !class.extends.contains(&path) {
+            class.extends.push(path);
+        }
+    }
+}
+
 /// First-wins for the body, as every merge here. An install over a method
 /// the extender already defines runs when `extend` runs, so the written
 /// signature of that method is no longer proven to govern it.
@@ -6865,6 +7007,60 @@ impl<'pr> Visit<'pr> for NestedDefScan<'_> {
 fn hook_param_read(node: &Node<'_>, pname: &str) -> bool {
     node.as_local_variable_read_node()
         .is_some_and(|read| String::from_utf8_lossy(read.name().as_slice()) == pname)
+}
+
+/// The mixins one `class << base` body puts on `base`'s class object, one
+/// entry per statement (see `BaseSingletonInstall`). Only a one-constant
+/// `include`/`prepend` is read. `extend` there reaches the singleton's own
+/// singleton, but an `extended` hook it runs receives that singleton as
+/// its base, and nothing here reads what that hook installs.
+fn base_singleton_mixins(body: Option<&Node<'_>>) -> Vec<Option<(bool, String)>> {
+    let Some(body) = body else { return Vec::new() };
+    let Some(stmts) = body.as_statements_node() else { return vec![None] };
+    stmts.body().iter().map(|stmt| base_singleton_mixin(&stmt)).collect()
+}
+
+fn base_singleton_mixin(stmt: &Node<'_>) -> Option<(bool, String)> {
+    let call = stmt.as_call_node()?;
+    if call.receiver().is_some() || call.block().is_some() {
+        return None;
+    }
+    let prepend = match call.name().as_slice() {
+        b"include" => false,
+        b"prepend" => true,
+        _ => return None,
+    };
+    let mut args = call.arguments()?.arguments().iter();
+    let module = const_path_str(&args.next()?)?;
+    args.next().is_none().then_some((prepend, module))
+}
+
+/// How many `class << <name>` nodes `node` holds, at any depth: the
+/// surplus over those `harvest_base_singleton` read is a `class << base`
+/// it never modelled. With no `name` (a hook parameter list this read
+/// does not model), every `class <<` on anything but `self` or a
+/// constant counts: any of them may name the mixer.
+fn count_base_singleton_classes(node: &Node<'_>, name: Option<&str>) -> usize {
+    struct Counter<'a> {
+        name: Option<&'a str>,
+        n: usize,
+    }
+    impl<'pr> Visit<'pr> for Counter<'_> {
+        fn visit_singleton_class_node(&mut self, node: &ruby_prism::SingletonClassNode<'pr>) {
+            let expr = node.expression();
+            let may_be_base = match self.name {
+                Some(name) => hook_param_read(&expr, name),
+                None => expr.as_self_node().is_none() && const_path_str(&expr).is_none(),
+            };
+            if may_be_base {
+                self.n += 1;
+            }
+            ruby_prism::visit_singleton_class_node(self, node);
+        }
+    }
+    let mut c = Counter { name, n: 0 };
+    c.visit(node);
+    c.n
 }
 
 /// The names `<base>.delegate` installs when it is called ON the base,
@@ -7144,6 +7340,127 @@ fn carries_own_surface(class: &ClassDef) -> bool {
         || !class.extends.is_empty()
 }
 
+/// Issue #6, FP-H: `Helper = FastlaneCore::Helper` and then `module Helper;
+/// class AdbDevice` in the same namespace (fastlane's `Fastlane::Helper`)
+/// reopens `FastlaneCore::Helper`, but the walker files the body under
+/// `Fastlane::Helper`, and `resolve_const` finds that path before any alias
+/// is read. Measured on main 2026-09-23: 115 E0101 on methods the target
+/// defines, every `Helper.x` read against a closed, empty module.
+///
+/// The fix is the receiver's identity. A reopening whose path can become
+/// its target does: `by_path` sends the alias's path to the target, and the
+/// reopening's constant writes join the target's (they are the target's at
+/// runtime), so a misspelling still accuses on the target. With a proven
+/// target, a class the reopening nests answers to the target's spelling too
+/// (`answer_target_spelling`). Everything else stands the reopening down
+/// (`OpenReason::AliasReopening`):
+///
+/// * the target does not resolve in the project (a gem, a dynamic value),
+///   or the chain of redirects never ends (a cycle; `FhoHelper =
+///   FhoHelper` inside `module FhoApp` resolves to the reopening itself,
+///   where Ruby, writing before the reopening, reads `::FhoHelper`);
+/// * the alias is not provably written once: a top-level path (the index
+///   keeps top-level writes as a set, so a second write is invisible), or a
+///   name its owner writes twice — the first-write-wins alias table would
+///   otherwise pick a target by file order;
+/// * the reopening wrote a method or a mixin edge (a singleton prepend is
+///   also an `extends` edge), or is open: that surface lives on the target
+///   at runtime and the target's entry does not hold it, so redirecting
+///   would lose it. The target stands down with it (review of #28):
+///   `FhsCore::Method.fhs_method` is that surface read through the
+///   target's own name, and a closed target accused it. Its contracts go
+///   with it; a missed accusation is the price, a wrong one never.
+///
+/// Decided against the index as merged, then applied: an alias whose target
+/// is itself a redirected reopening follows the redirect, so the order the
+/// table is walked in decides nothing.
+fn apply_alias_reopenings(index: &mut ProjectIndex) {
+    let mut decided: Vec<(String, ClassId, Option<ClassId>)> = Vec::new();
+    for (alias, (nesting, target)) in &index.const_aliases {
+        let Some(&reopen) = index.by_path.get(alias) else { continue };
+        let real = index
+            .resolve_const_through_aliases(nesting, target)
+            .filter(|_| alias_written_once(index, alias));
+        decided.push((alias.clone(), reopen, real));
+    }
+    let bare = |index: &ProjectIndex, id: ClassId| {
+        let class = index.class(id);
+        !carries_own_surface(class) && !class.open
+    };
+    let redirects: FxHashMap<ClassId, ClassId> = decided
+        .iter()
+        .filter_map(|&(_, reopen, real)| Some((reopen, real?)))
+        .filter(|&(reopen, _)| bare(index, reopen))
+        .collect();
+    for (alias, reopen, real) in decided {
+        let Some(real) = real.and_then(|real| follow_redirects(&redirects, real)) else {
+            merge_open(index, reopen, OpenReason::AliasReopening);
+            continue;
+        };
+        answer_target_spelling(index, &alias, real);
+        if redirects.contains_key(&reopen) {
+            let consts = std::mem::take(&mut index.classes[reopen.0 as usize].consts);
+            index.classes[real.0 as usize].consts.extend(consts);
+            index.by_path.insert(alias, real);
+        } else {
+            let shared = index.classes[reopen.0 as usize].consts.clone();
+            index.classes[real.0 as usize].consts.extend(shared);
+            merge_open(index, reopen, OpenReason::AliasReopening);
+            merge_open(index, real, OpenReason::AliasReopening);
+        }
+    }
+}
+
+/// A class the reopening nests (`module FhnApp::Helper; class Device`) is
+/// the target's at runtime, so `FhnCore::Helper::Device` names it too: each
+/// path under the alias also files under the target's spelling. A spelling
+/// the target already holds is one runtime class split across two entries,
+/// neither holding the other's surface, so both stand down.
+fn answer_target_spelling(index: &mut ProjectIndex, alias: &str, real: ClassId) {
+    let prefix = format!("{alias}::");
+    let target = &index.class(real).path;
+    let nested: Vec<(String, ClassId)> = index
+        .by_path
+        .iter()
+        .filter_map(|(path, &id)| Some((format!("{target}::{}", path.strip_prefix(&prefix)?), id)))
+        .collect();
+    for (path, id) in nested {
+        match index.by_path.get(&path) {
+            None => {
+                index.by_path.insert(path, id);
+            }
+            Some(&other) if other != id => {
+                merge_open(index, id, OpenReason::AliasReopening);
+                merge_open(index, other, OpenReason::AliasReopening);
+            }
+            Some(_) => {}
+        }
+    }
+}
+
+/// `real` after every redirected reopening it names, or `None` when the
+/// chain never leaves them: a cycle, including a reopening whose alias
+/// resolved to itself, proves no target.
+fn follow_redirects(redirects: &FxHashMap<ClassId, ClassId>, mut real: ClassId) -> Option<ClassId> {
+    for _ in 0..=redirects.len() {
+        match redirects.get(&real) {
+            Some(&next) => real = next,
+            None => return Some(real),
+        }
+    }
+    None
+}
+
+/// Does the owner of a nested alias path write that name exactly once?
+/// A top-level path is never proven: `toplevel_consts` is a set.
+fn alias_written_once(index: &ProjectIndex, path: &str) -> bool {
+    let Some((owner, name)) = path.rsplit_once("::") else { return false };
+    index
+        .by_path
+        .get(owner)
+        .is_some_and(|&id| index.class(id).consts.iter().filter(|c| *c == name).count() == 1)
+}
+
 /// Singleton-track step N+1, shape (1): apply every held-aside by-name
 /// singleton patch (`X.singleton_class.prepend M`, `class << X`) to the
 /// class it names — and ONLY if the project already declares that class.
@@ -7367,7 +7684,7 @@ fn core_fragment_candidates(index: &ProjectIndex) -> Vec<(ClassId, String)> {
 /// `Yes` for every shape that runs unreadable code at definition time.
 /// `No` for the reasons that say only "this class lives outside the
 /// project" (`ReopenedExternal`, `DeclaredExternal`, `DynamicSuperclass`,
-/// `NamespaceOnlyModule`)
+/// `NamespaceOnlyModule`, `AliasReopening`)
 /// — those are why a core reopening is open AT ALL, and reading them as
 /// unreadable makes the whole name-keying inert. `MethodMissing` is
 /// `No` on purpose and loses nothing: the method is in the class's own
@@ -7394,6 +7711,7 @@ fn pollution_is_unreadable(reason: Option<OpenReason>) -> bool {
         Some(
             OpenReason::ReopenedExternal
             | OpenReason::NamespaceOnlyModule
+            | OpenReason::AliasReopening
             | OpenReason::DeclaredExternal
             | OpenReason::DynamicSuperclass
             | OpenReason::MethodMissing,
@@ -8977,6 +9295,8 @@ impl ProjectIndex {
             hook_instance_installs: Vec::new(),
             hook_singleton_installs: Vec::new(),
             hook_installs_opaque: false,
+            hook_base_singleton: Vec::new(),
+            singleton_unreadable: false,
             table_name: None,
         });
         self.by_path.insert(path.to_string(), id);
@@ -9366,7 +9686,7 @@ impl ProjectIndex {
                 } else {
                     &class.methods
                 };
-                if class.open || map.contains_key(name) {
+                if class.open || (singleton && class.singleton_unreadable) || map.contains_key(name) {
                     return true;
                 }
                 stack.push(kid);
@@ -9535,7 +9855,7 @@ impl ProjectIndex {
         let (ancestors, complete) = self.ancestors(id);
         for &a in &ancestors {
             let class = self.class(a);
-            if class.open {
+            if class.open || class.singleton_unreadable {
                 return MethodLookup::Inconclusive;
             }
             if let Some(m) = class.singleton_methods.get(name) {

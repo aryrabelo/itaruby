@@ -153,6 +153,97 @@
 #         `Module.prepend`)
 #         -> core_call_mixin_order_unproven_stays_silent must fail: the
 #            call-first reading judges `cco_size(2, 3)` a false E0102
+#   CO-FG1 the walker stops reading the `prepended` hook's `class << base`
+#         (issue #6, FP-G: spree's `Spree::ServiceModule::Base`)
+#         -> base_singleton_hook_resolves_on_the_class_object_track must
+#            fail: `FpgCreate.fpg_call` is E0101 again
+#   CO-FG2 `class << base; include M` stops being read as an edge
+#         -> base_singleton_hook_include_arity_is_checked must fail: the
+#            zero-argument `fgi_find` goes silent instead of E0102
+#   CO-FG3 every readable hook mixin blinds the class object instead of
+#         becoming its edge
+#         -> base_singleton_hook_typo_still_accuses must fail
+#   CO-FG4 the hook stops matching its keyword (`included` runs on
+#         `prepend` too)
+#         -> base_singleton_hook_wrong_keyword_still_accuses must fail
+#   CO-FG5 the class-object lookup ignores an unreadable hook install
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail: `FguCreate.fgu_level` is a false E0101
+#   CO-FG6 a `class << base` the shallow pass does not reach stops
+#         counting as unreadable
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail on `FguGate.fgu_gate`
+#   CO-FG7 an unreadable install opens the whole class, both tracks
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail: the instance-track `fgu_absent` goes silent
+#   CO-FG8 a hook that rebinds `base` is read as if it had not
+#         -> base_singleton_hook_rebound_base_stays_silent must fail: the
+#            mixin's signature judges `FgrCreate.fgr_call` a false E0102
+#   CO-FG9 a parent's self-send stops seeing its subclass's unreadable
+#         class object
+#         -> base_singleton_hook_unreadable_blinds_only_the_class_object
+#            must fail on `FguParent`'s `fgu_level`
+#   CO-FG10 a hook that can rebind `base` records nothing (review of #27)
+#         -> base_singleton_hook_conditional_rebound_stays_silent must
+#            fail: the rebind does not run, `FgcCreate.fgc_call` is a
+#            false E0101
+#   CO-FG11 a hook parameter list other than `(base)` records nothing
+#         (review of #27)
+#         -> base_singleton_hook_param_shape_stays_silent must fail:
+#            `FgpCreate.fgp_call` is a false E0101
+#   CO-FH1 a bare reopening through a proven alias (issue #6, FP-H:
+#          `Helper = Core::Helper; module Helper`) is opened instead of
+#          becoming its target
+#          -> const_alias_reopen_typo_still_accuses must fail: the
+#             target's misspelled `fh_tset?` goes silent
+#   CO-FH2 the alias-reopening pass never runs
+#          -> const_alias_reopen_resolves_to_the_target must fail: main's
+#             E0101 on `fh_test?` for the empty `FhApp::Helper`
+#   CO-FH3 the reopening's constant writes stay off the target
+#          -> const_alias_reopen_resolves_to_the_target must fail on
+#             `Helper::FH_LIMIT`
+#   CO-FH4 a reopening that cannot become its target is left closed
+#          -> const_alias_reopen_unproven_target_stays_open must fail:
+#             `Helper.pid` on the empty `FhuApp::Helper`
+#   CO-FH5 a reopening with its own methods or mixin edges counts as bare
+#          -> const_alias_reopen_with_surface_stays_open must fail on
+#             `Method.fhs_method` and `Prepended.fhs_prepended`
+#          (a `class << self; prepend M` is also an `extends` edge, so the
+#          surface check covers it; a separate singleton-prepend check was
+#          BLIND and is not kept)
+#   CO-FH6 an open reopening counts as bare
+#          -> const_alias_reopen_with_surface_stays_open must fail on
+#             `Opened.fhs_opened`
+#   CO-FH7 a target that is itself a redirected reopening is not followed
+#          -> const_alias_reopen_chain_resolves_to_the_target must fail:
+#             `FhcApp::Helper` lands on `FhcMid`'s orphaned empty entry
+#   CO-FH8 the write-once proof is dropped
+#          -> const_alias_reopen_rewritten_stays_open must fail: the first
+#             write (`FhrA::Helper`) is taken as the target of `fhr_b`
+#   CO-FH9 a redirect chain that never leaves the reopenings proves a
+#          target
+#          -> const_alias_reopen_self_resolving_stays_open must fail: the
+#             reopening is redirected to itself and stays empty
+#   CO-FH10 a reopening with its own surface leaves its target closed
+#           (review of #28)
+#           -> const_alias_reopen_with_surface_stays_open must fail on
+#              `FhsCore::Method.fhs_method`, the surface read through the
+#              target's own name
+#   CO-FH11 a nested class of the reopening never answers to the target's
+#           spelling (review of #28)
+#           -> const_alias_reopen_nested_answers_both_spellings must fail:
+#              main's E0104 on `FhnCore::Helper::Device`
+#   CO-FH12 a nested class split across target and reopening leaves the
+#           reopening's entry closed
+#           -> const_alias_reopen_nested_collision_stays_open must fail on
+#              `FhxApp::Helper::Device.fhx_core`
+#   CO-FH13 ... and leaves the target's entry closed
+#           -> const_alias_reopen_nested_collision_stays_open must fail on
+#              `FhxCore::Helper::Device.fhx_app`
+#   CO-FH14 the constant writes of a reopening with its own surface stay
+#           off its (opened) target
+#           -> const_alias_reopen_with_surface_stays_open must fail: E0104
+#              on `FhsCore::Method::FHS_LIMIT`
 #   CO-FK1 a dynamic superclass header goes back to raw first-reason-wins
 #         (issue #6, FP-K: the body is walked first, so a `raise
 #         NotImplementedError` stub's `AbstractRaise` keeps the class
@@ -421,11 +512,14 @@ mutant CO-Q "$CHK" \
   'THE FLIP: the class-object E0101 emission is cut'
 
 mutant CO-R "$IDX" \
-  '            if class.open {
+  '            if class.open || class.singleton_unreadable {
                 return MethodLookup::Inconclusive;
             }
             if let Some(m) = class.singleton_methods.get(name) {' \
-  '            if let Some(m) = class.singleton_methods.get(name) {' \
+  '            if class.singleton_unreadable {
+                return MethodLookup::Inconclusive;
+            }
+            if let Some(m) = class.singleton_methods.get(name) {' \
   unrecognized_class_body_call_keeps_the_receiver_open \
   'THE LOOKUP GATE: an open singleton ancestor is treated as closed and emits E0101'
 
@@ -619,6 +713,182 @@ mutant CO-Z8 "$IDX" \
   '' \
   core_call_mixin_order_unproven_stays_silent \
   'a link tier picks the call form over a later keyword prepend: two competing cco_size definitions read as the narrow one'
+
+mutant CO-FG1 "$IDX" \
+  '                        if name == "included" || name == "prepended" {
+                            self.harvest_base_singleton(i, &def, name == "prepended");' \
+  '                        if name == "included" {
+                            self.harvest_base_singleton(i, &def, name == "prepended");' \
+  base_singleton_hook_resolves_on_the_class_object_track \
+  'the walker stops reading the prepended hook: spree'"'"'s Callable never reaches the prepender'"'"'s class object'
+
+mutant CO-FG2 "$IDX" \
+  '        b"include" => false,
+        b"prepend" => true,
+        _ => return None,' \
+  '        b"prepend" => true,
+        _ => return None,' \
+  base_singleton_hook_include_arity_is_checked \
+  'class << base; include M stops being an edge: its signature is no longer checked'
+
+mutant CO-FG3 "$IDX" \
+  '        let Some((prepend, module)) = edge else {
+            index.classes[i].singleton_unreadable = true;
+            continue;
+        };' \
+  '        let Some((prepend, module)) = edge else {
+            index.classes[i].singleton_unreadable = true;
+            continue;
+        };
+        index.classes[i].singleton_unreadable = true;' \
+  base_singleton_hook_typo_still_accuses \
+  'a readable hook mixin blinds the class object: the misspelling goes silent'
+
+mutant CO-FG4 "$IDX" \
+  '.hook_base_singleton.iter().filter(|h| h.on_prepend == on_prepend)' \
+  '.hook_base_singleton.iter().filter(|h| h.on_prepend == on_prepend || !h.on_prepend)' \
+  base_singleton_hook_wrong_keyword_still_accuses \
+  'the included hook is read on prepend: its mixin lands where Ruby never runs it'
+
+mutant CO-FG5 "$IDX" \
+  '            if class.open || class.singleton_unreadable {' \
+  '            if class.open {' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'the class-object lookup ignores an unreadable hook install: attr_accessor in class << base is a false E0101'
+
+mutant CO-FG6 "$IDX" \
+  '        if count_base_singleton_classes(&body, Some(pname)) > read {' \
+  '        if count_base_singleton_classes(&body, Some(pname)) > read + 1 {' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'a class << base inside a conditional reads as absent: fgu_gate is a false E0101'
+
+mutant CO-FG7 "$IDX" \
+  '            index.classes[i].singleton_unreadable = true;
+            continue;' \
+  '            index.classes[i].open = true;
+            continue;' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'an unreadable install opens both tracks: the instance-track fgu_absent goes silent'
+
+mutant CO-FG8 "$IDX" \
+  '        let Some(pname) = param.as_deref().filter(|p| !local_rebound(&body, p)) else {' \
+  '        let Some(pname) = param.as_deref() else {' \
+  base_singleton_hook_rebound_base_stays_silent \
+  'a rebound base is read as the mixer: FgrCallable is credited to the prepender'
+
+mutant CO-FG10 "$IDX" \
+  '            if count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  '            if param.is_none() && count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  base_singleton_hook_conditional_rebound_stays_silent \
+  'a hook that can rebind base records nothing: a rebind that does not run leaves a false E0101'
+
+mutant CO-FG11 "$IDX" \
+  '            if count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  '            if param.is_some() && count_base_singleton_classes(&body, param.as_deref()) > 0 {' \
+  base_singleton_hook_param_shape_stays_silent \
+  'a hook parameter list other than (base) records nothing: its class << base mixin is a false E0101'
+
+mutant CO-FG9 "$IDX" \
+  '                if class.open || (singleton && class.singleton_unreadable) || map.contains_key(name) {' \
+  '                if class.open || map.contains_key(name) {' \
+  base_singleton_hook_unreadable_blinds_only_the_class_object \
+  'a parent self-send ignores its unreadable subclass: FguParent'"'"'s fgu_level is a false E0101'
+
+mutant CO-FH1 "$IDX" \
+  '            index.by_path.insert(alias, real);' \
+  '            merge_open(index, reopen, OpenReason::AliasReopening);' \
+  const_alias_reopen_typo_still_accuses \
+  'a bare reopening through a proven alias is opened instead of becoming its target: the target misspelling goes silent'
+
+mutant CO-FH2 "$IDX" \
+  '    apply_alias_reopenings(&mut index);
+' \
+  '' \
+  const_alias_reopen_resolves_to_the_target \
+  'the alias-reopening pass never runs: Helper is the empty FhApp::Helper again'
+
+mutant CO-FH3 "$IDX" \
+  '            index.classes[real.0 as usize].consts.extend(consts);' \
+  '            let _ = consts;' \
+  const_alias_reopen_resolves_to_the_target \
+  'the reopening constant writes stay off the target: Helper::FH_LIMIT is unresolved'
+
+mutant CO-FH4 "$IDX" \
+  '            merge_open(index, reopen, OpenReason::AliasReopening);
+            continue;' \
+  '            continue;' \
+  const_alias_reopen_unproven_target_stays_open \
+  'a reopening that cannot become its target is left closed and empty'
+
+mutant CO-FH5 "$IDX" \
+  '        !carries_own_surface(class) && !class.open' \
+  '        !class.open' \
+  const_alias_reopen_with_surface_stays_open \
+  'a reopening with its own methods or mixin edges counts as bare: the target never holds them'
+
+mutant CO-FH6 "$IDX" \
+  '        !carries_own_surface(class) && !class.open' \
+  '        !carries_own_surface(class)' \
+  const_alias_reopen_with_surface_stays_open \
+  'an open reopening counts as bare: what its body adds dynamically is lost'
+
+mutant CO-FH7 "$IDX" \
+  '        let Some(real) = real.and_then(|real| follow_redirects(&redirects, real)) else {' \
+  '        let Some(real) = real else {' \
+  const_alias_reopen_chain_resolves_to_the_target \
+  'a target that is itself a redirected reopening is not followed: the alias lands on an orphaned empty entry'
+
+mutant CO-FH8 "$IDX" \
+  '            .filter(|_| alias_written_once(index, alias));' \
+  '            ;' \
+  const_alias_reopen_rewritten_stays_open \
+  'the write-once proof is dropped: the first of two writes is taken as the target'
+
+mutant CO-FH9 "$IDX" \
+  '            None => return Some(real),
+        }
+    }
+    None' \
+  '            None => return Some(real),
+        }
+    }
+    Some(real)' \
+  const_alias_reopen_self_resolving_stays_open \
+  'a redirect chain that never leaves the reopenings proves a target: the reopening is redirected to itself'
+
+mutant CO-FH10 "$IDX" \
+  '            merge_open(index, real, OpenReason::AliasReopening);
+' \
+  '' \
+  const_alias_reopen_with_surface_stays_open \
+  'a reopening with its own surface leaves its target closed: the surface read through the target name is accused'
+
+mutant CO-FH11 "$IDX" \
+  '        answer_target_spelling(index, &alias, real);
+' \
+  '' \
+  const_alias_reopen_nested_answers_both_spellings \
+  'a nested class of the reopening never answers to the target spelling: FhnCore::Helper::Device is unresolved'
+
+mutant CO-FH12 "$IDX" \
+  '                merge_open(index, id, OpenReason::AliasReopening);
+' \
+  '' \
+  const_alias_reopen_nested_collision_stays_open \
+  'a nested class split across target and reopening leaves the reopening entry closed'
+
+mutant CO-FH13 "$IDX" \
+  '                merge_open(index, other, OpenReason::AliasReopening);
+' \
+  '' \
+  const_alias_reopen_nested_collision_stays_open \
+  'a nested class split across target and reopening leaves the target entry closed'
+
+mutant CO-FH14 "$IDX" \
+  '            index.classes[real.0 as usize].consts.extend(shared);' \
+  '            let _ = shared;' \
+  const_alias_reopen_with_surface_stays_open \
+  'the constant writes of a reopening with its own surface stay off its target: FHS_LIMIT is unresolved'
 
 mutant CO-FK1 "$IDX" \
   '                                self.open_class(fi, OpenReason::DynamicSuperclass);' \

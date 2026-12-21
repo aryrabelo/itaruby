@@ -199,6 +199,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/open-world-mutants.sh` (gate c1).
 
 ### Changed
+- Instruments: `scripts/sorbet-contracts-mutants.py` runs as shards
+  (`--shard K/N`, mutant `i` in shard `i % N == K-1`), each shard in its
+  own persistent `mutant_lab` lab with its own four guards, and
+  `--merge` is the family verdict: it accuses a shard that did not
+  finish green, a missing guard, and a mutant run in no shard or in two
+  (new `instrument-mutants.sh` case `sorbet-shard-cover`). The gauntlet
+  runs the shards in parallel; CI runs them as a six-job matrix plus a
+  merge job. Same 214 mutants, same verdicts, same named tests.
 - MATRIX H2 (2026-10-20): an inline `#:` RBS sig now judges only arguments
   WRITTEN as literals (E0103), like a Sorbet `sig`. It used to judge
   inferred types and accused correctly narrowed code that runs (`n &&

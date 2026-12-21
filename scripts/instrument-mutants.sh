@@ -501,6 +501,107 @@ else
   fi
 fi
 
+# ---------- case 6: sorbet-contracts shard cover ----------
+# The sorbet-contracts family runs as N shards, and no shard proves the
+# family: `--merge` does, by demanding that every mutant ran in exactly one
+# shard and that every shard finished with its own four guards. A selection
+# that drops a residue class, or puts one mutant in every shard, would still
+# leave every shard green, so the merge is the only thing that can see it.
+# The selection mutants run in `--plan` mode (the shipped selection and log
+# dialect, nothing built); the guard leg feeds the real-run dialect. Each
+# variant lives in its own fake root, because the harness derives ROOT from
+# its own path (a copy outside scripts/ judges nothing: AGENTS.md).
+say 'case sorbet-shard-cover — the merge accuses a mutant run in no shard or in two'
+c6=$LAB/sorbet-shard
+shard_n=4
+mk_shard_root() { # DIR HARNESS
+  mkdir -p "$1/scripts"
+  cp "$2" "$1/scripts/sorbet-contracts-mutants.py"
+  cp "$ROOT/scripts/mutant_lab.py" "$1/scripts/mutant_lab.py"
+}
+plan_logs() { # ROOT -> writes $ROOT/plan-<k>.txt
+  local k
+  for k in $(seq 1 "$shard_n"); do
+    python3 -B "$1/scripts/sorbet-contracts-mutants.py" --plan --shard "$k/$shard_n" >"$1/plan-$k.txt" 2>&1
+  done
+}
+judge() { # LOG... -> the SHIPPED merge's output
+  python3 -B "$c6/shipped/scripts/sorbet-contracts-mutants.py" --merge "$@" 2>&1
+}
+mk_shard_root "$c6/shipped" "$ROOT/scripts/sorbet-contracts-mutants.py"
+plan_logs "$c6/shipped"
+out=$(judge --plan "$c6/shipped"/plan-*.txt)
+if [[ $out == "PASS: $shard_n shard plans cover "* ]]; then
+  ok 'sorbet-shard-cover: shipped selection covers every mutant exactly once'
+else
+  bad "sorbet-shard-cover: shipped selection was not accepted: $out"
+fi
+out=$(judge --plan "$c6/shipped"/plan-{1..3}.txt)
+if [[ $out == *"FAIL shard $shard_n/$shard_n: no log"* && $out == *'ran 0 times'* ]]; then
+  ok 'sorbet-shard-cover: a missing shard log is accused, with the mutants it held'
+else
+  bad "sorbet-shard-cover: a missing shard log was not accused: $out"
+fi
+# drop: residue 0 lands in no shard (shard k takes residue k, and k never equals 0 mod n)
+if ! mutate "$ROOT/scripts/sorbet-contracts-mutants.py" "$c6/drop.py" \
+      'i % n == k - 1]' 'i % n == k]'; then
+  bad 'sorbet-shard-cover: drop mutation did not apply (INVALIDO-cmp)'
+else
+  mk_shard_root "$c6/drop" "$c6/drop.py"
+  plan_logs "$c6/drop"
+  out=$(judge --plan "$c6/drop"/plan-*.txt)
+  if [[ $out == *'FAIL mutant 0 '*' ran 0 times, expected exactly once'* && $out != *' ran 2 times'* ]]; then
+    ok 'sorbet-shard-cover: drop mutant accused (a mutant left out of every shard)'
+  else
+    bad "sorbet-shard-cover: drop mutant was not accused as a missing mutant: $out"
+  fi
+fi
+# twice: residue 0 lands in every shard
+if ! mutate "$ROOT/scripts/sorbet-contracts-mutants.py" "$c6/twice.py" \
+      'i % n == k - 1]' 'i % n in (k - 1, 0)]'; then
+  bad 'sorbet-shard-cover: twice mutation did not apply (INVALIDO-cmp)'
+else
+  mk_shard_root "$c6/twice" "$c6/twice.py"
+  plan_logs "$c6/twice"
+  out=$(judge --plan "$c6/twice"/plan-*.txt)
+  if [[ $out == *"FAIL mutant 0 "*" ran $shard_n times, expected exactly once"* && $out != *' ran 0 times'* ]]; then
+    ok 'sorbet-shard-cover: twice mutant accused (one mutant run in every shard)'
+  else
+    bad "sorbet-shard-cover: twice mutant was not accused as a repeated mutant: $out"
+  fi
+fi
+# The real-run dialect: a shard log carrying every CAUGHT line but missing
+# one guard is not a green shard. The shipped plans are rewritten into what a
+# green shard prints, so the positive side proves the dialect the gauntlet
+# and CI feed the merge, and the negative side drops one guard line.
+python3 -B - "$c6/shipped" "$shard_n" <<'PY'
+import re, sys
+from pathlib import Path
+root, n = Path(sys.argv[1]), int(sys.argv[2])
+for k in range(1, n + 1):
+    plan = (root / f"plan-{k}.txt").read_text()
+    lines = ["positive control: PASS", "no-op guard: INVALID-cmp", "compiler guard: INVALID-build"]
+    for index, label in re.findall(r"^mutant (\d+) (.*): PLANNED$", plan, re.M):
+        lines += [f"mutant {index} {label}: CAUGHT", f"named-check guard: {label}: WRONG-check"]
+    lines.append("restored positive control: PASS")
+    count, total = re.search(r"^SHARD \d+/\d+ PLANNED: (\d+) of (\d+) ", plan, re.M).groups()
+    lines.append(f"SHARD {k}/{n} PASS: {count} of {total} sorbet contract mutants and all four evidence guards")
+    (root / f"run-{k}.txt").write_text("\n".join(lines) + "\n")
+PY
+out=$(judge "$c6/shipped"/run-*.txt)
+if [[ $out == PASS:*'each exactly once, and all four evidence guards in every shard' ]]; then
+  ok 'sorbet-shard-cover: green shard logs merge into the family verdict'
+else
+  bad "sorbet-shard-cover: green shard logs were not accepted: $out"
+fi
+grep -vx 'restored positive control: PASS' "$c6/shipped/run-2.txt" >"$c6/run-2-unguarded.txt"
+out=$(judge "$c6/shipped"/run-1.txt "$c6/run-2-unguarded.txt" "$c6/shipped"/run-{3..4}.txt)
+if [[ $out == *"guard 'restored positive control' did not report PASS"* && $out != *'expected exactly once'* ]]; then
+  ok 'sorbet-shard-cover: a shard missing one guard is accused'
+else
+  bad "sorbet-shard-cover: a shard missing one guard was not accused: $out"
+fi
+
 say 'summary'
 if (( failed )); then echo "RESULT: FAIL (lab kept at $LAB)"; exit 1; fi
 echo "RESULT: PASS (lab kept at $LAB)"

@@ -215,10 +215,32 @@ if python3 "$ROOT/scripts/conflicting-superclasses-mutants.py" >"$ART/conflictin
 else
   bad 'conflicting-superclasses mutants (see target/gauntlet/conflicting-superclasses-mutants.txt)'
 fi
-# Sorbet sig/RBI contracts: same shape, same isolated public-source copy.
-if python3 "$ROOT/scripts/sorbet-contracts-mutants.py" >"$ART/sorbet-contracts-mutants.txt" 2>&1; then
-  ok 'sorbet-contracts mutants (each decision accused, isolated source copy)'
+# Sorbet sig/RBI contracts: same shape, same isolated public-source copy, but
+# split into shards that run at the same time, each in its own lab
+# (`sorbet-contracts-<k>`) with its own guards. In series this one family was
+# ~70% of a full gauntlet. A shard proves only its own mutants; the verdict
+# is `--merge`, which accuses a shard that did not finish green and a mutant
+# that ran in no shard or in two (proved two-sided by instrument-mutants.sh,
+# case sorbet-shard-cover). SORBET_SHARDS/SORBET_JOBS override the measured
+# defaults; see AGENTS.md for the measurement.
+sorbet_shards=${SORBET_SHARDS:-4}
+sorbet_jobs=${SORBET_JOBS:-$sorbet_shards}
+rm -f "$ART"/sorbet-contracts-mutants*.txt
+seq 1 "$sorbet_shards" | xargs -P "$sorbet_jobs" -I{} \
+  sh -c 'python3 "$1" --shard "$2/$3" >"$4/sorbet-contracts-mutants-$2.txt" 2>&1' \
+  _ "$ROOT/scripts/sorbet-contracts-mutants.py" {} "$sorbet_shards" "$ART"
+sorbet_logs=()
+for k in $(seq 1 "$sorbet_shards"); do
+  sorbet_logs+=("$ART/sorbet-contracts-mutants-$k.txt")
+done
+if python3 "$ROOT/scripts/sorbet-contracts-mutants.py" --merge "${sorbet_logs[@]}" \
+     >"$ART/sorbet-contracts-mutants.txt" 2>&1; then
+  ok "sorbet-contracts mutants ($sorbet_shards shards, each mutant accused exactly once, isolated source copies)"
 else
+  for k in $(seq 1 "$sorbet_shards"); do
+    grep -q "^SHARD $k/$sorbet_shards PASS: " "$ART/sorbet-contracts-mutants-$k.txt" 2>/dev/null \
+      || bad "sorbet-contracts mutants shard $k/$sorbet_shards (see target/gauntlet/sorbet-contracts-mutants-$k.txt)"
+  done
   bad 'sorbet-contracts mutants (see target/gauntlet/sorbet-contracts-mutants.txt)'
 fi
 # Those scripts leave $ROOT/target holding a binary built from the LAST

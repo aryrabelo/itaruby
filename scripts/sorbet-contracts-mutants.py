@@ -1,18 +1,36 @@
 #!/usr/bin/env python3
-"""Two-sided Sorbet sig/RBI contract probes. Builds only a temporary source copy, never the checkout.
+"""Two-sided Sorbet sig/RBI contract probes. Builds in a persistent source lab, never the checkout.
 
-Run: python3 scripts/sorbet-contracts-mutants.py            (full family)
+Run: python3 scripts/sorbet-contracts-mutants.py            (full family, one shard of one)
+     python3 scripts/sorbet-contracts-mutants.py --shard K/N (only mutant indices i with i % N == K-1,
+                                                             in lab `sorbet-contracts-K`, with all five guards)
+     python3 scripts/sorbet-contracts-mutants.py --merge LOG... (the family verdict over N shard logs:
+                                                             every mutant exactly once, every shard's guards)
+     python3 scripts/sorbet-contracts-mutants.py --plan --shard K/N (print the shard's selection in the
+                                                             log dialect, build nothing; `--merge --plan`
+                                                             judges those, for scripts/instrument-mutants.sh)
      python3 scripts/sorbet-contracts-mutants.py --anchors  (count every needle, build nothing)
      python3 scripts/sorbet-contracts-mutants.py --only TEXT (only mutants whose label contains TEXT;
                                                              a development aid, never a gate verdict)
 
+A shard is a whole verdict on its own mutants: it runs the guards in its own
+lab, because a guard only proves the copy it ran in. A shard never proves the
+family. Only `--merge` does, and it accuses a mutant that ran in no shard or in
+two.
+
 Each mutant removes ONE contract decision and must be accused by a NAMED test.
 Needles are literal and counted with `src.count(needle)` against the source
 BEFORE anything builds, so a dead anchor is an INVALID-anchor in milliseconds
-instead of a blind mutant half an hour in. The baseline and each mutant run the
-contract suites; invalid/no-op mutations, compiler failures, and failures of
-the wrong test are distinct verdicts.
+instead of a blind mutant half an hour in. The baseline runs the whole contract
+suites. A mutant runs its named test(s) alone, because nothing else decides
+CAUGHT, and runs the whole suites only when they do not fail: that second run is
+what tells BLIND from WRONG-check. Running alone needs its own control: a test
+that only passes after its neighbours would fail alone under every mutant, so
+each named test must first pass alone on the shipped source. Invalid/no-op
+mutations, compiler failures, and failures of the wrong test are distinct
+verdicts.
 """
+from collections import Counter
 from pathlib import Path
 import filecmp
 import os
@@ -20,7 +38,11 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
+
+# No scripts/__pycache__/: it would dirty the tree and ride into the gate box.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mutant_lab import fresh_build, open_lab
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path("crates/itaruby_semantic/src")
@@ -995,21 +1017,24 @@ MUTATIONS = [
 ]
 
 
+def names_of(expected):
+    return (expected,) if isinstance(expected, str) else tuple(expected)
+
+
 def verdict(build_code, run_code, output, expected):
     if build_code != 0:
         return "INVALID-build"
     if run_code == 0:
         return "BLIND" if expected else "PASS"
     if expected:
-        names = (expected,) if isinstance(expected, str) else expected
-        if all(re.search(rf"^test {re.escape(name)} \.\.\. FAILED$", output, re.M) for name in names):
+        if all(re.search(rf"^test {re.escape(name)} \.\.\. FAILED$", output, re.M) for name in names_of(expected)):
             return "CAUGHT"
     return "WRONG-check"
 
 
 def run(copy, *args):
     env = os.environ.copy()
-    env["CARGO_TARGET_DIR"] = str(copy / "target")
+    env["CARGO_TARGET_DIR"] = str(copy.parent / "target")
     tests = [argument for test in TESTS for argument in ("--test", test)]
     result = subprocess.run(
         ["cargo", "test", "--locked", "--no-fail-fast", "-p", "itaruby_semantic", *tests, *args],
@@ -1020,7 +1045,19 @@ def run(copy, *args):
     return result
 
 
-def exercise(copy, path, original, content, expected):
+def run_tests(copy, names=()):
+    """Run the contract suites, or only the exactly named tests in them."""
+    return run(copy, "--", "--test-threads=1", *(["--exact", *names] if names else []))
+
+
+def passes_alone(copy, names):
+    tested = run_tests(copy, names)
+    return tested.returncode == 0 and all(
+        re.search(rf"^test {re.escape(name)} \.\.\. ok$", tested.stdout, re.M) for name in names
+    )
+
+
+def exercise(copy, path, original, content, expected, require_fresh=False):
     target = copy / path
     target.write_text(content)
     try:
@@ -1029,7 +1066,12 @@ def exercise(copy, path, original, content, expected):
         built = run(copy, "--no-run")
         if built.returncode != 0:
             return "INVALID-build", (built.returncode, None, built.stdout)
-        tested = run(copy, "--", "--test-threads=1")
+        if require_fresh and not fresh_build(built.stdout):
+            print("INVALID-stale: the lab did not rebuild itaruby_semantic from this run's source", flush=True)
+            raise SystemExit(1)
+        tested = run_tests(copy, names_of(expected) if expected else ())
+        if expected and verdict(built.returncode, tested.returncode, tested.stdout, expected) != "CAUGHT":
+            tested = run_tests(copy)
         evidence = (built.returncode, tested.returncode, tested.stdout)
         return verdict(*evidence, expected), evidence
     finally:
@@ -1057,24 +1099,121 @@ def count_anchors(sources):
     return not broken
 
 
+def shard_indices(k, n):
+    """Mutant index i belongs to shard i % n == k - 1, the same on every run."""
+    return [i for i in range(len(MUTATIONS)) if i % n == k - 1]
+
+
+def parse_shard(argv):
+    if "--shard" not in argv:
+        return 1, 1
+    spec = argv[argv.index("--shard") + 1] if argv.index("--shard") + 1 < len(argv) else ""
+    match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", spec)
+    if not match or int(match[1]) > int(match[2]):
+        raise SystemExit(f"--shard needs K/N with 1 <= K <= N, got {spec!r}")
+    return int(match[1]), int(match[2])
+
+
+GUARDS = (
+    ("positive control", "PASS"),
+    ("no-op guard", "INVALID-cmp"),
+    ("compiler guard", "INVALID-build"),
+    ("alone control", "PASS"),
+    ("restored positive control", "PASS"),
+)
+
+
+def merge(paths, planned):
+    """The family verdict: every shard finished green, every mutant ran exactly once."""
+    word, finished = ("PLANNED", "PLANNED") if planned else ("CAUGHT", "PASS")
+    total = len(MUTATIONS)
+    ran = Counter()
+    shards = {}
+    problems = []
+    for path in paths:
+        if not Path(path).is_file():
+            problems.append(f"{path}: no such shard log")
+            continue
+        text = Path(path).read_text(errors="replace")
+        heads = re.findall(rf"^SHARD (\d+)/(\d+) {finished}: (\d+) of (\d+) ", text, re.M)
+        if len(heads) != 1:
+            problems.append(f"{path}: {len(heads)} 'SHARD K/N {finished}' lines, expected 1 (the shard failed or never finished)")
+            continue
+        k, n, count, of = map(int, heads[0])
+        if not 1 <= k <= n:
+            problems.append(f"{path}: shard {k}/{n} is outside 1..{n}")
+            continue
+        if of != total:
+            problems.append(f"{path}: shard counted {of} mutants, this tree declares {total}")
+        if k in shards:
+            problems.append(f"shard {k} reported twice ({shards[k][1]} and {path})")
+        shards[k] = (n, path)
+        if not planned:
+            for guard, expected in GUARDS:
+                if not re.search(rf"^{re.escape(guard)}: {expected}$", text, re.M):
+                    problems.append(f"{path}: guard '{guard}' did not report {expected}")
+        lines = re.findall(rf"^mutant (\d+) (.*): {word}$", text, re.M)
+        if len(lines) != count:
+            problems.append(f"{path}: {len(lines)} mutant lines, the shard reported {count}")
+        if not planned:
+            named = len(re.findall(r"^named-check guard: .*: WRONG-check$", text, re.M))
+            if named != len(lines):
+                problems.append(f"{path}: {named} named-check guards for {len(lines)} mutants")
+        for index, label in lines:
+            index = int(index)
+            if index >= total or MUTATIONS[index][0] != label:
+                problems.append(f"{path}: 'mutant {index} {label}' is not mutant {index} of this tree")
+            else:
+                ran[index] += 1
+    sizes = {n for n, _ in shards.values()}
+    if len(sizes) > 1:
+        problems.append(f"shards disagree on N: {sorted(sizes)}")
+    n = max(sizes, default=0)
+    for k in sorted(set(range(1, n + 1)) - shards.keys()):
+        problems.append(f"shard {k}/{n}: no log")
+    for index in range(total):
+        if ran[index] != 1:
+            problems.append(f"mutant {index} {MUTATIONS[index][0]!r} ran {ran[index]} times, expected exactly once")
+    if not shards:
+        problems.append("no shard log")
+    for line in problems:
+        print(f"FAIL {line}")
+    if problems:
+        raise SystemExit(1)
+    if planned:
+        print(f"PASS: {n} shard plans cover {total} sorbet contract mutants, each exactly once")
+        return
+    print(f"PASS: {total} sorbet contract mutants across {n} shard(s), each exactly once, and all five evidence guards in every shard")
+
+
 def main():
+    argv = sys.argv[1:]
+    if "--merge" in argv:
+        merge([a for a in argv[argv.index("--merge") + 1:] if a != "--plan"], "--plan" in argv)
+        return
+    k, n = parse_shard(argv)
+    if "--plan" in argv:
+        selected = shard_indices(k, n)
+        for index in selected:
+            print(f"mutant {index} {MUTATIONS[index][0]}: PLANNED")
+        print(f"SHARD {k}/{n} PLANNED: {len(selected)} of {len(MUTATIONS)} mutants")
+        return
     sources = {path: (ROOT / path).read_text() for path in {m[1] for m in MUTATIONS}}
     if not count_anchors(sources):
         raise SystemExit(1)
-    if "--anchors" in sys.argv[1:]:
+    if "--anchors" in argv:
         print("PASS every anchor matches exactly once")
         return
-    with tempfile.TemporaryDirectory(prefix="ita-sorbet-mutants-") as temporary:
-        copy = Path(temporary)
-        for name in ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]:
-            shutil.copy2(ROOT / name, copy / name)
-        shutil.copytree(ROOT / "crates", copy / "crates", ignore=shutil.ignore_patterns("target"))
-        # Cargo builds this semantic-crate bin for integration tests too.
-        # Copy its public source explicitly, never the scripts directory
-        # (which may contain machine-local corpus configuration).
-        (copy / "scripts").mkdir()
-        generator = Path("scripts/gen-activerecord-inventory.rs")
-        shutil.copy2(ROOT / generator, copy / generator)
+    with open_lab(
+        ROOT,
+        f"sorbet-contracts-{k}",
+        # Cargo builds this semantic-crate bin for integration tests too. The
+        # helper copies only this generator, never the scripts directory,
+        # which may contain machine-local corpus configuration.
+        files=["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "scripts/gen-activerecord-inventory.rs"],
+        trees=["crates"],
+    ) as lab:
+        copy = lab.src
         originals = {}
         for path, text in sources.items():
             original = copy / f"original-{path.name}"
@@ -1082,29 +1221,34 @@ def main():
             originals[path] = original
 
         first = next(iter(sources))
-        result, _ = exercise(copy, first, originals[first], sources[first], None)
+        result, _ = exercise(copy, first, originals[first], sources[first], None, require_fresh=True)
         require(result, "PASS", "positive control")
         result, _ = exercise(copy, CHECK, originals[CHECK], sources[CHECK], MUTATIONS[0][4])
         require(result, "INVALID-cmp", "no-op guard")
         result, _ = exercise(copy, CHECK, originals[CHECK], sources[CHECK] + "\nnot valid Rust;\n", MUTATIONS[0][4])
         require(result, "INVALID-build", "compiler guard")
 
-        only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv[1:] else None
-        selected = [m for m in MUTATIONS if only is None or only in m[0]]
+        only = argv[argv.index("--only") + 1] if "--only" in argv else None
+        selected = [i for i in shard_indices(k, n) if only is None or only in MUTATIONS[i][0]]
         if not selected:
-            raise SystemExit(f"--only {only!r} matches no mutant label")
-        for label, path, needle, after, expected in selected:
+            raise SystemExit(f"--only {only!r} matches no mutant label in shard {k}/{n}")
+        for names in sorted({names_of(MUTATIONS[index][4]) for index in selected}):
+            if not passes_alone(copy, names):
+                require("RED-alone", "PASS", f"alone control ({', '.join(names)})")
+        require("PASS", "PASS", "alone control")
+        for index in selected:
+            label, path, needle, after, expected = MUTATIONS[index]
             mutant = sources[path].replace(needle, after, 1)
             result, evidence = exercise(copy, path, originals[path], mutant, expected)
-            require(result, "CAUGHT", label)
+            require(result, "CAUGHT", f"mutant {index} {label}")
             require(verdict(*evidence, "this_test_does_not_exist"), "WRONG-check", f"named-check guard: {label}")
 
         result, _ = exercise(copy, first, originals[first], sources[first], None)
         require(result, "PASS", "restored positive control")
     if only is not None:
-        print(f"PARTIAL: {len(selected)} of {len(MUTATIONS)} mutants (--only {only!r}); not a family verdict")
+        print(f"PARTIAL: {len(selected)} of {len(MUTATIONS)} mutants in shard {k}/{n} (--only {only!r}); not a family verdict")
         return
-    print(f"PASS: {len(MUTATIONS)} sorbet contract mutants and all four evidence guards")
+    print(f"SHARD {k}/{n} PASS: {len(selected)} of {len(MUTATIONS)} sorbet contract mutants and all five evidence guards")
 
 
 if __name__ == "__main__":

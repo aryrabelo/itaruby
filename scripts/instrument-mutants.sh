@@ -582,6 +582,49 @@ if [[ $out == "PASS: $shard_n shard plans cover "* ]]; then
 else
   bad "sorbet-shard-cover: shipped selection was not accepted: $out"
 fi
+# The gauntlet runs 4 shards, CI 6, and SORBET_SHARDS any number, so the
+# shipped selection must cover the family at every small N. N ascends, so the
+# glob always holds exactly shards 1..N.
+mk_shard_root "$c6/any-n" "$ROOT/scripts/sorbet-contracts-mutants.py"
+uncovered=
+for shard_n in {1..8}; do
+  plan_logs "$c6/any-n"
+  out=$(judge --plan "$c6/any-n"/plan-*.txt)
+  [[ $out == "PASS: $shard_n shard plans cover "* ]] || uncovered+="N=$shard_n: $out "
+done
+shard_n=4
+if [[ -z $uncovered ]]; then
+  ok 'sorbet-shard-cover: shipped selection covers every mutant exactly once for N = 1..8'
+else
+  bad "sorbet-shard-cover: shipped selection was not accepted: $uncovered"
+fi
+# outside: shard 2 loses a mutant and an impossible shard 5/4 carries it, so
+# every mutant still ran once and only the range check can see it.
+moved=$(grep -m1 '^mutant ' "$c6/shipped/plan-2.txt")
+held=$(grep -c '^mutant ' "$c6/shipped/plan-2.txt")
+total=$(sed -n 's/^SHARD .* of \([0-9]*\) mutants$/\1/p' "$c6/shipped/plan-2.txt")
+{ grep '^mutant ' "$c6/shipped/plan-2.txt" | grep -vxF -- "$moved"
+  echo "SHARD 2/4 PLANNED: $((held - 1)) of $total mutants"; } >"$c6/plan-2-short.txt"
+printf '%s\nSHARD 5/4 PLANNED: 1 of %s mutants\n' "$moved" "$total" >"$c6/plan-5-of-4.txt"
+outside=("$c6/shipped/plan-1.txt" "$c6/plan-2-short.txt" "$c6/shipped"/plan-{3..4}.txt "$c6/plan-5-of-4.txt")
+out=$(judge --plan "${outside[@]}")
+if [[ $out == *'shard 5/4 is outside 1..4'* && $out != *PASS* ]]; then
+  ok 'sorbet-shard-cover: a shard outside 1..N is accused'
+else
+  bad "sorbet-shard-cover: a shard outside 1..N was not accused: $out"
+fi
+if ! mutate "$ROOT/scripts/sorbet-contracts-mutants.py" "$c6/outside.py" \
+      'if not 1 <= k <= n:' 'if False:'; then
+  bad 'sorbet-shard-cover: outside mutation did not apply (INVALIDO-cmp)'
+else
+  mk_shard_root "$c6/outside" "$c6/outside.py"
+  out=$(python3 -B "$c6/outside/scripts/sorbet-contracts-mutants.py" --merge --plan "${outside[@]}" 2>&1)
+  if [[ $out == 'PASS: 4 shard plans cover '* ]]; then
+    ok 'sorbet-shard-cover: without the range check, an impossible shard gets through'
+  else
+    bad "sorbet-shard-cover: outside mutant did not reproduce — this case proves nothing: $out"
+  fi
+fi
 out=$(judge --plan "$c6/shipped"/plan-{1..3}.txt)
 if [[ $out == *"FAIL shard $shard_n/$shard_n: no log"* && $out == *'ran 0 times'* ]]; then
   ok 'sorbet-shard-cover: a missing shard log is accused, with the mutants it held'

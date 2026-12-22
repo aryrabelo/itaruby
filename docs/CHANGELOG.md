@@ -203,7 +203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`--shard K/N`, mutant `i` in shard `i % N == K-1`), each shard in its
   own persistent `mutant_lab` lab with its own five guards, and
   `--merge` is the family verdict: it accuses a shard that did not
-  finish green, a missing guard, and a mutant run in no shard or in two
+  finish green, a shard outside 1..N, a missing guard, and a mutant run in no shard or in two
   (new `instrument-mutants.sh` case `sorbet-shard-cover`). The gauntlet
   runs the shards in parallel; CI runs them as a six-job matrix plus a
   merge job. A mutant now runs its named test alone, and the whole

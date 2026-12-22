@@ -1140,6 +1140,9 @@ def merge(paths, planned):
             problems.append(f"{path}: {len(heads)} 'SHARD K/N {finished}' lines, expected 1 (the shard failed or never finished)")
             continue
         k, n, count, of = map(int, heads[0])
+        if not 1 <= k <= n:
+            problems.append(f"{path}: shard {k}/{n} is outside 1..{n}")
+            continue
         if of != total:
             problems.append(f"{path}: shard counted {of} mutants, this tree declares {total}")
         if k in shards:

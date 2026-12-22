@@ -2,10 +2,10 @@
 # scripts/perf-gate.sh; the benchmark itself is
 # crates/itaruby_semantic/benches/check.rs.
 #
-# Columns:  <bench-id>  <ci_ceiling_ns>  <dev_ceiling_ns>
+# Columns:  <bench-id>  <ci_ceiling_ns>  <dev_ceiling_ns>  <m1_ceiling_ns>
 #
-# The gate picks the `ci` column when $CI is set and the `dev` column
-# otherwise. Two columns because a hosted runner is not a measurement
+# The gate reads the column PERF_COLUMN names (ci, dev or m1; never
+# inferred from $CI). Two columns because a hosted runner is not a measurement
 # instrument — shared, throttled, several times slower — so one number
 # cannot be both non-flaky there and meaningful here. CI's job is to catch
 # an order-of-magnitude regression; the dev column is the one that ratchets.
@@ -25,9 +25,18 @@
 # binding): a run that lands comfortably under its ceiling tightens the
 # ceiling in the same commit.
 #
+# m1 column: m1-ary (Apple M1 Pro, the build host), 2026-12-22, release/bench
+# profile at 5df94d0, five consecutive runs at load average 4.2-7.1 on 10
+# cores (the Multica daemon shares the machine; a first series taken while
+# another lane's mutants pushed the load past 100 was discarded):
+#   check/project_index          medians 12.03-12.13 ms
+#   check/index_and_check_all    medians 67.80-68.79 ms
+# Ceiling = the slowest median x 1.15, the dev column's contract: 13.95 ms and
+# 79.11 ms. The column runs only on an Apple M1 Pro (scripts/perf-gate.sh).
+#
 # The synthetic corpus the benchmark builds is fixed forever (40 files). If
 # it ever changes, every number above is void and must be re-measured — a
 # ceiling compared against a different input is worse than no ceiling.
 
-check/project_index        30600000   7040000
-check/index_and_check_all  188550000  43400000
+check/project_index        30600000   7040000   13950000
+check/index_and_check_all  188550000  43400000  79110000

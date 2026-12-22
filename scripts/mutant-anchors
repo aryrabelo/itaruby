@@ -82,10 +82,14 @@ def main() -> int:
     # measurement of this tree measures the mutant (AGENTS.md, binding,
     # measured): the first version of this checker reported two healthy
     # anchors as broken because the operand-types family happened to be
-    # mid-run, with its own mutant in check.rs.
+    # mid-run, with its own mutant in check.rs. The dot is escaped: pgrep
+    # reads a regex, and the bare `.` matched any agent whose argv merely
+    # names a `*-mutants-sh...` brief or worktree, so one open lane made gate
+    # c1 red for every other lane (measured 2026-12-21; probe:
+    # `scripts/instrument-mutants.sh` case anchors-harness-detector).
     if args.tree == ROOT:
         held = subprocess.run(
-            ['pgrep', '-f', '--', '-mutants.sh'], capture_output=True, text=True
+            ['pgrep', '-f', '--', r'-mutants\.sh'], capture_output=True, text=True
         )
         if held.returncode == 0:
             print('REFUSED a mutation harness is running and holds the tree '

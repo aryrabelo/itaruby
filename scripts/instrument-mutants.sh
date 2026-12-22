@@ -14,6 +14,10 @@
 #                        executing $ROOT/target/release/ita — measuring a binary
 #                        the checked build never produced
 #
+# Later cases follow the same shape: public-gate-artifacts,
+# mutant-lab-fresh-build, sorbet-shard-cover, and anchors-harness-detector (2026-12-21: an
+# unescaped pgrep regex read a look-alike argv as a running harness).
+#
 # Each case asserts BOTH sides: the mutant reproduces the historical defect,
 # and the shipped script does not. `cmp` guards every mutation (a sed that
 # matches nothing prints "zero accusations", which is indistinguishable from
@@ -600,6 +604,46 @@ if [[ $out == *"guard 'restored positive control' did not report PASS"* && $out 
   ok 'sorbet-shard-cover: a shard missing one guard is accused'
 else
   bad "sorbet-shard-cover: a shard missing one guard was not accused: $out"
+fi
+
+# ---------- case 7: mutant-anchors harness detector ----------
+# Measured 2026-12-21: the guard ran `pgrep -f -- -mutants.sh`, whose bare
+# `.` is a regex wildcard, so an agent whose argv named the brief
+# `...-sorbet-mutants-shard.md` read as a running harness and gate c1 was red
+# for every other lane while that one stayed open. pgrep is machine-wide, so
+# each leg judges by its OWN decoy's pid, never by REFUSED alone: a real
+# harness elsewhere on the host must not turn the silent leg red.
+say 'case anchors-harness-detector — a real harness refuses, a look-alike argv does not'
+c7=$LAB/anchors-detector
+mkdir -p "$c7/shipped/scripts" "$c7/mutant/scripts"
+cp "$ROOT/scripts/mutant-anchors" "$c7/shipped/scripts/mutant-anchors"
+if ! mutate "$ROOT/scripts/mutant-anchors" "$c7/mutant/scripts/mutant-anchors" \
+      "r'-mutants\\.sh'" "'-mutants.sh'"; then
+  bad 'anchors-harness-detector: mutation did not apply (INVALIDO-cmp)'
+else
+  decoy() { python3 -c 'import time; time.sleep(60)' "$1" >/dev/null 2>&1 & echo $!; }
+  shard=$(decoy "$c7/decoy-sorbet-mutants-shard.md")
+  harness=$(decoy "$c7/decoy-x-mutants.sh")
+  sleep 1
+  refused_pids() { python3 -B "$1/scripts/mutant-anchors" 2>&1 | grep '^REFUSED'; }
+  ship_out=$(refused_pids "$c7/shipped")
+  mutant_out=$(refused_pids "$c7/mutant")
+  kill "$shard" "$harness" 2>/dev/null; wait "$shard" "$harness" 2>/dev/null
+  if [[ $ship_out == *"'$harness'"* ]]; then
+    ok 'anchors-harness-detector: shipped guard refuses on a running *-mutants.sh'
+  else
+    bad "anchors-harness-detector: shipped guard missed the harness decoy $harness: $ship_out"
+  fi
+  if [[ $ship_out != *"'$shard'"* ]]; then
+    ok 'anchors-harness-detector: shipped guard ignores a *-mutants-shard argv'
+  else
+    bad "anchors-harness-detector: shipped guard refused on the look-alike decoy $shard: $ship_out"
+  fi
+  if [[ $mutant_out == *"'$shard'"* ]]; then
+    ok 'anchors-harness-detector: unescaped mutant reproduces the look-alike refusal'
+  else
+    bad "anchors-harness-detector: mutant did NOT refuse on $shard — this case proves nothing: $mutant_out"
+  fi
 fi
 
 say 'summary'

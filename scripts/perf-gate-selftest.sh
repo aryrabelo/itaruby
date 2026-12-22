@@ -25,8 +25,23 @@ esac
 failed=0
 ok()  { printf 'PASS %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; failed=1; }
+# The lab is wiped on every run, so only a directory this selftest made (it
+# carries the marker) or a fresh path may be one: `PERF_GATE_LAB=/tmp` is refused.
+MARK=.perf-gate-selftest-lab
+if [[ -e $LAB && ! -f $LAB/$MARK ]]; then
+  printf 'FAIL PERF_GATE_LAB %q exists and is not a perf-gate-selftest lab\n' "$LAB" >&2
+  exit 1
+fi
 rm -rf "$LAB"
 mkdir -p "$LAB" || exit 1
+: >"$LAB/$MARK"
+# The gate asks `sysctl` for the CPU; this one answers $LAB_CPU_BRAND. Every
+# run also exports ITA_CPU_BRAND="Apple M1 Pro" as bait: an environment
+# override that came back would turn m1-wrong-cpu green.
+FAKEBIN=$LAB/fakebin
+mkdir -p "$FAKEBIN"
+printf '#!/bin/sh\nprintf "%%s\\n" "$LAB_CPU_BRAND"\n' >"$FAKEBIN/sysctl"
+chmod +x "$FAKEBIN/sysctl"
 
 # name|column|cpu brand|baseline row|transcript needle|rc
 cases=(
@@ -50,7 +65,8 @@ run_case() { # GATE_SRC NAME -> transcript; rc in $LAB/last-rc
   cp "$src" "$dir/scripts/perf-gate.sh"
   printf '%s\n' "$row" >"$dir/scripts/perf-baseline.txt"
   printf '{"median":{"point_estimate":5000}}\n' >"$dir/target/criterion/check/a/new/estimates.json"
-  ( cd "$dir" && env PERF_COLUMN="$col" ITA_CPU_BRAND="$brand" bash scripts/perf-gate.sh --no-run 2>&1 )
+  ( cd "$dir" && env PATH="$FAKEBIN:$PATH" LAB_CPU_BRAND="$brand" ITA_CPU_BRAND="Apple M1 Pro" \
+      PERF_COLUMN="$col" bash scripts/perf-gate.sh --no-run 2>&1 )
   echo $? >"$LAB/last-rc"
 }
 
@@ -74,6 +90,7 @@ mutants=(
   'm1_reads_dev_column|m1-over|"m1": 3}|"m1": 2}'
   'm1_borrows_dev_ceiling|m1-unmeasured|parts[col] if col < len(parts) else None|parts[col] if col < len(parts) else parts[2]'
   'm1_runs_on_any_cpu|m1-wrong-cpu|if [ "$have" != "Apple M1 Pro" ]; then|if false; then'
+  'm1_env_override|m1-wrong-cpu|have=$(sysctl -n machdep.cpu.brand_string 2>/dev/null; true)|have=${ITA_CPU_BRAND:-$(sysctl -n machdep.cpu.brand_string 2>/dev/null; true)}'
 )
 for entry in "${mutants[@]}"; do
   IFS='|' read -r mname mcase needle repl <<<"$entry"

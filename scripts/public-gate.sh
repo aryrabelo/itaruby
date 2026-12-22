@@ -87,14 +87,14 @@ if [[ $COLUMN != dev && $COLUMN != ci && $COLUMN != m1 ]]; then
 fi
 # A column measured on one CPU is a fabricated measurement on another
 # (AGENTS.md), so the m1 column (Apple M1 Pro, the build host) refuses to run
-# anywhere else; scripts/perf-gate.sh holds the same binding. ITA_CPU_BRAND
-# exists for the selftest only: setting it by hand to borrow a slower
-# machine's ceiling is the loosening AGENTS.md forbids.
+# anywhere else; scripts/perf-gate.sh holds the same binding. The brand comes
+# from `sysctl` and nothing else: no environment variable can claim it (the
+# selftest shadows `sysctl` on PATH instead).
 column_machine_ok() {
   local want= have
   case $1 in m1) want="Apple M1 Pro" ;; esac
   [[ -z $want ]] && return 0
-  have=${ITA_CPU_BRAND:-$(sysctl -n machdep.cpu.brand_string 2>/dev/null)}
+  have=$(sysctl -n machdep.cpu.brand_string 2>/dev/null)
   [[ $have == "$want" ]] && return 0
   printf 'column %s was measured on %s; this machine is %s' "$1" "$want" "${have:-unknown}"
   return 1
@@ -103,6 +103,10 @@ if ! why=$(column_machine_ok "$COLUMN"); then
   printf 'FAIL public corpus: %s\n' "$why"; exit 1
 fi
 printf 'public gate: column=%s\n' "$COLUMN"
+# <dev>[:<ci>[:<m1>]], every number present: `:7:5` and `3:7:5:` are malformed,
+# never a dev or m1 ceiling read from a neighbour (Bash's `read` drops a
+# trailing empty field, so the split alone cannot tell).
+CEILING_RE='^[^:]+(:[^:]+){0,2}$'
 
 # The artifact directory MUST exist before anything writes into it. Until
 # 2026-09-17 it did not: on a fresh tree (or after `rm -rf target/`),
@@ -339,8 +343,8 @@ while read -r id url sha ceiling opts; do
     ci)  limit=$ci_ceiling ;;
     m1)  limit=$m1_ceiling ;;
   esac
-  if [[ -n $ceiling_rest ]]; then
-    bad "public time ceiling ($id): malformed ceiling $ceiling (at most <dev>:<ci>:<m1>)"
+  if [[ ! $ceiling =~ $CEILING_RE ]]; then
+    bad "public time ceiling ($id): malformed ceiling $ceiling (<dev>[:<ci>[:<m1>]], no empty number)"
   elif [[ -z $limit ]]; then
     bad "public time ceiling ($id): no $COLUMN ceiling measured (declare <dev>:<ci>:<m1> in $CORPORA_FILE; never copy another column)"
   elif [[ ! $limit =~ ^[0-9]+([.][0-9]+)?$ ]]; then

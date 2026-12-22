@@ -5,10 +5,11 @@
 # Columns:  <bench-id>  <ci_ceiling_ns>  <dev_ceiling_ns>  <m1_ceiling_ns>
 #
 # The gate reads the column PERF_COLUMN names (ci, dev or m1; never
-# inferred from $CI). Two columns because a hosted runner is not a measurement
-# instrument — shared, throttled, several times slower — so one number
-# cannot be both non-flaky there and meaningful here. CI's job is to catch
-# an order-of-magnitude regression; the dev column is the one that ratchets.
+# inferred from $CI). One column per machine, because a hosted runner is not
+# a measurement instrument — shared, throttled, several times slower — so one
+# number cannot be both non-flaky there and meaningful here. CI's job is to
+# catch an order-of-magnitude regression; the dev (m5) and m1 columns are the
+# ones that ratchet.
 #
 # MEASURED: 2026-08-26 on m5 (Apple M5), release/bench profile, machine
 # otherwise idle, criterion 100 samples:

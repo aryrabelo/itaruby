@@ -9,7 +9,10 @@
 # wrong-HEAD canonical clone is a SKIP).
 #
 # Silence side: the shipped gate still proves its clone-path and ceiling
-# controls. The workflow controls also exercise the one shared
+# controls, for each column (dev, ci, and m1 with its Apple M1 Pro binding,
+# read from a fake `sysctl` while ITA_CPU_BRAND claims an M1 Pro as bait), and
+# refuses a ceiling field with an empty or fourth number. The workflow
+# controls also exercise the one shared
 # scripts/public-corpora-fetch.sh implementation with a local fixture remote:
 #   missing, already-at-pin, wrong-HEAD, no-baseline, failed-fetch, a
 #   `check=<path>` declaration (clone lands at <id>, an escaping path is
@@ -126,10 +129,18 @@ corpora_file() { # DIR NAME LINE
 
 COL=dev
 BRAND="Apple M1 Pro"
+# The gate asks `sysctl` for the CPU; this one answers $LAB_CPU_BRAND. Every
+# run also exports ITA_CPU_BRAND="Apple M1 Pro": an environment override that
+# came back would turn m1-wrong-cpu green, and its mutant proves the case sees it.
+FAKEBIN=$LAB/fakebin
+mkdir -p "$FAKEBIN"
+printf '#!/bin/sh\nprintf "%%s\\n" "$LAB_CPU_BRAND"\n' >"$FAKEBIN/sysctl"
+chmod +x "$FAKEBIN/sysctl"
 run_gate() { # LABDIR CORPORA ART -> transcript on stdout, rc in $LAB/last-rc
   local column_env=(PUBLIC_COLUMN="$COL")
   [[ $COL == default ]] && column_env=(-u PUBLIC_COLUMN)
-  ( cd "$1" && env "${column_env[@]}" ITA_CPU_BRAND="$BRAND" CI=true PUBLIC_CORPORA_FILE="$2" PUBLIC_BASELINE_DIR="$1/scripts/baseline" \
+  ( cd "$1" && env "${column_env[@]}" PATH="$FAKEBIN:$PATH" LAB_CPU_BRAND="$BRAND" ITA_CPU_BRAND="Apple M1 Pro" \
+      CI=true PUBLIC_CORPORA_FILE="$2" PUBLIC_BASELINE_DIR="$1/scripts/baseline" \
       PUBLIC_CORPORA_ROOT="$CLONES" ART="$3" bash "$1/scripts/public-gate.sh" 2>&1 )
   echo $? >"$LAB/last-rc"
 }
@@ -148,6 +159,9 @@ line_m1_match="lab file:///dev/null $SGOOD 0:0:999 lab-head"
 line_m1_over="lab file:///dev/null $SGOOD 999:999:0 lab-head"
 line_m1_unmeasured="lab file:///dev/null $SGOOD 999:999 lab-head"
 line_m1_wrong_cpu=$line_m1_match
+line_malformed_leading="lab file:///dev/null $SGOOD :999:999 lab-head"
+line_malformed_trailing="lab file:///dev/null $SGOOD 999:999:999: lab-head"
+line_malformed_four="lab file:///dev/null $SGOOD 999:999:999:999 lab-head"
 line_check="labsub file:///dev/null $SGOOD 999 lab-head check=sub"
 line_check_missing="labsub file:///dev/null $SGOOD 999 lab-head check=absent"
 line_check_escape="labsub file:///dev/null $SGOOD 999 lab-head check=../lab"
@@ -182,6 +196,9 @@ case_holds() { # NAME TRANSCRIPT RC -> 0 when the case behaved as its name says
     m1-wrong-cpu)
       [[ $t == *"column m1 was measured on Apple M1 Pro; this machine is Apple M5"* ]] &&
       [[ $t != *"match baseline exactly (lab)"* ]] && (( rc == 1 )) ;;
+    malformed-leading|malformed-trailing|malformed-four)
+      [[ $t == *"public time ceiling (lab): malformed ceiling"* ]] &&
+      [[ $t == *"RESULT: FAIL"* ]] && (( rc == 1 )) ;;
     ci-over|dev-over|m1-over)
       [[ $t == *"public time ceiling (lab): "*"s > 0s"* ]] &&
       [[ $t == *"RESULT: FAIL"* ]] && (( rc == 1 )) ;;
@@ -224,6 +241,9 @@ run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by nam
     m1-over)      line=$line_m1_over; COL=m1 ;;
     m1-unmeasured) line=$line_m1_unmeasured; COL=m1 ;;
     m1-wrong-cpu) line=$line_m1_wrong_cpu; COL=m1; BRAND="Apple M5" ;;
+    malformed-leading)  line=$line_malformed_leading; COL=m1 ;;
+    malformed-trailing) line=$line_malformed_trailing; COL=m1 ;;
+    malformed-four)     line=$line_malformed_four; COL=m1 ;;
     check-path)   line=$line_check ;;
     check-missing) line=$line_check_missing ;;
     check-escape) line=$line_check_escape ;;
@@ -234,7 +254,8 @@ run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by nam
 
 say 'silence side — the shipped gate is fail-closed over a declared clone dir'
 for name in match wrong-rev missing default-skip ci-match ci-over ci-unmeasured ci-invalid dev-over \
-    m1-match m1-over m1-unmeasured m1-wrong-cpu check-path check-missing check-escape; do
+    m1-match m1-over m1-unmeasured m1-wrong-cpu malformed-leading malformed-trailing malformed-four \
+    check-path check-missing check-escape; do
   t=$(run_named "$LAB/shipped" "$name")
   RC=$(cat "$LAB/last-rc")
   if case_holds "$name" "$t" "$RC"; then
@@ -255,6 +276,10 @@ mutants=(
   'm1_reads_dev_column|m1-over|m1)  limit=$m1_ceiling ;;|m1)  limit=$dev_ceiling ;;'
   'm1_borrows_dev_ceiling|m1-unmeasured|m1)  limit=$m1_ceiling ;;|m1)  limit=${m1_ceiling:-$dev_ceiling} ;;'
   'm1_runs_on_any_cpu|m1-wrong-cpu|if ! why=$(column_machine_ok "$COLUMN"); then|if false; then'
+  'm1_env_override|m1-wrong-cpu|have=$(sysctl -n machdep.cpu.brand_string 2>/dev/null)|have=${ITA_CPU_BRAND:-$(sysctl -n machdep.cpu.brand_string 2>/dev/null)}'
+  'ceiling_leading_empty|malformed-leading|CEILING_RE='"'"'^[^:]+(:[^:]+){0,2}$'"'"'|CEILING_RE='"'"'.*'"'"''
+  'ceiling_trailing_empty|malformed-trailing|CEILING_RE='"'"'^[^:]+(:[^:]+){0,2}$'"'"'|CEILING_RE='"'"'.*'"'"''
+  'ceiling_fourth_number|malformed-four|CEILING_RE='"'"'^[^:]+(:[^:]+){0,2}$'"'"'|CEILING_RE='"'"'^[^:]*(:[^:]*)*$'"'"''
   'check_path_ignored|check-path|"$ITA" check "$target"|"$ITA" check "$clone"'
   'check_missing_not_failclosed|check-missing|if [[ ! -d $target ]]; then|if false; then'
   'check_escape_accepted|check-escape|[[ ! $check_path =~ $CHECK_PATH_RE ]]|false'

@@ -9,11 +9,12 @@
 # scripts/corpus-baseline.txt already uses for diagnostics, and it survives
 # a clean clone.
 #
-# Two columns because a hosted runner is not a measurement instrument: it
-# is shared, throttled, and several times slower than a dev machine. The
-# loose CI column exists to catch an order-of-magnitude regression, which
-# is the failure this gate is really for; the tight dev column is the one
-# that ratchets.
+# Three columns. A hosted runner is not a measurement instrument: it is
+# shared, throttled, and several times slower than a dev machine, so the
+# loose CI column exists to catch an order-of-magnitude regression, which is
+# the failure this gate is really for. The tight dev column (m5) and the m1
+# column (the build host, Apple M1 Pro only) are the ones that ratchet, each
+# measured on its own machine.
 #
 # Slack is debt, not margin (AGENTS.md, binding): when the dev column
 # measures comfortably below its ceiling, tighten the ceiling in the same
@@ -40,11 +41,11 @@ esac
 
 # A column measured on one CPU is a fabricated measurement on another
 # (AGENTS.md), so the m1 column (Apple M1 Pro, the build host) refuses to run
-# anywhere else; scripts/public-gate.sh holds the same binding. ITA_CPU_BRAND
-# exists for a test only: setting it by hand to borrow a slower machine's
-# ceiling is the loosening AGENTS.md forbids.
+# anywhere else; scripts/public-gate.sh holds the same binding. The brand
+# comes from `sysctl` and nothing else: no environment variable can claim it
+# (the selftest shadows `sysctl` on PATH instead).
 if [ "$COLUMN" = m1 ]; then
-  have=${ITA_CPU_BRAND:-$(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)}
+  have=$(sysctl -n machdep.cpu.brand_string 2>/dev/null; true)
   if [ "$have" != "Apple M1 Pro" ]; then
     echo "perf gate: FAIL — column m1 was measured on Apple M1 Pro; this machine is ${have:-unknown}" >&2
     exit 1

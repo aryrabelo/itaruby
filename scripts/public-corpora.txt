@@ -14,7 +14,7 @@
 # the diffs are written in the clear).
 #
 # Format: one repo per line, whitespace-separated:
-#   <id> <git-url> <pinned-sha> <dev_ceiling_s>[:<ci_ceiling_s>] [<clone-dir>] [check=<path>]
+#   <id> <git-url> <pinned-sha> <dev_ceiling_s>[:<ci_ceiling_s>[:<m1_ceiling_s>]] [<clone-dir>] [check=<path>]
 # `check=<path>` names the directory inside the clone that `ita check` is
 # pointed at (brew: `Library/Homebrew`); it is fail-closed in the gate and
 # baseline paths stay relative to the clone root.

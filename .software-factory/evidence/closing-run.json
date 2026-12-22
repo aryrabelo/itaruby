@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "7721f0a003cd99d2171f9e2321f436cc39e6402b",
+  "commit": "5ac72ac794c902c96d2bb6a5acf7e8206b66feef",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -68,7 +68,7 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 5.79,
+            "ms": 5.66,
             "ceiling_ms": 7.04
           }
         }
@@ -88,7 +88,7 @@
               "errors": 2,
               "warnings": 871,
               "lines": 873,
-              "seconds": 1.778,
+              "seconds": 1.681,
               "ceiling_s": 3.0
             },
             {
@@ -99,7 +99,7 @@
               "errors": 0,
               "warnings": 973,
               "lines": 973,
-              "seconds": 0.704,
+              "seconds": 0.674,
               "ceiling_s": 2.0
             },
             {
@@ -110,7 +110,7 @@
               "errors": 10,
               "warnings": 1929,
               "lines": 1939,
-              "seconds": 5.096,
+              "seconds": 4.905,
               "ceiling_s": 10.0
             },
             {
@@ -126,7 +126,7 @@
               "errors": 53,
               "warnings": 1072,
               "lines": 1125,
-              "seconds": 1.394,
+              "seconds": 1.321,
               "ceiling_s": 2.0
             },
             {
@@ -137,7 +137,7 @@
               "errors": 23,
               "warnings": 113,
               "lines": 136,
-              "seconds": 1.257,
+              "seconds": 1.224,
               "ceiling_s": 5.0
             }
           ]
@@ -163,9 +163,9 @@
         "label": "evidence instruments (two-sided)",
         "status": "PASS",
         "numbers": {
-          "accused": 11,
+          "accused": 12,
           "not_accused": 0,
-          "total": 11
+          "total": 12
         }
       },
       {

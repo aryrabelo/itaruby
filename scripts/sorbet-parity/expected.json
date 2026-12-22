@@ -1,0 +1,6499 @@
+{
+ "abstract_instantiate": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "6007"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "config_ignore_dir": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "enum_api": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "enum_exhaustive_absurd": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7026"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "enum_unknown_member": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     9
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_5002_unresolved_const": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_7003_no_method": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_7006_dead_code": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_7019_7026": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_7034_unneeded_safe_nav": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7034"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_arity_core": {
+  "bug": {
+   "ita": [
+    [
+     "E0102",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0102",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7004"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_sig_param_name_mismatch": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "5003",
+    "5003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "err_sig_unknown_type": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     5
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     5
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "final_class_subclass": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "5047"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flow_inferred_and_and": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_assign_in_cond": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_bang_bang_and": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_case_when_class": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_early_raise": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_instance_of": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_is_a": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_is_a_early_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_is_a_ternary_else": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_ivar_narrow": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_kind_of": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_next_in_loop": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_nil_q": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_or_default": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_safe_nav": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flow_inferred_truthy": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "flowcall_rbs_and_and": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_assign_in_cond": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_bang_bang": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_case_when": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_is_a_early_return": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_is_a_ternary": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_local_case_in": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_local_early_raise": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_local_if_truthy": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_local_is_a_early_return": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_local_or_default": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_local_ternary_else": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_local_unless_return_nil": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_rbs_as_cast": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_rbs_unless_nil": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_and_and": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_assign_in_cond": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_bang_bang": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_case_when": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_is_a_early_return": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_is_a_ternary": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_local_case_in": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_local_early_raise": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_local_if_truthy": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_local_is_a_early_return": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_local_or_default": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_local_ternary_else": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_local_unless_return_nil": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_rbs_as_cast": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "flowcall_sig_unless_nil": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "generic_arg_mismatch": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "generic_fixed": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "generic_type_member": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "generic_type_template": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "generic_upper_bound": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "5060"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "generic_variance_on_class": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "hier_00": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_01": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_02": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_03": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_04": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_05": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_06": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_07": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_08": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_09": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_10": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_11": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_12": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_13": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_14": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_15": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_16": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_17": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_18": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_19": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_20": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_21": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_22": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_23": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_24": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_25": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_26": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "hier_27": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7006"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "immutable_struct": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "inexact_struct": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "mixes_in_class_methods": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "module_include_tsig": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     7
+    ],
+    [
+     "E0103",
+     10
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     7
+    ],
+    [
+     "E0103",
+     10
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [
+    [
+     "E0101",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "rbi_annotations": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ]
+  }
+ },
+ "rbi_dsl_column_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbi_dsl_columns": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbi_gem_param_contract": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  }
+ },
+ "rbi_gem_return_types_consumer": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  }
+ },
+ "rbi_gem_unknown_method": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  }
+ },
+ "rbi_hidden_definitions": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0101",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     4
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [
+    [
+     "E0101",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     4
+    ]
+   ]
+  }
+ },
+ "rbi_shim_core_ext": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ]
+   ]
+  }
+ },
+ "rbi_shim_project_method": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbi_todo_const": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "srb": [
+    "5002"
+   ]
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ]
+  }
+ },
+ "rbs_attr": {
+  "bug": {
+   "ita": [
+    [
+     "E0105",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0105",
+     4
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7003",
+    "7007"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [
+    [
+     "E0105",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0105",
+     4
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7003",
+    "7007"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbs_attr_above": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbs_attr_sig_style": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "3550"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "3550"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbs_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     7
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbs_param_inferred_var": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbs_rbi_superclass_compat": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [
+    [
+     "E0104",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     7
+    ]
+   ]
+  }
+ },
+ "rbs_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7005"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "rbs_types_consumer": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     7
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     7
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "requires_ancestor": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sealed_subclass_other_file": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "5050"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_abstract_empty_body": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "5023"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_abstract_empty_body_noext": {
+  "bug": {
+   "ita": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "mri": "clean",
+   "srb": [
+    "7005"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "5021"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_abstract_method": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "5023"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_arity": {
+  "bug": {
+   "ita": [
+    [
+     "E0102",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0102",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7004"
+   ]
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0102",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0102",
+     6
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_attr_reader": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     9
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_attr_writer": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_bind": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_block_param_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_block_return_contract": {
+  "bug": {
+   "ita": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7005"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_checked_never": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_class_shovel_self": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     11
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     11
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_default_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_do_block_form": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     10
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     10
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "sig_final_method": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "5033"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_generic_param_elem": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_generic_return_elem": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003",
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_initialize_new": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_kwarg": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_kwarg_optional": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_kwrest": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_mixin_contract": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     11
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     11
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_module_function": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_on_failure": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_override_incompatible": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "5035"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_override_no_parent": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "5035"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_param_call_result": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_param_literal": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_param_nil_literal": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_param_variable": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_proc_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_rest": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_rest_return": {
+  "bug": {
+   "ita": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7005"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_return_inferred": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7005"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_return_literal": {
+  "bug": {
+   "ita": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7005"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_singleton_def": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_type_parameters": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_types_consumer": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_void": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sig_without_extend": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     4
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7003",
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "sig_without_runtime": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "sigil_false": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ],
+    [
+     "E0104",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ],
+    [
+     "E0104",
+     4
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "sigil_ignore": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "sigil_strict_ivar_tlet": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7043"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "sigil_strict_missing_sig": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7017"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "sigil_strong_untyped": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7018"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_const_no_writer": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_default_factory": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_missing_required": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7004"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_nilable_prop": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_prop_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_reader_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_setter_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "struct_unknown_kwarg": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7004"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "t_absurd_union": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7026"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "t_all_param": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_any_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_anything": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_assert_type": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7007"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_attached_class": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_bind": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_boolean_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_cast": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ],
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ],
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_class_generic_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_class_generic_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7003"
+   ]
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_class_of_param": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_class_of_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_enumerable_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_enumerator_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_lazy_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_let_constant": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7007"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_let_cvar": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     4
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7007"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_let_ivar": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7013"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_let_local": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7007"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_let_types_consumer": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     4
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     4
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_let_widen_local": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7001"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_module_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_must": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_must_because": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0001",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0001",
+     3
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [
+    [
+     "E0001",
+     3
+    ],
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0001",
+     3
+    ],
+    [
+     "E0101",
+     3
+    ]
+   ]
+  }
+ },
+ "t_nested_generic_param": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_nilable_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_nilable_return_receiver": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_noreturn": {
+  "bug": {
+   "ita": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0109",
+     6
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7005"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_range_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_range_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_reveal_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": [
+    "7014"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "t_self_type": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_set_param": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_set_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_shape_param": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_shape_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_tuple_param": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_tuple_return": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": [
+    "7003"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_type_alias": {
+  "bug": {
+   "ita": [
+    [
+     "E0103",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     9
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "7002"
+   ]
+  },
+  "bug_s": {
+   "ita": [],
+   "ita_cw": []
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_unsafe": {
+  "bug": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "raises",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0101",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     3
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "t_untyped_return": {
+  "bug": {
+   "ita": [
+    [
+     "E0101",
+     8
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     8
+    ]
+   ],
+   "mri": "raises",
+   "srb": []
+  },
+  "bug_s": {
+   "ita": [
+    [
+     "E0101",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     6
+    ]
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  },
+  "ok_s": {
+   "ita": [],
+   "ita_cw": []
+  }
+ },
+ "tconst_T_Array": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Boolean": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5031"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Class": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Configuration": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Enum": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Enumerable": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Enumerator": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Enumerator_Chain": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Enumerator_Lazy": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Generic": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Hash": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Helpers": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_ImmutableStruct": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_InexactStruct": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Module": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Private": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Props": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Props_Constructor": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Props_CustomType": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Props_Serializable": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Range": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Set": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Sig": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Sig_WithoutRuntime": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Struct": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Types_Base": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Types_Simple": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_T_Utils": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_absent_T_InterfaceWrapper": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_absent_T_NonForcingConstants": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ },
+ "tconst_absent_T_Struct_ActsAsComparable": {
+  "bug": {
+   "ita": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0104",
+     3
+    ]
+   ],
+   "mri": "raises",
+   "srb": [
+    "5002"
+   ]
+  },
+  "ok": {
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean",
+   "srb": []
+  }
+ }
+}

@@ -603,6 +603,60 @@ PY
     bad 'fetcher accepted an escaping check path'
   fi
 
+  # The ceiling field is <dev>[:<ci>[:<m1>]]: three numbers are a declaration
+  # the fetcher restores, a fourth is malformed (exit 64) and fetches nothing.
+  cols_root=$wf/fetch-three-cols
+  printf 'lab %s %s 3:7:5\n' "$REMOTE" "$SGOOD" >"$wf/three-cols.txt"
+  three_cols_hold() { # FETCHER LOG
+    ( cd "$wf" && PUBLIC_CORPORA_ROOT="$cols_root" PUBLIC_CORPORA_FILE="$wf/three-cols.txt" \
+        PUBLIC_BASELINE_DIR="$baseline" bash "$1" >"$2" 2>&1 ) &&
+      [[ $(git_clean -C "$cols_root/lab" rev-parse HEAD 2>/dev/null) == "$SGOOD" ]]
+  }
+  four_cols_refused() { # FETCHER LOG ROOT
+    printf 'lab %s %s 3:7:5:9\n' "$REMOTE" "$SGOOD" >"$wf/four-cols.txt"
+    ( cd "$wf" && PUBLIC_CORPORA_ROOT="$3" PUBLIC_CORPORA_FILE="$wf/four-cols.txt" \
+        PUBLIC_BASELINE_DIR="$baseline" bash "$1" >"$2" 2>&1 )
+    [[ $? == 64 && ! -e "$3/lab" ]] && grep -Fq 'malformed repo line for lab' "$2"
+  }
+  if three_cols_hold "$wf/scripts/public-corpora-fetch.sh" "$wf/three-cols.log"; then
+    ok 'fetcher accepts a <dev>:<ci>:<m1> ceiling field'
+  else
+    bad 'fetcher refused a <dev>:<ci>:<m1> ceiling field'
+  fi
+  if four_cols_refused "$wf/scripts/public-corpora-fetch.sh" "$wf/four-cols.log" "$wf/fetch-four-cols"; then
+    ok 'fetcher refuses a fourth ceiling number'
+  else
+    bad 'fetcher accepted a fourth ceiling number'
+  fi
+  # name|literal replacement of the ceiling-shape quantifier
+  for entry in 'two-cols-only|)?$ ||' 'any-cols|)*$ ||'; do
+    IFS='|' read -r mname repl <<<"$entry"
+    msrc=$wf/fetch-mutant-$mname.sh
+    if ! mutate "$wf/scripts/public-corpora-fetch.sh" "$msrc" '){0,2}$ ||' "$repl" ||
+        cmp -s "$wf/scripts/public-corpora-fetch.sh" "$msrc"; then
+      bad "INVALIDO-cmp: fetcher ceiling shape $mname"; continue
+    fi
+    bash -n "$msrc" || { bad "INVALIDO-parse: fetcher ceiling shape $mname"; continue; }
+    cols_root=$wf/fetch-three-cols-$mname
+    case $mname in
+      two-cols-only)
+        if three_cols_hold "$msrc" "$wf/three-cols-$mname.log"; then
+          bad 'fetcher two-columns mutant was not accused by the three-column case'
+        else
+          ok 'fetcher two-columns mutant accused by the three-column case'
+        fi ;;
+      any-cols)
+        if four_cols_refused "$msrc" "$wf/four-cols-$mname.log" "$wf/fetch-four-cols-$mname"; then
+          bad 'fetcher any-columns mutant was not accused by the four-column case'
+        elif three_cols_hold "$msrc" "$wf/three-cols-$mname.log"; then
+          ok 'fetcher any-columns mutant accused by the four-column case (three columns still fetch)'
+        else
+          bad 'fetcher any-columns mutant broke the three-column case too'
+        fi ;;
+    esac
+  done
+  cols_root=$wf/fetch-three-cols
+
   # failing fetch -> no final tree and no partial directory. TWO failing repos,
   # because the exit trap alone cleans the LAST partial: only the per-failure
   # cleanup keeps the first one from leaking, and only two repos can tell.

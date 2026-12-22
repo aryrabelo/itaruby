@@ -3,7 +3,7 @@
 
 Run: python3 scripts/sorbet-contracts-mutants.py            (full family, one shard of one)
      python3 scripts/sorbet-contracts-mutants.py --shard K/N (only mutant indices i with i % N == K-1,
-                                                             in lab `sorbet-contracts-K`, with all four guards)
+                                                             in lab `sorbet-contracts-K`, with all five guards)
      python3 scripts/sorbet-contracts-mutants.py --merge LOG... (the family verdict over N shard logs:
                                                              every mutant exactly once, every shard's guards)
      python3 scripts/sorbet-contracts-mutants.py --plan --shard K/N (print the shard's selection in the
@@ -21,9 +21,14 @@ two.
 Each mutant removes ONE contract decision and must be accused by a NAMED test.
 Needles are literal and counted with `src.count(needle)` against the source
 BEFORE anything builds, so a dead anchor is an INVALID-anchor in milliseconds
-instead of a blind mutant half an hour in. The baseline and each mutant run the
-contract suites; invalid/no-op mutations, compiler failures, and failures of
-the wrong test are distinct verdicts.
+instead of a blind mutant half an hour in. The baseline runs the whole contract
+suites. A mutant runs its named test(s) alone, because nothing else decides
+CAUGHT, and runs the whole suites only when they do not fail: that second run is
+what tells BLIND from WRONG-check. Running alone needs its own control: a test
+that only passes after its neighbours would fail alone under every mutant, so
+each named test must first pass alone on the shipped source. Invalid/no-op
+mutations, compiler failures, and failures of the wrong test are distinct
+verdicts.
 """
 from collections import Counter
 from pathlib import Path
@@ -1012,14 +1017,17 @@ MUTATIONS = [
 ]
 
 
+def names_of(expected):
+    return (expected,) if isinstance(expected, str) else tuple(expected)
+
+
 def verdict(build_code, run_code, output, expected):
     if build_code != 0:
         return "INVALID-build"
     if run_code == 0:
         return "BLIND" if expected else "PASS"
     if expected:
-        names = (expected,) if isinstance(expected, str) else expected
-        if all(re.search(rf"^test {re.escape(name)} \.\.\. FAILED$", output, re.M) for name in names):
+        if all(re.search(rf"^test {re.escape(name)} \.\.\. FAILED$", output, re.M) for name in names_of(expected)):
             return "CAUGHT"
     return "WRONG-check"
 
@@ -1037,6 +1045,18 @@ def run(copy, *args):
     return result
 
 
+def run_tests(copy, names=()):
+    """Run the contract suites, or only the exactly named tests in them."""
+    return run(copy, "--", "--test-threads=1", *(["--exact", *names] if names else []))
+
+
+def passes_alone(copy, names):
+    tested = run_tests(copy, names)
+    return tested.returncode == 0 and all(
+        re.search(rf"^test {re.escape(name)} \.\.\. ok$", tested.stdout, re.M) for name in names
+    )
+
+
 def exercise(copy, path, original, content, expected, require_fresh=False):
     target = copy / path
     target.write_text(content)
@@ -1049,7 +1069,9 @@ def exercise(copy, path, original, content, expected, require_fresh=False):
         if require_fresh and not fresh_build(built.stdout):
             print("INVALID-stale: the lab did not rebuild itaruby_semantic from this run's source", flush=True)
             raise SystemExit(1)
-        tested = run(copy, "--", "--test-threads=1")
+        tested = run_tests(copy, names_of(expected) if expected else ())
+        if expected and verdict(built.returncode, tested.returncode, tested.stdout, expected) != "CAUGHT":
+            tested = run_tests(copy)
         evidence = (built.returncode, tested.returncode, tested.stdout)
         return verdict(*evidence, expected), evidence
     finally:
@@ -1096,6 +1118,7 @@ GUARDS = (
     ("positive control", "PASS"),
     ("no-op guard", "INVALID-cmp"),
     ("compiler guard", "INVALID-build"),
+    ("alone control", "PASS"),
     ("restored positive control", "PASS"),
 )
 
@@ -1157,7 +1180,7 @@ def merge(paths, planned):
     if planned:
         print(f"PASS: {n} shard plans cover {total} sorbet contract mutants, each exactly once")
         return
-    print(f"PASS: {total} sorbet contract mutants across {n} shard(s), each exactly once, and all four evidence guards in every shard")
+    print(f"PASS: {total} sorbet contract mutants across {n} shard(s), each exactly once, and all five evidence guards in every shard")
 
 
 def main():
@@ -1206,6 +1229,10 @@ def main():
         selected = [i for i in shard_indices(k, n) if only is None or only in MUTATIONS[i][0]]
         if not selected:
             raise SystemExit(f"--only {only!r} matches no mutant label in shard {k}/{n}")
+        for names in sorted({names_of(MUTATIONS[index][4]) for index in selected}):
+            if not passes_alone(copy, names):
+                require("RED-alone", "PASS", f"alone control ({', '.join(names)})")
+        require("PASS", "PASS", "alone control")
         for index in selected:
             label, path, needle, after, expected = MUTATIONS[index]
             mutant = sources[path].replace(needle, after, 1)
@@ -1218,7 +1245,7 @@ def main():
     if only is not None:
         print(f"PARTIAL: {len(selected)} of {len(MUTATIONS)} mutants in shard {k}/{n} (--only {only!r}); not a family verdict")
         return
-    print(f"SHARD {k}/{n} PASS: {len(selected)} of {len(MUTATIONS)} sorbet contract mutants and all four evidence guards")
+    print(f"SHARD {k}/{n} PASS: {len(selected)} of {len(MUTATIONS)} sorbet contract mutants and all five evidence guards")
 
 
 if __name__ == "__main__":

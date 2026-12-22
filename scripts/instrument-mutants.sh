@@ -14,8 +14,9 @@
 #                        executing $ROOT/target/release/ita — measuring a binary
 #                        the checked build never produced
 #
-# Later cases follow the same shape: public-gate-artifacts,
-# mutant-lab-fresh-build, sorbet-shard-cover, and anchors-harness-detector (2026-12-21: an
+# Later cases follow the same shape: gauntlet-timed-first,
+# public-gate-artifacts, mutant-lab-fresh-build, sorbet-shard-cover,
+# sorbet-named-first, and anchors-harness-detector (2026-12-21: an
 # unescaped pgrep regex read a look-alike argv as a running harness).
 #
 # Each case asserts BOTH sides: the mutant reproduces the historical defect,
@@ -129,6 +130,47 @@ else
   else bad 'mutant did NOT reproduce the defect — this case proves nothing'; fi
   if [[ -z $shipped ]]; then ok 'shipped script never runs the stale binary'
   else bad "shipped script ran the stale binary: $shipped"; fi
+fi
+
+# ---------- case 1b: timed gates first ----------
+# Gates c3 and f are cheap and condemn the run, so a red one must end it
+# before the mutants start. Three legs: a red perf gate runs no mutant, the
+# mutant without the exit does run one, and green timed gates still reach the
+# mutants (a gauntlet that always stopped here would pass the first leg).
+say 'case gauntlet-timed-first — a red timed gate must not spend the mutants'
+mk_timed() { # DIR SCRIPT_SRC GATE_TO_FAIL|none
+  mk_gauntlet "$1" "$2"
+  printf '#!/bin/sh\nexit 0\n' >"$1/fakebin/cargo"
+  printf '#!/bin/sh\nprintf "MUTANTS\\n" >>"$PROBE_WITNESS"\n' >"$1/scripts/const-missing-mutants.sh"
+  chmod +x "$1/scripts/const-missing-mutants.sh"
+  [[ $3 == none ]] || printf '#!/bin/sh\nexit 1\n' >"$1/scripts/$3.sh"
+}
+c1b=$LAB/gauntlet-timed
+mkdir -p "$c1b"
+if ! mutate "$ROOT/scripts/gauntlet-gates.sh" "$c1b/mutant.sh" 'if (( timed_red )); then' 'if false; then'; then
+  bad 'gauntlet-timed-first: mutation did not apply (INVALIDO-cmp)'
+else
+  mk_timed "$c1b/green" "$ROOT/scripts/gauntlet-gates.sh" none
+  if [[ $(run_gauntlet "$c1b/green") == *MUTANTS* ]]; then
+    ok 'gauntlet-timed-first: green timed gates reach the mutants'
+  else
+    bad 'gauntlet-timed-first: green timed gates never reached the mutants'
+  fi
+  for gate in perf-gate public-gate; do
+    mk_timed "$c1b/shipped-$gate" "$ROOT/scripts/gauntlet-gates.sh" "$gate"
+    mk_timed "$c1b/mutant-$gate" "$c1b/mutant.sh" "$gate"
+    if [[ $(run_gauntlet "$c1b/shipped-$gate") != *MUTANTS* ]] \
+      && grep -q '^RESULT: FAIL (gate c3 or f is red' "$c1b/shipped-$gate/log.txt"; then
+      ok "gauntlet-timed-first: a red $gate ends the run before the mutants"
+    else
+      bad "gauntlet-timed-first: a red $gate did not end the run before the mutants"
+    fi
+    if [[ $(run_gauntlet "$c1b/mutant-$gate") == *MUTANTS* ]]; then
+      ok "gauntlet-timed-first: without the exit, a red $gate still spends the mutants"
+    else
+      bad "gauntlet-timed-first: mutant did not reproduce for $gate — this case proves nothing"
+    fi
+  done
 fi
 
 # ---------- shared fixture for the replay cases ----------
@@ -508,7 +550,7 @@ fi
 # ---------- case 6: sorbet-contracts shard cover ----------
 # The sorbet-contracts family runs as N shards, and no shard proves the
 # family: `--merge` does, by demanding that every mutant ran in exactly one
-# shard and that every shard finished with its own four guards. A selection
+# shard and that every shard finished with its own five guards. A selection
 # that drops a residue class, or puts one mutant in every shard, would still
 # leave every shard green, so the merge is the only thing that can see it.
 # The selection mutants run in `--plan` mode (the shipped selection and log
@@ -584,16 +626,16 @@ from pathlib import Path
 root, n = Path(sys.argv[1]), int(sys.argv[2])
 for k in range(1, n + 1):
     plan = (root / f"plan-{k}.txt").read_text()
-    lines = ["positive control: PASS", "no-op guard: INVALID-cmp", "compiler guard: INVALID-build"]
+    lines = ["positive control: PASS", "no-op guard: INVALID-cmp", "compiler guard: INVALID-build", "alone control: PASS"]
     for index, label in re.findall(r"^mutant (\d+) (.*): PLANNED$", plan, re.M):
         lines += [f"mutant {index} {label}: CAUGHT", f"named-check guard: {label}: WRONG-check"]
     lines.append("restored positive control: PASS")
     count, total = re.search(r"^SHARD \d+/\d+ PLANNED: (\d+) of (\d+) ", plan, re.M).groups()
-    lines.append(f"SHARD {k}/{n} PASS: {count} of {total} sorbet contract mutants and all four evidence guards")
+    lines.append(f"SHARD {k}/{n} PASS: {count} of {total} sorbet contract mutants and all five evidence guards")
     (root / f"run-{k}.txt").write_text("\n".join(lines) + "\n")
 PY
 out=$(judge "$c6/shipped"/run-*.txt)
-if [[ $out == PASS:*'each exactly once, and all four evidence guards in every shard' ]]; then
+if [[ $out == PASS:*'each exactly once, and all five evidence guards in every shard' ]]; then
   ok 'sorbet-shard-cover: green shard logs merge into the family verdict'
 else
   bad "sorbet-shard-cover: green shard logs were not accepted: $out"
@@ -604,6 +646,102 @@ if [[ $out == *"guard 'restored positive control' did not report PASS"* && $out 
   ok 'sorbet-shard-cover: a shard missing one guard is accused'
 else
   bad "sorbet-shard-cover: a shard missing one guard was not accused: $out"
+fi
+
+# ---------- case 6b: sorbet-contracts named test first ----------
+# A mutant runs only its named test, and the whole suites only when that test
+# does not fail. Two decisions carry the verdict, and each is removed here:
+# the fallback (without it a wrong test failing reads as BLIND), and the alone
+# control (without it a test that is red alone on SHIPPED source makes every
+# mutant naming it look CAUGHT). A fake cargo speaks the libtest dialect, so
+# nothing builds; MODE says how the pretended suite behaves on a mutant.
+say 'case sorbet-named-first — the named test alone decides CAUGHT, and never lies about it'
+c6b=$LAB/sorbet-named
+mkdir -p "$c6b/fakebin"
+cat >"$c6b/fakebin/cargo" <<'SH'
+#!/usr/bin/env bash
+src=crates/itaruby_semantic/src/check.rs
+if [[ " $* " == *' --no-run '* ]]; then
+  echo '   Compiling itaruby_semantic v0.0.0'
+  if grep -q '^not valid Rust;$' "$src"; then exit 101; fi
+  exit 0
+fi
+names=(); seen=0
+for a in "$@"; do
+  if (( seen )); then names+=("$a"); fi
+  if [[ $a == --exact ]]; then seen=1; fi
+done
+if (( seen )); then echo named >>"$RUNS"; else echo full >>"$RUNS"; fi
+mutated=0; cmp -s original-check.rs "$src" || mutated=1
+say_all() { local n; for n in "${names[@]}"; do echo "test $n ... $1"; done; }
+case $MODE:$seen:$mutated in
+  caught:1:1 | red-alone:1:*) say_all FAILED; exit 101 ;;
+  wrong:0:1) echo 'test some_other_test ... FAILED'; exit 101 ;;
+  *) if (( seen )); then say_all ok; fi; exit 0 ;;
+esac
+SH
+chmod +x "$c6b/fakebin/cargo"
+mk_named_root() { # DIR HARNESS
+  mk_shard_root "$1" "$2"
+  cp "$ROOT"/{Cargo.toml,Cargo.lock,rust-toolchain.toml} "$1/"
+  cp "$ROOT/scripts/gen-activerecord-inventory.rs" "$1/scripts/"
+  mkdir -p "$1/crates/itaruby_semantic"
+  cp -R "$ROOT/crates/itaruby_semantic/src" "$1/crates/itaruby_semantic/src"
+}
+named_run() { # DIR MODE -> transcript; the runs it asked for land in DIR/MODE.runs
+  : >"$1/$2.runs"
+  MODE=$2 RUNS=$1/$2.runs ITA_MUTANT_LAB=$1/lab PATH="$c6b/fakebin:$PATH" \
+    python3 -B "$1/scripts/sorbet-contracts-mutants.py" --only 'open owner governs its sig' 2>&1
+}
+mk_named_root "$c6b/shipped" "$ROOT/scripts/sorbet-contracts-mutants.py"
+out=$(named_run "$c6b/shipped" caught)
+if [[ $out == *'mutant 0 open owner governs its sig: CAUGHT'* && $out == *'PARTIAL: 1 of '* \
+      && $(grep -c full "$c6b/shipped/caught.runs") == 2 ]]; then
+  ok 'sorbet-named-first: a caught mutant runs its named test only (whole suites: the two controls)'
+else
+  bad "sorbet-named-first: caught mutant, whole-suite runs $(grep -c full "$c6b/shipped/caught.runs"): $out"
+fi
+out=$(named_run "$c6b/shipped" blind)
+if [[ $out == *'mutant 0 open owner governs its sig: BLIND'* && $out != *PARTIAL* ]]; then
+  ok 'sorbet-named-first: a mutant nothing catches is BLIND'
+else
+  bad "sorbet-named-first: a mutant nothing catches was not BLIND: $out"
+fi
+out=$(named_run "$c6b/shipped" wrong)
+if [[ $out == *'mutant 0 open owner governs its sig: WRONG-check'* && $out != *PARTIAL* ]]; then
+  ok 'sorbet-named-first: a mutant only another test catches is WRONG-check'
+else
+  bad "sorbet-named-first: a mutant only another test catches was not WRONG-check: $out"
+fi
+out=$(named_run "$c6b/shipped" red-alone)
+if [[ $out == *'alone control (open_source_keeps_'*': RED-alone'* && $out != *CAUGHT* ]]; then
+  ok 'sorbet-named-first: a named test that is red alone on shipped source is accused'
+else
+  bad "sorbet-named-first: a named test red alone was not accused: $out"
+fi
+if ! mutate "$ROOT/scripts/sorbet-contracts-mutants.py" "$c6b/no-fallback.py" \
+      '            tested = run_tests(copy)' '            pass'; then
+  bad 'sorbet-named-first: no-fallback mutation did not apply (INVALIDO-cmp)'
+else
+  mk_named_root "$c6b/no-fallback" "$c6b/no-fallback.py"
+  out=$(named_run "$c6b/no-fallback" wrong)
+  if [[ $out == *'mutant 0 open owner governs its sig: BLIND'* ]]; then
+    ok 'sorbet-named-first: without the fallback, a wrong check reads as BLIND'
+  else
+    bad "sorbet-named-first: no-fallback mutant did not reproduce — this case proves nothing: $out"
+  fi
+fi
+if ! mutate "$ROOT/scripts/sorbet-contracts-mutants.py" "$c6b/no-alone.py" \
+      'if not passes_alone(copy, names):' 'if False:'; then
+  bad 'sorbet-named-first: no-alone mutation did not apply (INVALIDO-cmp)'
+else
+  mk_named_root "$c6b/no-alone" "$c6b/no-alone.py"
+  out=$(named_run "$c6b/no-alone" red-alone)
+  if [[ $out == *'mutant 0 open owner governs its sig: CAUGHT'* ]]; then
+    ok 'sorbet-named-first: without the alone control, a false CAUGHT gets through'
+  else
+    bad "sorbet-named-first: no-alone mutant did not reproduce — this case proves nothing: $out"
+  fi
 fi
 
 # ---------- case 7: mutant-anchors harness detector ----------

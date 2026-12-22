@@ -171,6 +171,49 @@ else
   bad 'mutation probe: no target/release/ita'
 fi
 
+# --- gate c3: performance ceiling. The launch bar for this project is speed
+# against an established typechecker, and nothing used to notice a regression.
+# Slack is debt: when this reports comfortably under its ceiling, tighten the
+# ceiling in the same commit (AGENTS.md, binding).
+#
+# Gates c3 and f run BEFORE gate c1, and a red one ends the run. Together they
+# take about a minute and the mutants over an hour, and a red here condemns the
+# run whatever the mutants say (measured 2026-12-22: a closing on m1 spent
+# 2h13 in order to fail on a ceiling its chip cannot meet).
+timed_red=0
+say 'gate c3 — performance ceiling'
+if "$ROOT/scripts/perf-gate.sh" >"$ART/perf.txt" 2>&1; then
+  ok "performance ceiling ($(grep -c ' ok$' "$ART/perf.txt" || true) bench(es) under ceiling; see target/gauntlet/perf.txt)"
+else
+  timed_red=1
+  bad 'performance ceiling (see target/gauntlet/perf.txt)'
+fi
+
+# --- gate f: public corpus. The launch bar (AGENTS.md) is beating Sorbet on
+# speed and true errors on four PUBLIC Rails apps; that measurement is now an
+# exit code. Runs scripts/public-gate.sh, which reads the repo declarations
+# from scripts/public-corpora.txt, clones them only when PUBLIC_GATE_CLONE=1
+# (never automatically — gitlab-foss alone is multi-GB, so the human
+# decides when a machine may spend the disk), and compares each repo's
+# SORTED diagnostic set against its in-clear baseline in
+# scripts/public-baseline/<id>.jsonl, plus a per-repo wall-time ceiling.
+# Baselines are versioned; a missing clone, a missing baseline, or a
+# broken binary skips that repo individually (exit 2), never fails it.
+say 'gate f — public corpus'
+if "$ROOT/scripts/public-gate.sh" >"$ART/public.txt" 2>&1; then
+  ok 'public corpus'
+else
+  case $? in
+    2) skip 'public corpus' 'at least one declared repo could not be judged on this machine (see target/gauntlet/public.txt)' ;;
+    *) timed_red=1; bad 'public corpus (see target/gauntlet/public.txt)' ;;
+  esac
+fi
+if (( timed_red )); then
+  out 'RESULT: FAIL (gate c3 or f is red; mutants and later gates not run)'
+  digest
+  exit 1
+fi
+
 # --- gate c1: per-fix source mutants. Gate c above proves the CODES still
 # fire; these prove each load-bearing DECISION inside a fix is load-bearing,
 # by removing exactly one at a time and demanding a NAMED test fail. Both
@@ -354,17 +397,6 @@ else
   esac
 fi
 
-# --- gate c3: performance ceiling. The launch bar for this project is speed
-# against an established typechecker, and nothing used to notice a regression.
-# Slack is debt: when this reports comfortably under its ceiling, tighten the
-# ceiling in the same commit (AGENTS.md, binding).
-say 'gate c3 — performance ceiling'
-if "$ROOT/scripts/perf-gate.sh" >"$ART/perf.txt" 2>&1; then
-  ok "performance ceiling ($(grep -c ' ok$' "$ART/perf.txt" || true) bench(es) under ceiling; see target/gauntlet/perf.txt)"
-else
-  bad 'performance ceiling (see target/gauntlet/perf.txt)'
-fi
-
 # --- gate d: corpus diff. The baselines are sacred; identity is proved by the
 # SHA-256 hash of each normalized error line, never by the line's own text —
 # see scripts/corpus-baseline.txt's header for why (client paths never land
@@ -500,27 +532,6 @@ else
       *) bad 'navigation oracle: external fixture (nav-gate.sh errored)' ;;
     esac
   fi
-fi
-
-# --- gate f: public corpus. The launch bar (AGENTS.md) is beating Sorbet on
-# speed and true errors on four PUBLIC Rails apps; that measurement is now an
-# exit code. Runs scripts/public-gate.sh, which reads the repo declarations
-# from scripts/public-corpora.txt, clones them only when PUBLIC_GATE_CLONE=1
-# (never automatically — gitlab-foss alone is multi-GB, so the human
-# decides when a machine may spend the disk), and compares each repo's
-# SORTED diagnostic set against its in-clear baseline in
-# scripts/public-baseline/<id>.jsonl, plus a per-repo wall-time ceiling.
-# Baselines are versioned; a missing clone, a missing baseline, or a
-# broken binary skips that repo individually (exit 2), never fails it.
-say 'gate f — public corpus'
-if "$ROOT/scripts/public-gate.sh" >"$ART/public.txt" 2>&1; then
-  ok 'public corpus'
-else
-  case $? in
-    1) bad 'public corpus (see target/gauntlet/public.txt)' ;;
-    2) skip 'public corpus' 'at least one declared repo could not be judged on this machine (see target/gauntlet/public.txt)' ;;
-    *) bad 'public corpus (see target/gauntlet/public.txt)' ;;
-  esac
 fi
 
 # --- gate g: the inference bench. The launch bar is annotation-free

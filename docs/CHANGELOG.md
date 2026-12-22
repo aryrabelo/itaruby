@@ -201,12 +201,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Instruments: `scripts/sorbet-contracts-mutants.py` runs as shards
   (`--shard K/N`, mutant `i` in shard `i % N == K-1`), each shard in its
-  own persistent `mutant_lab` lab with its own four guards, and
+  own persistent `mutant_lab` lab with its own five guards, and
   `--merge` is the family verdict: it accuses a shard that did not
   finish green, a missing guard, and a mutant run in no shard or in two
   (new `instrument-mutants.sh` case `sorbet-shard-cover`). The gauntlet
   runs the shards in parallel; CI runs them as a six-job matrix plus a
-  merge job. Same 214 mutants, same verdicts, same named tests.
+  merge job. A mutant now runs its named test alone, and the whole
+  suites only when that test does not fail; the new `alone control`
+  first proves every named test passes alone on the shipped source
+  (case `sorbet-named-first`). Same 214 mutants, same verdicts, same
+  named tests.
+- Gauntlet: gates c3 (performance) and f (public corpora) run before the
+  mutants, and a red one ends the run, instead of failing a closing after
+  two hours (`instrument-mutants.sh` case `gauntlet-timed-first`).
 - MATRIX H2 (2026-10-20): an inline `#:` RBS sig now judges only arguments
   WRITTEN as literals (E0103), like a Sorbet `sig`. It used to judge
   inferred types and accused correctly narrowed code that runs (`n &&

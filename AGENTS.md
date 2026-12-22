@@ -1363,6 +1363,7 @@ already exists.
   sections A-J) ported from the archived alpha repo; narrative and measured
   numbers, no contracts of its own.
 - `scripts/public-baseline/README.md` — audit ledger of the public-corpus error sets.
+- `scripts/agent/README.md` — the self-improvement agent (Claude Agent SDK): one queue item per round, every lock in code (`policy.py`, `merge_guard.py`, `stops.py`), proved by `selftest.py`. Off until scheduled.
 - `scripts/bug-replay/README.md` — bug/fix replay benchmark — the "before production" recall metric; classifier HIT/MISS/NOISE/UNRELATED; `results/` is a run artifact.
 - `docs/ruby-lsp-addon.md` — install + best practices for the ruby-lsp
   add-on; validated end-to-end 2026-09-03.

@@ -125,10 +125,11 @@ corpora_file() { # DIR NAME LINE
 }
 
 COL=dev
+BRAND="Apple M1 Pro"
 run_gate() { # LABDIR CORPORA ART -> transcript on stdout, rc in $LAB/last-rc
   local column_env=(PUBLIC_COLUMN="$COL")
   [[ $COL == default ]] && column_env=(-u PUBLIC_COLUMN)
-  ( cd "$1" && env "${column_env[@]}" CI=true PUBLIC_CORPORA_FILE="$2" PUBLIC_BASELINE_DIR="$1/scripts/baseline" \
+  ( cd "$1" && env "${column_env[@]}" ITA_CPU_BRAND="$BRAND" CI=true PUBLIC_CORPORA_FILE="$2" PUBLIC_BASELINE_DIR="$1/scripts/baseline" \
       PUBLIC_CORPORA_ROOT="$CLONES" ART="$3" bash "$1/scripts/public-gate.sh" 2>&1 )
   echo $? >"$LAB/last-rc"
 }
@@ -143,6 +144,10 @@ line_ci_over="lab file:///dev/null $SGOOD 999:0 lab-head"
 line_ci_unmeasured=$line_match
 line_dev_over=$line_ci_match
 line_ci_invalid="lab file:///dev/null $SGOOD 999:invalid lab-head"
+line_m1_match="lab file:///dev/null $SGOOD 0:0:999 lab-head"
+line_m1_over="lab file:///dev/null $SGOOD 999:999:0 lab-head"
+line_m1_unmeasured="lab file:///dev/null $SGOOD 999:999 lab-head"
+line_m1_wrong_cpu=$line_m1_match
 line_check="labsub file:///dev/null $SGOOD 999 lab-head check=sub"
 line_check_missing="labsub file:///dev/null $SGOOD 999 lab-head check=absent"
 line_check_escape="labsub file:///dev/null $SGOOD 999 lab-head check=../lab"
@@ -169,7 +174,15 @@ case_holds() { # NAME TRANSCRIPT RC -> 0 when the case behaved as its name says
       [[ $t != *"RESULT: FAIL"* ]] && (( rc == 2 )) ;;
     ci-match)
       case_holds match "$t" "$rc" && [[ $t == *"public gate: column=ci"* ]] ;;
-    ci-over|dev-over)
+    m1-match)
+      case_holds match "$t" "$rc" && [[ $t == *"public gate: column=m1"* ]] ;;
+    m1-unmeasured)
+      [[ $t == *"public time ceiling (lab): no m1 ceiling measured"* ]] &&
+      [[ $t != *"<= 999s"* ]] && (( rc == 1 )) ;;
+    m1-wrong-cpu)
+      [[ $t == *"column m1 was measured on Apple M1 Pro; this machine is Apple M5"* ]] &&
+      [[ $t != *"match baseline exactly (lab)"* ]] && (( rc == 1 )) ;;
+    ci-over|dev-over|m1-over)
       [[ $t == *"public time ceiling (lab): "*"s > 0s"* ]] &&
       [[ $t == *"RESULT: FAIL"* ]] && (( rc == 1 )) ;;
     ci-unmeasured)
@@ -196,6 +209,7 @@ case_holds() { # NAME TRANSCRIPT RC -> 0 when the case behaved as its name says
 run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by name
   local labdir=$1 name=$2 line cf
   COL=dev
+  BRAND="Apple M1 Pro"
   case $name in
     match)        line=$line_match ;;
     wrong-rev)    line=$line_wrong ;;
@@ -206,6 +220,10 @@ run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by nam
     ci-unmeasured) line=$line_ci_unmeasured; COL=ci ;;
     ci-invalid)   line=$line_ci_invalid; COL=ci ;;
     dev-over)     line=$line_dev_over; COL=default ;;
+    m1-match)     line=$line_m1_match; COL=m1 ;;
+    m1-over)      line=$line_m1_over; COL=m1 ;;
+    m1-unmeasured) line=$line_m1_unmeasured; COL=m1 ;;
+    m1-wrong-cpu) line=$line_m1_wrong_cpu; COL=m1; BRAND="Apple M5" ;;
     check-path)   line=$line_check ;;
     check-missing) line=$line_check_missing ;;
     check-escape) line=$line_check_escape ;;
@@ -216,7 +234,7 @@ run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by nam
 
 say 'silence side — the shipped gate is fail-closed over a declared clone dir'
 for name in match wrong-rev missing default-skip ci-match ci-over ci-unmeasured ci-invalid dev-over \
-    check-path check-missing check-escape; do
+    m1-match m1-over m1-unmeasured m1-wrong-cpu check-path check-missing check-escape; do
   t=$(run_named "$LAB/shipped" "$name")
   RC=$(cat "$LAB/last-rc")
   if case_holds "$name" "$t" "$RC"; then
@@ -234,6 +252,9 @@ mutants=(
   'ci_reads_dev_column|ci-over|ci)  limit=$ci_ceiling ;;|ci)  limit=$dev_ceiling ;;'
   'ci_borrows_dev_ceiling|ci-unmeasured|ci)  limit=$ci_ceiling ;;|ci)  limit=${ci_ceiling:-$dev_ceiling} ;;'
   'dev_defaults_to_ci|dev-over|COLUMN=${PUBLIC_COLUMN:-dev}|COLUMN=${PUBLIC_COLUMN:-ci}'
+  'm1_reads_dev_column|m1-over|m1)  limit=$m1_ceiling ;;|m1)  limit=$dev_ceiling ;;'
+  'm1_borrows_dev_ceiling|m1-unmeasured|m1)  limit=$m1_ceiling ;;|m1)  limit=${m1_ceiling:-$dev_ceiling} ;;'
+  'm1_runs_on_any_cpu|m1-wrong-cpu|if ! why=$(column_machine_ok "$COLUMN"); then|if false; then'
   'check_path_ignored|check-path|"$ITA" check "$target"|"$ITA" check "$clone"'
   'check_missing_not_failclosed|check-missing|if [[ ! -d $target ]]; then|if false; then'
   'check_escape_accepted|check-escape|[[ ! $check_path =~ $CHECK_PATH_RE ]]|false'

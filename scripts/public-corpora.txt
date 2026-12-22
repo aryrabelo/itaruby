@@ -39,7 +39,8 @@
 # SKIP, or a repair under PUBLIC_GATE_CLONE=1).
 #
 # Ceilings are measured per machine: PUBLIC_COLUMN=dev (default) reads the
-# first number; PUBLIC_COLUMN=ci reads the second, never a fallback to dev.
+# first number; PUBLIC_COLUMN=ci reads the second; PUBLIC_COLUMN=m1 reads the
+# third and runs only on an Apple M1 Pro. No column ever falls back to another.
 # An absent or malformed selected ceiling FAILS. Each measured ceiling is
 # anchored wall time x1.5, rounded up — slack is debt (AGENTS.md, binding).
 #
@@ -76,9 +77,20 @@
 # hosted-runner anchors, not evidence of a parent/head performance change.
 # Dev ceilings remain the measured M5 values above. GitLab remains unmeasured
 # in CI and has no CI ceiling; its missing baseline still produces a SKIP.
-rails https://github.com/rails/rails 6610cb45b39b6a2c1f260f90bbe920b5899f844b 3:7 rails-head
-mastodon https://github.com/mastodon/mastodon 2c92a56e5d0fb490cc2e49a0dd9652499000fcb4 2:2 mastodon-head
-discourse https://github.com/discourse/discourse eff621544daf344ce70e470b7f54f27bc75b68d9 10:35 discourse-head
+#
+# m1 column (third number): m1-ary, Apple M1 Pro, the build host the agent
+# seals on. Release binary at 5df94d0 (cargo build --release, exit 0),
+# 2026-12-22, load average 4.4-7.3 on 10 cores (the Multica daemon shares the
+# machine). Five consecutive runs per corpus at the pinned shas, the slowest
+# x1.5 rounded up, the same contract as the other columns:
+#   rails     3.183s (others 3.00-3.05) -> 5s
+#   mastodon  1.077s (others 0.96-0.98) -> 2s
+#   discourse 8.237s (others 7.73-7.88) -> 13s
+#   zammad    2.038s (others 1.81-1.86) -> 4s
+#   brew      2.117s (others 2.05-2.08) -> 4s
+rails https://github.com/rails/rails 6610cb45b39b6a2c1f260f90bbe920b5899f844b 3:7:5 rails-head
+mastodon https://github.com/mastodon/mastodon 2c92a56e5d0fb490cc2e49a0dd9652499000fcb4 2:2:2 mastodon-head
+discourse https://github.com/discourse/discourse eff621544daf344ce70e470b7f54f27bc75b68d9 10:35:13 discourse-head
 gitlab-foss https://gitlab.com/gitlab-org/gitlab-foss.git 4a42053c3a8274a18d5d71fff2f88ba23e5a69e9 600
 #
 # 2026-10-19  zammad 228b456174a989a2f9b5b33de2189a5808499150 (ls-remote HEAD)
@@ -99,5 +111,5 @@ gitlab-foss https://gitlab.com/gitlab-org/gitlab-foss.git 4a42053c3a8274a18d5d71
 # Official job log measured zammad 2.343s, brew 10.854s (both baselines
 # matched exactly in the same job). The SAME x1.5/round-up contract gives
 # 4s and 17s.
-zammad https://github.com/zammad/zammad 228b456174a989a2f9b5b33de2189a5808499150 2:4
-brew https://github.com/Homebrew/brew d78c1943dc2b77930691102481df0d9e9bf7e257 5:17 check=Library/Homebrew
+zammad https://github.com/zammad/zammad 228b456174a989a2f9b5b33de2189a5808499150 2:4:4
+brew https://github.com/Homebrew/brew d78c1943dc2b77930691102481df0d9e9bf7e257 5:17:4 check=Library/Homebrew

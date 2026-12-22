@@ -303,6 +303,15 @@ if PUBLIC_GATE_LAB="$ART/public-gate-selftest" \
 else
   bad 'public gate guard (see target/gauntlet/public-gate-selftest.txt)'
 fi
+# The perf gate's column selection, the same way: each ceiling column is a
+# per-machine measurement, so reading another column or running the m1
+# column on a different CPU is re-injected as a mutant and must be accused.
+if PERF_GATE_LAB="$ART/perf-gate-selftest" \
+   "$ROOT/scripts/perf-gate-selftest.sh" >"$ART/perf-gate-selftest.txt" 2>&1; then
+  ok 'perf gate columns (dev / m1 / unmeasured / wrong cpu, each mutant accused)'
+else
+  bad 'perf gate columns (see target/gauntlet/perf-gate-selftest.txt)'
+fi
 # And the reader of that diff: `public-drift-attrib` decides whether a new
 # line is a real detection change or the same diagnostic that moved, which is
 # the difference between "the checker regressed" and "the corpus advanced".

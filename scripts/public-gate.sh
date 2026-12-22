@@ -13,7 +13,7 @@
 #      missing baseline, or a broken ita binary — the summary names which
 #
 # Repos are declared one per line in scripts/public-corpora.txt:
-#   <id> <git-url> <pinned-sha> <dev_ceiling_s>[:<ci_ceiling_s>] [<clone-dir>] [check=<path>]
+#   <id> <git-url> <pinned-sha> <dev_ceiling_s>[:<ci_ceiling_s>[:<m1_ceiling_s>]] [<clone-dir>] [check=<path>]
 # (ids: rails, mastodon, discourse, gitlab-foss, zammad, brew — public code,
 # so no secrecy wall here; the diagnostic baseline for each id is stored IN
 # THE CLEAR in scripts/public-baseline/<id>.jsonl, normalized by stripping
@@ -82,8 +82,25 @@ SRB_TIMEOUT=600
 # Like PERF_COLUMN, this is explicit: a local shell exporting CI must not
 # silently trade its measured dev ceiling for a hosted-runner ceiling.
 COLUMN=${PUBLIC_COLUMN:-dev}
-if [[ $COLUMN != dev && $COLUMN != ci ]]; then
-  printf 'FAIL public corpus: PUBLIC_COLUMN must be dev or ci, got %q\n' "$COLUMN"; exit 1
+if [[ $COLUMN != dev && $COLUMN != ci && $COLUMN != m1 ]]; then
+  printf 'FAIL public corpus: PUBLIC_COLUMN must be dev, ci or m1, got %q\n' "$COLUMN"; exit 1
+fi
+# A column measured on one CPU is a fabricated measurement on another
+# (AGENTS.md), so the m1 column (Apple M1 Pro, the build host) refuses to run
+# anywhere else; scripts/perf-gate.sh holds the same binding. ITA_CPU_BRAND
+# exists for the selftest only: setting it by hand to borrow a slower
+# machine's ceiling is the loosening AGENTS.md forbids.
+column_machine_ok() {
+  local want= have
+  case $1 in m1) want="Apple M1 Pro" ;; esac
+  [[ -z $want ]] && return 0
+  have=${ITA_CPU_BRAND:-$(sysctl -n machdep.cpu.brand_string 2>/dev/null)}
+  [[ $have == "$want" ]] && return 0
+  printf 'column %s was measured on %s; this machine is %s' "$1" "$want" "${have:-unknown}"
+  return 1
+}
+if ! why=$(column_machine_ok "$COLUMN"); then
+  printf 'FAIL public corpus: %s\n' "$why"; exit 1
 fi
 printf 'public gate: column=%s\n' "$COLUMN"
 
@@ -316,15 +333,16 @@ while read -r id url sha ceiling opts; do
   # real measured number per machine, set to measured time x1.5 (rounded up)
   # when the baseline was anchored — never invented. A missing CI number
   # fails closed: another machine's column is not a fallback measurement.
-  dev_ceiling=${ceiling%%:*}
-  ci_ceiling=
-  [[ $ceiling == *:* ]] && ci_ceiling=${ceiling#*:}
+  IFS=: read -r dev_ceiling ci_ceiling m1_ceiling ceiling_rest <<<"$ceiling"
   case $COLUMN in
     dev) limit=$dev_ceiling ;;
     ci)  limit=$ci_ceiling ;;
+    m1)  limit=$m1_ceiling ;;
   esac
-  if [[ -z $limit ]]; then
-    bad "public time ceiling ($id): no $COLUMN ceiling measured (declare <dev>:<ci> in $CORPORA_FILE; never copy the other column)"
+  if [[ -n $ceiling_rest ]]; then
+    bad "public time ceiling ($id): malformed ceiling $ceiling (at most <dev>:<ci>:<m1>)"
+  elif [[ -z $limit ]]; then
+    bad "public time ceiling ($id): no $COLUMN ceiling measured (declare <dev>:<ci>:<m1> in $CORPORA_FILE; never copy another column)"
   elif [[ ! $limit =~ ^[0-9]+([.][0-9]+)?$ ]]; then
     bad "public time ceiling ($id): invalid $COLUMN ceiling $limit"
   elif python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) <= float(sys.argv[2]) else 1)' "$elapsed" "$limit"; then

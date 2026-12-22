@@ -244,6 +244,16 @@
 #           off its (opened) target
 #           -> const_alias_reopen_with_surface_stays_open must fail: E0104
 #              on `FhsCore::Method::FHS_LIMIT`
+#   CO-FK1 a dynamic superclass header goes back to raw first-reason-wins
+#         (issue #6, FP-K: the body is walked first, so a `raise
+#         NotImplementedError` stub's `AbstractRaise` keeps the class
+#         passable)
+#         -> dynamic_superclass_beats_an_abstract_raise_stub must fail:
+#            `< FpkVersionedBase[7.0]` loses `change_column`, E0101 at 21:5
+#   CO-FK2 the core-reopening header reason goes back to raw
+#         first-reason-wins
+#         -> reopened_core_class_beats_an_abstract_raise_stub must fail:
+#            `FpkSettings < Hash` loses `fetch`, E0101 at 15:5
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -300,7 +310,7 @@ run_suite() {
   CARGO_TARGET_DIR="$ROOT/target" cargo test -p itaruby_semantic --no-fail-fast \
     --test singleton_track --test singleton_lookup --test dark_singleton \
     --test extended_hook --test rebindable_guard --test gem_reopen_lockfile \
-    --test gem_kernel_dsl >"$LOG" 2>&1
+    --test gem_kernel_dsl --test abstract_raise >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -879,6 +889,23 @@ mutant CO-FH14 "$IDX" \
   '            let _ = shared;' \
   const_alias_reopen_with_surface_stays_open \
   'the constant writes of a reopening with its own surface stay off its target: FHS_LIMIT is unresolved'
+
+mutant CO-FK1 "$IDX" \
+  '                                self.open_class(fi, OpenReason::DynamicSuperclass);' \
+  '                                let f = &mut self.fragments[fi];
+                                f.open = true;
+                                f.body_unreadable = true;
+                                if f.open_reason.is_none() {
+                                    f.open_reason = Some(OpenReason::DynamicSuperclass);
+                                }' \
+  dynamic_superclass_beats_an_abstract_raise_stub \
+  'a call superclass stops replacing an earlier AbstractRaise: the migration reads as a closed base with no superclass'
+
+mutant CO-FK2 "$IDX" \
+  '                            if open_reason_replaces(f.open_reason, OpenReason::ReopenedExternal) {' \
+  '                            if f.open_reason.is_none() {' \
+  reopened_core_class_beats_an_abstract_raise_stub \
+  'a core reopening stops replacing an earlier AbstractRaise: the reopened Hash reads as a closed class'
 
 echo
 if (( fail )); then

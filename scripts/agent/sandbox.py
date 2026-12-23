@@ -67,17 +67,19 @@ def _q(path: str) -> str:
     return '"' + path.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def profile(root: str, tmp: str, home: str) -> str:
+def profile(root: str, tmp: str, home: str, writes: list[str] | None = None) -> str:
     """The Seatbelt profile for one command. Paths are real paths: Seatbelt
     compares the resolved path of every file operation, and a later rule wins
-    over an earlier one."""
+    over an earlier one. `writes` narrows where the command may write inside
+    the root (default: the whole root); the temp dir is always writable."""
     allow = " ".join(f"(subpath {_q(os.path.join(home, d))})" for d in READ_ALLOW)
+    writable = " ".join(f"(subpath {_q(w)})" for w in (writes or [root]))
     return "\n".join([
         "(version 1)",
         "(allow default)",
         "(deny network*)",
         "(deny file-write*)",
-        f"(allow file-write* (subpath {_q(root)}) (subpath {_q(tmp)})"
+        f"(allow file-write* {writable} (subpath {_q(tmp)})"
         ' (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))',
         f"(deny file-write* (subpath {_q(os.path.join(root, '.git'))}))",
         f"(deny file-read* (subpath {_q(home)}))",
@@ -108,19 +110,26 @@ def bash_env(environ: dict[str, str], root: str, tmp: str, home: str,
 def prepare_tmp(tmp: str, home: str) -> None:
     """CARGO_HOME for the shell: the owner's registry and git checkouts, linked,
     and nothing else (the owner's config.toml stays out of reach)."""
+    # The temp dir is the model's: never follow anything it may have planted.
     ch = Path(tmp) / "cargo-home"
-    ch.mkdir(parents=True, exist_ok=True)
+    if ch.is_symlink() or (ch.exists() and not ch.is_dir()):
+        raise RuntimeError(f"refusing {ch}: not a plain directory")
+    ch.mkdir(exist_ok=True)
     for d in ("registry", "git"):
-        link = ch / d
-        if not link.is_symlink():
-            link.symlink_to(os.path.join(home, ".cargo", d))
+        link, want = ch / d, os.path.join(home, ".cargo", d)
+        if link.is_symlink() and os.readlink(link) == want:
+            continue
+        if link.is_symlink() or link.exists():
+            raise RuntimeError(f"refusing {link}: not the link to {want}")
+        link.symlink_to(want)
 
 
-def argv(command: str, root: str, tmp: str, home: str, user: str | None, env: dict[str, str]) -> list[str]:
+def argv(command: str, root: str, tmp: str, home: str, user: str | None, env: dict[str, str],
+         writes: list[str] | None = None) -> list[str]:
     if user:
         command = f"ulimit -u {NPROC} || exit 97\n{command}"
     inner = [ENV, "-i", *[f"{k}={v}" for k, v in sorted(env.items())], BASH, "-c", command]
-    sb = [SANDBOX_EXEC, "-p", profile(root, tmp, home), *inner]
+    sb = [SANDBOX_EXEC, "-p", profile(root, tmp, home, writes), *inner]
     return [SUDO, "-n", "-u", user, *sb] if user else sb
 
 
@@ -158,13 +167,15 @@ class _Bounded:
 
 def run(command: str, root: Path, tmp: Path, environ: dict[str, str] | None = None,
         timeout: int = TIMEOUT_S, user: str | None = SHELL_USER, home: str | None = None,
-        extra: dict[str, str] | None = None, limit: int = OUTPUT_LIMIT) -> tuple[int | None, str]:
+        extra: dict[str, str] | None = None, limit: int = OUTPUT_LIMIT,
+        writes: list[Path] | None = None) -> tuple[int | None, str]:
     """(exit status or None on timeout, combined and bounded output) of one command."""
     r, t = os.path.realpath(root), os.path.realpath(tmp)
+    w = [os.path.realpath(x) for x in writes] if writes else None
     home = os.path.realpath(home or owner_home())
     prepare_tmp(t, home)
     env = bash_env(dict(os.environ if environ is None else environ), r, t, home, extra)
-    p = subprocess.Popen(argv(command, r, t, home, user, env), cwd=r, stdin=subprocess.DEVNULL,
+    p = subprocess.Popen(argv(command, r, t, home, user, env, w), cwd=r, stdin=subprocess.DEVNULL,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
     buf = _Bounded(limit)
     reader = threading.Thread(target=buf.drain, args=(p.stdout.fileno(),), daemon=True)

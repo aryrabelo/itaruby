@@ -18,7 +18,9 @@ STOP_FILE = STATE / "STOP"
 
 DAILY_ROUNDS = 2
 # Outcomes that are a finished round; a skip (gate box busy, daily cap) is not.
-ROUND_OUTCOMES = {"merged", "held", "refused", "no-change", "failed", "budget", "quota", "ready"}
+ROUND_OUTCOMES = {"merged", "held", "refused", "no-change", "failed", "budget", "quota", "ready", "unsealed"}
+# Outcomes that leave a PR for the owner: the item is not picked again.
+HANDED_OVER = {"merged", "unsealed"}
 
 
 @dataclass
@@ -30,13 +32,15 @@ class Limits:
     round_budget_usd: float = 20.0
 
 
-def read_ledger(path: Path = LEDGER) -> list[dict]:
+def read_ledger(path: Path | None = None) -> list[dict]:
+    path = path or LEDGER
     if not path.exists():
         return []
     return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
 
 
-def append_ledger(record: dict, path: Path = LEDGER) -> None:
+def append_ledger(record: dict, path: Path | None = None) -> None:
+    path = path or LEDGER
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(record, sort_keys=True) + "\n")
@@ -62,11 +66,12 @@ def decide(ledger: list[dict], today: str, stop_text: str | None, limits: Limits
 
 
 def pick_item(queue: list[tuple[str, str]], ledger: list[dict]) -> tuple[str, str] | None:
-    """The first queue item not merged yet and not parked (two finished rounds
-    on it without a merge park it for the owner)."""
+    """The first queue item not handed over yet (merged, or an unsealed PR the
+    owner seals and merges) and not parked (two finished rounds on it without
+    a merge park it for the owner)."""
     for item_id, text in queue:
         mine = [r for r in ledger if r.get("item") == item_id and r.get("outcome") in ROUND_OUTCOMES]
-        if any(r.get("outcome") == "merged" for r in mine):
+        if any(r.get("outcome") in HANDED_OVER for r in mine):
             continue
         if len([r for r in mine if r.get("outcome") != "ready"]) >= 2:
             continue

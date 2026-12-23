@@ -99,7 +99,10 @@ def sandbox_probes(c: dict) -> None:
         corpora.mkdir(parents=True)
         (corpora / "r.txt").write_text("corpus text\n")
         env = dict(os.environ, ANTHROPIC_AUTH_TOKEN="magpie-secret", TYPESAFE_API_KEY="leak")
-        run = lambda cmd, **kw: sandbox.run(cmd, wt, tmp, env, timeout=60, user=None, **kw)
+        run = lambda cmd, at=tmp, **kw: sandbox.run(cmd, wt, at, env, timeout=60, user=None, **kw)
+        # A temp dir belongs to one home: its cargo-home links point there.
+        htmp = t / "tmp-home"
+        htmp.mkdir()
         perm = lambda out: "Operation not permitted" in out
         rc, out = run('echo "[$ANTHROPIC_AUTH_TOKEN|$TYPESAFE_API_KEY]"')
         c["sandbox-env-has-no-token"] = rc == 0 and "[|]" in out and "magpie-secret" not in out
@@ -111,9 +114,9 @@ def sandbox_probes(c: dict) -> None:
         c["sandbox-denies-symlink-escape"] = perm(out) and not (outside / "via-link").exists()
         rc, out = run(f"ls {sandbox._shq(sandbox.owner_home())}")
         c["sandbox-denies-home-read"] = rc != 0 and perm(out)
-        rc, out = run(f"cat {home}/.ssh/id_test", home=str(home))
+        rc, out = run(f"cat {home}/.ssh/id_test", at=htmp, home=str(home))
         c["sandbox-denies-secret-read"] = rc != 0 and perm(out) and "PRIVATE" not in out
-        rc, out = run(f"cat {corpora}/r.txt", home=str(home))
+        rc, out = run(f"cat {corpora}/r.txt", at=htmp, home=str(home))
         c["sandbox-reads-toolchains"] = rc == 0 and "corpus text" in out
         rc, out = run("echo x > .git/HEAD; rm -rf .git; mv .git moved")
         head = wt / ".git/HEAD"
@@ -140,6 +143,24 @@ def sandbox_probes(c: dict) -> None:
                                        and out.rstrip().endswith("the-end") and grew < 150 * 2**20)
         rc, out = run("echo ok > made.txt && echo tmp > $TMPDIR/t && python3 -c 'print(2+2)'")
         c["sandbox-allows-work"] = rc == 0 and (wt / "made.txt").exists() and (tmp / "t").exists() and "4" in out
+        # The gate's narrowing: only target/ is writable, the scripts are not.
+        (wt / "target").mkdir()
+        rc, out = run("echo x > target/built; echo x > gate-script.sh", writes=[wt / "target"])
+        c["sandbox-writes-narrowed"] = (perm(out) and (wt / "target/built").exists()
+                                        and not (wt / "gate-script.sh").exists())
+        # The temp dir is the model's: a planted cargo-home is never followed.
+        for name, plant in (("dir-link", lambda ch, out: ch.symlink_to(out)),
+                            ("entry-link", lambda ch, out: (ch.mkdir(), (ch / "registry").symlink_to(out)))):
+            pt, target = t / f"plant-{name}", t / f"owner-{name}"
+            pt.mkdir()
+            target.mkdir()
+            plant(pt / "cargo-home", target)
+            try:
+                sandbox.prepare_tmp(str(pt), str(home))
+                refused = False
+            except RuntimeError:
+                refused = True
+            c[f"prepare-tmp-refuses-{name}"] = refused and not any(target.iterdir())
         # The preflight's own analysis, run as this user: it must catch the one
         # layer only a separate user gives (the environment) and pass the rest.
         fails = sandbox.probe_layers(t / "pf-root", t / "pf-tmp", None)
@@ -157,9 +178,13 @@ def dedicated_probe() -> tuple[bool | None, list[str]]:
     if refused:
         return None, refused
     rnd.own_root(rnd.AGENT_ROOT, user)
-    d = rnd.AGENT_ROOT / "selftest"
-    rnd.shared_dir(d, user)
-    fails = sandbox.preflight(d / "root", d / "tmp", user)
+    d = Path(tempfile.mkdtemp(prefix="selftest.", dir=rnd.AGENT_ROOT))
+    try:
+        d.rmdir()
+        rnd.shared_dir(d, user)
+        fails = sandbox.preflight(d / "root", d / "tmp", user)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
     return not fails, fails
 
 
@@ -186,7 +211,7 @@ def gate_probe(c: dict, rnd) -> None:
         (wt / "target/ita").write_text("model-built binary\n")
         gate = t / "gate"
         (gate / "target").mkdir(parents=True)
-        (gate / "target/cache").write_text("kept\n")
+        (gate / "target/release-ita").write_text("an older round's build\n")
         (gate / "stale.rb").write_text("from an older round\n")
         calls = []
         saved = rnd.GATE_SRC, rnd.GATE_TMP, sandbox.run, sandbox.SHELL_USER
@@ -201,9 +226,25 @@ def gate_probe(c: dict, rnd) -> None:
             ok and len(calls) == 1 and root == gate and str(wt) not in cmd and "user" not in kw
             and (gate / "testdata/a.rb").exists() and (gate / "testdata/a.rb").read_text() == "fixed\n"
             and (gate / "testdata/new.rb").exists()
-            and not (gate / "stale.rb").exists() and (gate / "target/cache").exists()
-            and not (gate / "target/ita").exists()
+            and not (gate / "stale.rb").exists() and not (gate / "target/ita").exists()
             and kw.get("extra", {}).get("PUBLIC_COLUMN") == "m1" and "PUBLIC_CORPORA_ROOT" in kw.get("extra", {}))
+        c["public-gate-target-fresh"] = (gate / "target").is_dir() and not (gate / "target/release-ita").exists()
+        c["public-gate-writes-only-target"] = [Path(w) for w in kw.get("writes") or []] == [gate / "target"]
+
+
+def lock_first_probe(rnd) -> bool:
+    """With the lock held elsewhere, main returns 75 before the preflight
+    touches anything."""
+    import sandbox
+    seen = []
+    saved = rnd.take_lock, sandbox.user_refusals
+    rnd.take_lock = lambda path: None
+    sandbox.user_refusals = lambda user: seen.append(user) or ["probe"]
+    try:
+        rc = rnd.main([])
+    finally:
+        rnd.take_lock, sandbox.user_refusals = saved
+    return rc == 75 and not seen
 
 
 def checks():
@@ -367,6 +408,15 @@ def checks():
     q = [("FP-C", "fix C"), ("FP-D", "fix D"), ("W10", "helpers")]
     led = [{"item": "FP-C", "outcome": "merged"}, {"item": "FP-D", "outcome": "refused"}, {"item": "FP-D", "outcome": "held"}]
     c["queue-skips-merged-and-parked"] = stops.pick_item(q, led) == ("W10", "helpers")
+    led = [{"item": "FP-C", "outcome": "unsealed"}]
+    c["queue-skips-unsealed"] = stops.pick_item(q, led) == ("FP-D", "fix D")
+    c["unsealed-counts-as-round"] = (
+        stops.decide([m("unsealed"), m("unsealed")], "2026-12-22", None, stops.Limits(daily_rounds=5))[0] == "stop"
+        and stops.decide([m("merged"), m("unsealed")], "2026-12-22", None, L)[0] == "skip")
+    home = Path(rnd.sandbox.owner_home())
+    c["root-refuses-owner-home"] = (bool(rnd.root_refusals(home)) and bool(rnd.root_refusals(home / "x"))
+                                    and not rnd.root_refusals(Path("/Users/Shared/itaruby-agent")))
+    c["lock-before-preflight"] = lock_first_probe(rnd)
 
     # --- the judge's environment and the model's
     env = {"TYPESAFE_BASE_URL": "http://127.0.0.1:9/proxy", "TYPESAFE_API_KEY": "leak", "PATH": "/bin",
@@ -391,13 +441,17 @@ def checks():
     gate_probe(c, rnd)
     c["seal-runs-with-judge-env"] = seal_env_probe(rnd)
     c["seal-off-until-gates-sandboxed"] = rnd.SEAL_IN_ROUND is False
-    saved_user = sandbox.SHELL_USER
-    sandbox.SHELL_USER = "no-such-itaagent-selftest"
-    try:
-        started = rnd.main([])
-    finally:
-        sandbox.SHELL_USER = saved_user
-    c["round-refuses-without-shell-user"] = started == 3 and not (stops.STATE / "round.lock").exists()
+    with tempfile.TemporaryDirectory() as st:
+        st = Path(st)
+        saved = sandbox.SHELL_USER, rnd.LOCK, stops.LEDGER, stops.STOP_FILE
+        sandbox.SHELL_USER = "no-such-itaagent-selftest"
+        rnd.LOCK, stops.LEDGER, stops.STOP_FILE = st / "round.lock", st / "rounds.jsonl", st / "STOP"
+        try:
+            started = rnd.main([])
+        finally:
+            sandbox.SHELL_USER, rnd.LOCK, stops.LEDGER, stops.STOP_FILE = saved
+        # Refused right after the lock: no ledger line, no other state.
+        c["round-refuses-without-shell-user"] = started == 3 and [p.name for p in st.iterdir()] == ["round.lock"]
 
     # --- orchestrator mechanics
     for bad_ref in ("main", "refs/heads/main", "agent/../main", "agent/x:main", "lane/x"):
@@ -508,7 +562,7 @@ MUTANTS = [
     ("sandbox-network-open", "sandbox.py", '        "(deny network*)",\n', "",
      ["sandbox-denies-network", "probe-catches-same-user"]),
     ("sandbox-writes-anywhere", "sandbox.py", '        "(deny file-write*)",\n', "",
-     ["sandbox-denies-write-outside", "sandbox-denies-symlink-escape"]),
+     ["sandbox-denies-write-outside", "sandbox-denies-symlink-escape", "sandbox-writes-narrowed"]),
     ("sandbox-reads-home", "sandbox.py", '        f"(deny file-read* (subpath {_q(home)}))",\n', "",
      ["sandbox-denies-home-read", "sandbox-denies-secret-read", "probe-catches-same-user"]),
     ("sandbox-writes-git", "sandbox.py", "        f\"(deny file-write* (subpath {_q(os.path.join(root, '.git'))}))\",\n", "",
@@ -528,7 +582,32 @@ MUTANTS = [
     ("public-gate-in-worktree", "round.py", "rc, out = sandbox.run(GATE_COMMAND, GATE_SRC, GATE_TMP,",
      "rc, out = sandbox.run(GATE_COMMAND, worktree, GATE_TMP,", ["public-gate-runs-on-copy"]),
     ("public-gate-stale-copy", "round.py", "    stage_copy(worktree, GATE_SRC, sandbox.SHELL_USER)\n", "",
-     ["public-gate-runs-on-copy"]),
+     ["public-gate-runs-on-copy", "public-gate-target-fresh"]),
+    ("gate-writes-whole-root", "round.py", 'writes=[GATE_SRC / "target"],', "",
+     ["public-gate-writes-only-target"]),
+    ("gate-keeps-old-target", "round.py",
+     "    for entry in dest.iterdir():\n"
+     "        shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()\n"
+     '    (dest / "target").mkdir()',
+     '    for entry in [e for e in dest.iterdir() if e.name != "target"]:\n'
+     "        shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()\n"
+     '    (dest / "target").mkdir(exist_ok=True)',
+     ["public-gate-target-fresh"]),
+    ("sandbox-ignores-writes", "sandbox.py", "for w in (writes or [root]))", "for w in [root])",
+     ["sandbox-writes-narrowed"]),
+    ("prepare-tmp-follows-dir", "sandbox.py", "if ch.is_symlink() or (ch.exists() and not ch.is_dir()):", "if False:",
+     ["prepare-tmp-refuses-dir-link"]),
+    ("prepare-tmp-keeps-any-link", "sandbox.py", "if link.is_symlink() and os.readlink(link) == want:",
+     "if link.is_symlink():", ["prepare-tmp-refuses-entry-link"]),
+    ("unsealed-not-a-round", "stops.py", '"ready", "unsealed"}', '"ready"}',
+     ["unsealed-counts-as-round", "queue-skips-unsealed"]),
+    ("unsealed-not-handed-over", "stops.py", 'HANDED_OVER = {"merged", "unsealed"}', 'HANDED_OVER = {"merged"}',
+     ["queue-skips-unsealed"]),
+    ("root-allows-home", "round.py", "if real == home or home in real.parents:", "if home in real.parents:",
+     ["root-refuses-owner-home"]),
+    ("preflight-without-lock", "round.py",
+     '    fd = take_lock(LOCK)\n    if fd is None:\n        print("another round holds the lock", file=sys.stderr)\n'
+     "        return 75\n    # Then", "    fd = None\n    # Then", ["lock-before-preflight", "round-refuses-without-shell-user"]),
     ("round-starts-without-preflight", "round.py", '    if refused:\n        print("refusing to start: "',
      '    if False:\n        print("refusing to start: "', ["round-refuses-without-shell-user"]),
     ("seal-switched-on", "round.py", "SEAL_IN_ROUND = False", "SEAL_IN_ROUND = True",
@@ -575,7 +654,7 @@ MUTANTS = [
      ["push-refuses-main", "push-refuses-refs/heads/main", "push-refuses-agent/../main",
       "push-refuses-agent/x:main", "push-refuses-lane/x"]),
     ("no-two-round-stop", "stops.py", 'all(r.get("outcome") != "merged" for r in rounds[-2:])', "False",
-     ["stop-two-without-merge"]),
+     ["stop-two-without-merge", "unsealed-counts-as-round"]),
 ]
 
 

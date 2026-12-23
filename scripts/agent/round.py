@@ -259,6 +259,15 @@ def shared_dir(path: Path, user: str | None) -> None:
             sh("chmod", "+a", f"{who} allow {ACL_RIGHTS}", str(path))
 
 
+def root_refusals(root: Path) -> list[str]:
+    """The agent root must lie outside the owner's home (the sandbox cannot read
+    there), and the home itself is not outside it."""
+    home, real = Path(sandbox.owner_home()), Path(os.path.realpath(root))
+    if real == home or home in real.parents:
+        return [f"{root} is the owner's home or inside it"]
+    return []
+
+
 def pwd_name() -> str:
     import pwd
     return pwd.getpwuid(os.getuid()).pw_name
@@ -267,8 +276,6 @@ def pwd_name() -> str:
 def fresh_worktree() -> None:
     if not worktree_ok(WORKTREE, TRUSTED):
         raise SystemExit(f"refusing worktree {WORKTREE}: it overlaps the trusted checkout {TRUSTED}")
-    if Path(sandbox.owner_home()) in Path(os.path.realpath(AGENT_ROOT)).parents:
-        raise SystemExit(f"refusing {AGENT_ROOT}: inside the owner's home, which the sandbox cannot read")
     user = sandbox.SHELL_USER
     own_root(AGENT_ROOT, user)
     if not (WORKTREE / ".git").is_dir():
@@ -316,14 +323,16 @@ def snapshot_tree(worktree: Path) -> str:
 
 
 def stage_copy(worktree: Path, dest: Path, user: str | None) -> None:
-    """dest holds exactly the round's tree, plus its own target/ kept as a build
-    cache. The model has no write on dest; everything in it is replaced."""
+    """dest holds exactly the round's tree and an empty target/. The gate may
+    write only in target/, so the scripts and baselines it reads are the
+    round's own; target/ is emptied each round, so no earlier build's output
+    can stand in for this one's."""
     tree = snapshot_tree(worktree)
     if not dest.is_dir():
         shared_dir(dest, user)
     for entry in dest.iterdir():
-        if entry.name != "target":
-            shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()
+        shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()
+    (dest / "target").mkdir()
     archive = subprocess.Popen([*GIT, "-C", str(worktree), "archive", tree], stdout=subprocess.PIPE)
     tar = subprocess.run(["tar", "-x", "-f", "-", "-C", str(dest)], stdin=archive.stdout, capture_output=True)
     archive.stdout.close()
@@ -336,7 +345,7 @@ def public_gate(worktree: Path) -> tuple[bool, str]:
     stage_copy(worktree, GATE_SRC, sandbox.SHELL_USER)
     shared_dir(GATE_TMP, sandbox.SHELL_USER)
     corpora = os.path.join(sandbox.owner_home(), ".local/share/itaruby/public-corpora")
-    rc, out = sandbox.run(GATE_COMMAND, GATE_SRC, GATE_TMP, timeout=3600,
+    rc, out = sandbox.run(GATE_COMMAND, GATE_SRC, GATE_TMP, timeout=3600, writes=[GATE_SRC / "target"],
                           extra={"PUBLIC_COLUMN": "m1", "PUBLIC_CORPORA_ROOT": corpora})
     lines = out.splitlines()
     skips = [l for l in lines if l.startswith("SKIP public")]
@@ -389,10 +398,15 @@ def main(argv=None) -> int:
         print(summary())
         return 0
 
-    # First, before any state is touched: without the shell user proved
+    # The lock first: the preflight below rewrites shared directories.
+    fd = take_lock(LOCK)
+    if fd is None:
+        print("another round holds the lock", file=sys.stderr)
+        return 75
+    # Then, before any other state is touched: without the shell user proved
     # against the real system, model-written code would run as the owner.
     user = sandbox.SHELL_USER
-    refused = sandbox.user_refusals(user)
+    refused = sandbox.user_refusals(user) or root_refusals(AGENT_ROOT)
     if not refused:
         own_root(AGENT_ROOT, user)
         shared_dir(PREFLIGHT_DIR, user)
@@ -400,11 +414,6 @@ def main(argv=None) -> int:
     if refused:
         print("refusing to start: " + "; ".join(refused), file=sys.stderr)
         return 3
-
-    fd = take_lock(LOCK)
-    if fd is None:
-        print("another round holds the lock", file=sys.stderr)
-        return 75
     ledger = stops.read_ledger()
     stop_text = stops.STOP_FILE.read_text() if stops.STOP_FILE.exists() else None
     verdict, reason = stops.decide(ledger, now()[:10], stop_text, stops.Limits())

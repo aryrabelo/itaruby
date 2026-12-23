@@ -13,7 +13,7 @@ loosen the bar or publish is done by the orchestrator, outside the model:
 | SDK file tools keep reads and writes in the clone, by real path; git's own files and any other SDK tool are refused (the shell's limits are the two rows above) | `policy.judge_tool` with `os.path.realpath` | `hook-denies-symlink-escape`, `hook-denies-read-outside`, `hook-denies-git-dir-write`, `hook-denies-unknown-tool` |
 | Fixtures, tests and mutants only grow; no test is switched off (`#[ignore]`, `#[cfg]`, `should_panic`) | `policy.APPEND_ONLY`, `IGNORE_ADDED` | `hook-denies-fixture-*`, `diff-refuses-fixture-line-deleted`, `diff-refuses-test-*` |
 | The diff is read as git stores it: NUL-separated names, no external driver or textconv, no symlink added, retargeted or removed, no type change, no ignored file left outside `target/`, no path name unsafe for the PR text | `round.round_diff`, `policy.parse_name_status_z`, `policy.hunk_lines`, `policy.unsafe_path`, `round.ignored_outside_target` | `names-z-keeps-odd-path`, `diff-ignores-external-driver`, `diff-refuses-symlink*`, `diff-refuses-unsafe-path`, `round-refuses-ignored-files` |
-| A public baseline only shrinks; `new` != 0 ends the round. The gate builds and runs in a copy of the round's tree the model cannot write (`round.GATE_SRC`), as the shell user, in the sandbox | `policy.SHRINK_ONLY`, `round.stage_copy`, `round.public_gate` (m1 column) | `diff-refuses-baseline-growth`, `public-gate-runs-on-copy` |
+| A public baseline only shrinks; `new` != 0 ends the round. The gate builds and runs in a copy of the round's tree the model cannot write (`round.GATE_SRC`), as the shell user, in the sandbox, writing only in that copy's `target/`, which starts empty each round | `policy.SHRINK_ONLY`, `round.stage_copy`, `round.public_gate` (m1 column), `sandbox.profile` (`writes`) | `diff-refuses-baseline-growth`, `public-gate-runs-on-copy`, `public-gate-target-fresh`, `public-gate-writes-only-target`, `sandbox-writes-narrowed` |
 | Pushes go to a fresh `agent/<item>-<date>-<time>` branch, never `main`; the clone never overlaps the trusted checkout and lives outside the owner's home, in a private directory nobody else made | `round.branch_name`, `round.push_ref`, `round.worktree_ok`, `round.own_root` | `push-refuses-*`, `branch-unique-per-round`, `worktree-*` |
 | The commit and the PR text are the orchestrator's (item id and changed paths, refused when a name could break the text); the model's summary stays in the local ledger | `round.commit_text` | `commit-text-refuses-unsafe-path` |
 | The round stops before the seal and opens a draft PR: the closing gates build and run the model's code, and they still run as the owner, on the network, with the judge's key in their environment | `round.SEAL_IN_ROUND = False` | `seal-off-until-gates-sandboxed` |
@@ -61,9 +61,10 @@ Unix permissions let `itaagent` read them (system files, the Nix store).
 - `/etc/sudoers.d/itaruby-agent`: `<owner> ALL=(itaagent) NOPASSWD: /usr/bin/sandbox-exec`.
   Only that user, only that command; every command it runs is under a
   Seatbelt profile.
-- Traversal for `itaagent` into the owner's home and `~/.local`
-  (`chmod +a "itaagent allow search"`), so the toolchains and the corpora in
-  `READ_ALLOW` resolve; Seatbelt still refuses everything else in the home.
+- Traversal for `itaagent` into the owner's home and `~/.local`, so the
+  toolchains and the corpora in `READ_ALLOW` resolve; Seatbelt still refuses
+  everything else in the home:
+  `chmod +a "itaagent allow search" "$HOME" "$HOME/.local"`.
 - Proof: `python3 scripts/agent/selftest.py --dedicated` prints
   `PASS dedicated-preflight`.
 

@@ -1387,7 +1387,7 @@ already exists.
   numbers, no contracts of its own.
 - `scripts/public-baseline/README.md` — audit ledger of the public-corpus error sets.
 - `scripts/sorbet-parity/README.md` — Sorbet-parity matrix: 244 probes judged by MRI, Sorbet 0.6.13437 and `ita`; `check.py` turns a worse row red against `expected.json`. Not a gauntlet gate.
-- `scripts/agent/README.md` — the self-improvement agent (Claude Agent SDK): one queue item per round, every lock in code (`policy.py`, `sandbox.py`, `merge_guard.py`, `stops.py`), model-written code run only as the `itaagent` user under Seatbelt, proved by `selftest.py`. Off until scheduled; stops before the seal and never merges.
+- `scripts/agent/README.md` — the self-improvement agent (Claude Agent SDK): one queue item per round, every lock in code (`policy.py`, `sandbox.py`, `merge_guard.py`, `stops.py`), inside a round model-written code runs only as the `itaagent` user under Seatbelt, proved by `selftest.py`. Off until scheduled; stops before the seal and never merges: the owner seals by hand, and the closing gates then run that code as the owner, with network and the judge's key.
 - `scripts/bug-replay/README.md` — bug/fix replay benchmark — the "before production" recall metric; classifier HIT/MISS/NOISE/UNRELATED; `results/` is a run artifact.
 - `docs/ruby-lsp-addon.md` — install + best practices for the ruby-lsp
   add-on; validated end-to-end 2026-09-03.

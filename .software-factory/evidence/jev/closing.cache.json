@@ -458,5 +458,65 @@
       "contradicts": 0.1,
       "says_nothing": 0.72
     }
+  },
+  "987996c135c9fd316d3d7796acee1ec75001e8765428e70fd4feaebe1ae7d14b": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.91,
+    "probabilities": {
+      "supports": 0.94,
+      "contradicts": 0.04,
+      "says_nothing": 0.02
+    }
+  },
+  "27d24eba96fa3159113a700686d7ef0d6ddebd8340f5c069de527918769f094d": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.62,
+    "probabilities": {
+      "supports": 0.18,
+      "contradicts": 0.07,
+      "says_nothing": 0.75
+    }
+  },
+  "b3eef75168e43a0e890bf5a7834341154871b6347bbc1519456fdaf82bb2cad5": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.92,
+    "probabilities": {
+      "supports": 0.95,
+      "contradicts": 0.04,
+      "says_nothing": 0.01
+    }
+  },
+  "f68f2dc193e9ca2c54c1ed1786b2df032837f2a191efc8c040794140d61da579": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.7,
+    "probabilities": {
+      "supports": 0.14,
+      "contradicts": 0.06,
+      "says_nothing": 0.8
+    }
+  },
+  "420270c4e3a87b8c550071c139f1b9ed699a87cf5cc575ae6aa9c693db7e8534": {
+    "type": "choice",
+    "choice": "supports",
+    "confidence": 0.89,
+    "probabilities": {
+      "supports": 0.93,
+      "contradicts": 0.05,
+      "says_nothing": 0.02
+    }
+  },
+  "b21bfd4aef9dade546216e36a06c79a04534d227cfc94e7c49c9ff8edc84c649": {
+    "type": "choice",
+    "choice": "says_nothing",
+    "confidence": 0.68,
+    "probabilities": {
+      "supports": 0.14,
+      "contradicts": 0.07,
+      "says_nothing": 0.79
+    }
   }
 }

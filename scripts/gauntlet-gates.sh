@@ -171,6 +171,49 @@ else
   bad 'mutation probe: no target/release/ita'
 fi
 
+# --- gate c3: performance ceiling. The launch bar for this project is speed
+# against an established typechecker, and nothing used to notice a regression.
+# Slack is debt: when this reports comfortably under its ceiling, tighten the
+# ceiling in the same commit (AGENTS.md, binding).
+#
+# Gates c3 and f run BEFORE gate c1, and a red one ends the run. Together they
+# take about a minute and the mutants over an hour, and a red here condemns the
+# run whatever the mutants say (measured 2026-12-22: a closing on m1 spent
+# 2h13 in order to fail on a ceiling its chip cannot meet).
+timed_red=0
+say 'gate c3 — performance ceiling'
+if "$ROOT/scripts/perf-gate.sh" >"$ART/perf.txt" 2>&1; then
+  ok "performance ceiling ($(grep -c ' ok$' "$ART/perf.txt" || true) bench(es) under ceiling; see target/gauntlet/perf.txt)"
+else
+  timed_red=1
+  bad 'performance ceiling (see target/gauntlet/perf.txt)'
+fi
+
+# --- gate f: public corpus. The launch bar (AGENTS.md) is beating Sorbet on
+# speed and true errors on four PUBLIC Rails apps; that measurement is now an
+# exit code. Runs scripts/public-gate.sh, which reads the repo declarations
+# from scripts/public-corpora.txt, clones them only when PUBLIC_GATE_CLONE=1
+# (never automatically — gitlab-foss alone is multi-GB, so the human
+# decides when a machine may spend the disk), and compares each repo's
+# SORTED diagnostic set against its in-clear baseline in
+# scripts/public-baseline/<id>.jsonl, plus a per-repo wall-time ceiling.
+# Baselines are versioned; a missing clone, a missing baseline, or a
+# broken binary skips that repo individually (exit 2), never fails it.
+say 'gate f — public corpus'
+if "$ROOT/scripts/public-gate.sh" >"$ART/public.txt" 2>&1; then
+  ok 'public corpus'
+else
+  case $? in
+    2) skip 'public corpus' 'at least one declared repo could not be judged on this machine (see target/gauntlet/public.txt)' ;;
+    *) timed_red=1; bad 'public corpus (see target/gauntlet/public.txt)' ;;
+  esac
+fi
+if (( timed_red )); then
+  out 'RESULT: FAIL (gate c3 or f is red; mutants and later gates not run)'
+  digest
+  exit 1
+fi
+
 # --- gate c1: per-fix source mutants. Gate c above proves the CODES still
 # fire; these prove each load-bearing DECISION inside a fix is load-bearing,
 # by removing exactly one at a time and demanding a NAMED test fail. Both
@@ -215,10 +258,32 @@ if python3 "$ROOT/scripts/conflicting-superclasses-mutants.py" >"$ART/conflictin
 else
   bad 'conflicting-superclasses mutants (see target/gauntlet/conflicting-superclasses-mutants.txt)'
 fi
-# Sorbet sig/RBI contracts: same shape, same isolated public-source copy.
-if python3 "$ROOT/scripts/sorbet-contracts-mutants.py" >"$ART/sorbet-contracts-mutants.txt" 2>&1; then
-  ok 'sorbet-contracts mutants (each decision accused, isolated source copy)'
+# Sorbet sig/RBI contracts: same shape, same isolated public-source copy, but
+# split into shards that run at the same time, each in its own lab
+# (`sorbet-contracts-<k>`) with its own guards. In series this one family was
+# ~70% of a full gauntlet. A shard proves only its own mutants; the verdict
+# is `--merge`, which accuses a shard that did not finish green and a mutant
+# that ran in no shard or in two (proved two-sided by instrument-mutants.sh,
+# case sorbet-shard-cover). SORBET_SHARDS/SORBET_JOBS override the measured
+# defaults; see AGENTS.md for the measurement.
+sorbet_shards=${SORBET_SHARDS:-4}
+sorbet_jobs=${SORBET_JOBS:-$sorbet_shards}
+rm -f "$ART"/sorbet-contracts-mutants*.txt
+seq 1 "$sorbet_shards" | xargs -P "$sorbet_jobs" -I{} \
+  sh -c 'python3 "$1" --shard "$2/$3" >"$4/sorbet-contracts-mutants-$2.txt" 2>&1' \
+  _ "$ROOT/scripts/sorbet-contracts-mutants.py" {} "$sorbet_shards" "$ART"
+sorbet_logs=()
+for k in $(seq 1 "$sorbet_shards"); do
+  sorbet_logs+=("$ART/sorbet-contracts-mutants-$k.txt")
+done
+if python3 "$ROOT/scripts/sorbet-contracts-mutants.py" --merge "${sorbet_logs[@]}" \
+     >"$ART/sorbet-contracts-mutants.txt" 2>&1; then
+  ok "sorbet-contracts mutants ($sorbet_shards shards, each mutant accused exactly once, isolated source copies)"
 else
+  for k in $(seq 1 "$sorbet_shards"); do
+    grep -q "^SHARD $k/$sorbet_shards PASS: " "$ART/sorbet-contracts-mutants-$k.txt" 2>/dev/null \
+      || bad "sorbet-contracts mutants shard $k/$sorbet_shards (see target/gauntlet/sorbet-contracts-mutants-$k.txt)"
+  done
   bad 'sorbet-contracts mutants (see target/gauntlet/sorbet-contracts-mutants.txt)'
 fi
 # Those scripts leave $ROOT/target holding a binary built from the LAST
@@ -303,6 +368,15 @@ if PUBLIC_GATE_LAB="$ART/public-gate-selftest" \
 else
   bad 'public gate guard (see target/gauntlet/public-gate-selftest.txt)'
 fi
+# The perf gate's column selection, the same way: each ceiling column is a
+# per-machine measurement, so reading another column or running the m1
+# column on a different CPU is re-injected as a mutant and must be accused.
+if PERF_GATE_LAB="$ART/perf-gate-selftest" \
+   "$ROOT/scripts/perf-gate-selftest.sh" >"$ART/perf-gate-selftest.txt" 2>&1; then
+  ok 'perf gate columns (dev / m1 / unmeasured / wrong cpu, each mutant accused)'
+else
+  bad 'perf gate columns (see target/gauntlet/perf-gate-selftest.txt)'
+fi
 # And the reader of that diff: `public-drift-attrib` decides whether a new
 # line is a real detection change or the same diagnostic that moved, which is
 # the difference between "the checker regressed" and "the corpus advanced".
@@ -330,17 +404,6 @@ else
     2) skip 'open-world evidence producers' "no Ruby >= 3.4.2 on this machine ($(tail -n 1 "$ART/audit-curated-gems-selftest.txt"))" ;;
     *) bad 'open-world evidence producers (see target/gauntlet/audit-curated-gems-selftest.txt)' ;;
   esac
-fi
-
-# --- gate c3: performance ceiling. The launch bar for this project is speed
-# against an established typechecker, and nothing used to notice a regression.
-# Slack is debt: when this reports comfortably under its ceiling, tighten the
-# ceiling in the same commit (AGENTS.md, binding).
-say 'gate c3 — performance ceiling'
-if "$ROOT/scripts/perf-gate.sh" >"$ART/perf.txt" 2>&1; then
-  ok "performance ceiling ($(grep -c ' ok$' "$ART/perf.txt" || true) bench(es) under ceiling; see target/gauntlet/perf.txt)"
-else
-  bad 'performance ceiling (see target/gauntlet/perf.txt)'
 fi
 
 # --- gate d: corpus diff. The baselines are sacred; identity is proved by the
@@ -478,27 +541,6 @@ else
       *) bad 'navigation oracle: external fixture (nav-gate.sh errored)' ;;
     esac
   fi
-fi
-
-# --- gate f: public corpus. The launch bar (AGENTS.md) is beating Sorbet on
-# speed and true errors on four PUBLIC Rails apps; that measurement is now an
-# exit code. Runs scripts/public-gate.sh, which reads the repo declarations
-# from scripts/public-corpora.txt, clones them only when PUBLIC_GATE_CLONE=1
-# (never automatically — gitlab-foss alone is multi-GB, so the human
-# decides when a machine may spend the disk), and compares each repo's
-# SORTED diagnostic set against its in-clear baseline in
-# scripts/public-baseline/<id>.jsonl, plus a per-repo wall-time ceiling.
-# Baselines are versioned; a missing clone, a missing baseline, or a
-# broken binary skips that repo individually (exit 2), never fails it.
-say 'gate f — public corpus'
-if "$ROOT/scripts/public-gate.sh" >"$ART/public.txt" 2>&1; then
-  ok 'public corpus'
-else
-  case $? in
-    1) bad 'public corpus (see target/gauntlet/public.txt)' ;;
-    2) skip 'public corpus' 'at least one declared repo could not be judged on this machine (see target/gauntlet/public.txt)' ;;
-    *) bad 'public corpus (see target/gauntlet/public.txt)' ;;
-  esac
 fi
 
 # --- gate g: the inference bench. The launch bar is annotation-free

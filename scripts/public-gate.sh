@@ -13,7 +13,7 @@
 #      missing baseline, or a broken ita binary — the summary names which
 #
 # Repos are declared one per line in scripts/public-corpora.txt:
-#   <id> <git-url> <pinned-sha> <dev_ceiling_s>[:<ci_ceiling_s>] [<clone-dir>] [check=<path>]
+#   <id> <git-url> <pinned-sha> <dev_ceiling_s>[:<ci_ceiling_s>[:<m1_ceiling_s>]] [<clone-dir>] [check=<path>]
 # (ids: rails, mastodon, discourse, gitlab-foss, zammad, brew — public code,
 # so no secrecy wall here; the diagnostic baseline for each id is stored IN
 # THE CLEAR in scripts/public-baseline/<id>.jsonl, normalized by stripping
@@ -82,10 +82,31 @@ SRB_TIMEOUT=600
 # Like PERF_COLUMN, this is explicit: a local shell exporting CI must not
 # silently trade its measured dev ceiling for a hosted-runner ceiling.
 COLUMN=${PUBLIC_COLUMN:-dev}
-if [[ $COLUMN != dev && $COLUMN != ci ]]; then
-  printf 'FAIL public corpus: PUBLIC_COLUMN must be dev or ci, got %q\n' "$COLUMN"; exit 1
+if [[ $COLUMN != dev && $COLUMN != ci && $COLUMN != m1 ]]; then
+  printf 'FAIL public corpus: PUBLIC_COLUMN must be dev, ci or m1, got %q\n' "$COLUMN"; exit 1
+fi
+# A column measured on one CPU is a fabricated measurement on another
+# (AGENTS.md), so the m1 column (Apple M1 Pro, the build host) refuses to run
+# anywhere else; scripts/perf-gate.sh holds the same binding. The brand comes
+# from `sysctl` and nothing else: no environment variable can claim it (the
+# selftest shadows `sysctl` on PATH instead).
+column_machine_ok() {
+  local want= have
+  case $1 in m1) want="Apple M1 Pro" ;; esac
+  [[ -z $want ]] && return 0
+  have=$(sysctl -n machdep.cpu.brand_string 2>/dev/null)
+  [[ $have == "$want" ]] && return 0
+  printf 'column %s was measured on %s; this machine is %s' "$1" "$want" "${have:-unknown}"
+  return 1
+}
+if ! why=$(column_machine_ok "$COLUMN"); then
+  printf 'FAIL public corpus: %s\n' "$why"; exit 1
 fi
 printf 'public gate: column=%s\n' "$COLUMN"
+# <dev>[:<ci>[:<m1>]], every number present: `:7:5` and `3:7:5:` are malformed,
+# never a dev or m1 ceiling read from a neighbour (Bash's `read` drops a
+# trailing empty field, so the split alone cannot tell).
+CEILING_RE='^[^:]+(:[^:]+){0,2}$'
 
 # The artifact directory MUST exist before anything writes into it. Until
 # 2026-09-17 it did not: on a fresh tree (or after `rm -rf target/`),
@@ -316,15 +337,22 @@ while read -r id url sha ceiling opts; do
   # real measured number per machine, set to measured time x1.5 (rounded up)
   # when the baseline was anchored — never invented. A missing CI number
   # fails closed: another machine's column is not a fallback measurement.
-  dev_ceiling=${ceiling%%:*}
-  ci_ceiling=
-  [[ $ceiling == *:* ]] && ci_ceiling=${ceiling#*:}
-  case $COLUMN in
-    dev) limit=$dev_ceiling ;;
-    ci)  limit=$ci_ceiling ;;
-  esac
-  if [[ -z $limit ]]; then
-    bad "public time ceiling ($id): no $COLUMN ceiling measured (declare <dev>:<ci> in $CORPORA_FILE; never copy the other column)"
+  # The whole field is checked before it is split: `read` would hide a
+  # trailing empty number, shift a leading one into a neighbour's column and
+  # drop a fourth one into ceiling_rest, so CEILING_RE is the only guard here.
+  limit=
+  if [[ $ceiling =~ $CEILING_RE ]]; then
+    IFS=: read -r dev_ceiling ci_ceiling m1_ceiling ceiling_rest <<<"$ceiling"
+    case $COLUMN in
+      dev) limit=$dev_ceiling ;;
+      ci)  limit=$ci_ceiling ;;
+      m1)  limit=$m1_ceiling ;;
+    esac
+  fi
+  if [[ ! $ceiling =~ $CEILING_RE ]]; then
+    bad "public time ceiling ($id): malformed ceiling $ceiling (<dev>[:<ci>[:<m1>]], no empty number)"
+  elif [[ -z $limit ]]; then
+    bad "public time ceiling ($id): no $COLUMN ceiling measured (declare <dev>:<ci>:<m1> in $CORPORA_FILE; never copy another column)"
   elif [[ ! $limit =~ ^[0-9]+([.][0-9]+)?$ ]]; then
     bad "public time ceiling ($id): invalid $COLUMN ceiling $limit"
   elif python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) <= float(sys.argv[2]) else 1)' "$elapsed" "$limit"; then

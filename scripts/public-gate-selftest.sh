@@ -45,6 +45,11 @@ case $LAB in
   "$ROOT"|"$ROOT"/|"$HOME"|/) printf 'FAIL PUBLIC_GATE_LAB refuses %q as a scratch lab\n' "$LAB" >&2; exit 1 ;;
 esac
 
+# Each case names its own column. A caller's column must never reach a
+# fixture run: the closing seal on m1 exports PUBLIC_COLUMN=m1, and the
+# auto-restore case, which declares only a dev ceiling, failed under it
+# (measured 2026-12-22).
+unset PUBLIC_COLUMN PERF_COLUMN
 failed=0
 ok()  { printf 'PASS %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; failed=1; }
@@ -716,7 +721,7 @@ PY
 printf '{"code":"E0101","column":5,"line":3,"message":"lab","path":"%s/f.rb","severity":"error"}\n' "$2"
 SH
   chmod +x "$gate/target/release/ita"
-  if ( cd "$gate" && PUBLIC_GATE_CLONE=1 \
+  if ( cd "$gate" && PUBLIC_GATE_CLONE=1 PUBLIC_COLUMN=dev \
       PUBLIC_CORPORA_FILE="$gate/scripts/public-corpora.txt" \
       PUBLIC_BASELINE_DIR="$gate/scripts/public-baseline" \
       PUBLIC_CORPORA_ROOT="$gate/corpora" ART="$gate/art" \

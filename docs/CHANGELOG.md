@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   code and still do not. `net-smtp` opens `Net::SMTP` only. Without the gem
   in the lock the reopened class is still checked. zammad's errors go
   53 -> 17; no line is new on any public corpus.
+- `Pathname(...)` called from a class method or a module body is no longer
+  an undefined method (issue #6, FP-I). Homebrew/brew's errors go 23 -> 5.
 - W11 open-world evidence fails closed on an incomplete read (cubic
   review of #16/#17): a checked file the run could not read is no longer
   counted as loaded, a project or installed-gem walk that hits an

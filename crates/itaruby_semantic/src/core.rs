@@ -481,8 +481,11 @@ const KERNEL_PRIVATE_INSTANCE_METHODS: &[&str] = &[
     // `URI(...)` 23 sites in rails' singleton residue, `pp` in the
     // report-side tail set. Every real application requires these; the
     // language-purity guarantee above is about not harvesting GEMS, and
-    // default-stdlib extensions are not gems.
-    "URI", "pp",
+    // default-stdlib extensions are not gems. `Pathname(...)` (issue #6
+    // FP-I) is the same shape: private `Kernel#Pathname`, installed by
+    // `require "pathname"` (core since Ruby 4.0), 18 sites in brew's
+    // class methods.
+    "URI", "pp", "Pathname",
 ];
 
 /// Kernel/top-level DSL methods contributed by PUBLIC gems, never by app

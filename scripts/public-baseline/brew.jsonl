@@ -1,9 +1,4 @@
-{"code":"E0101","column":9,"line":32,"message":"undefined method `Pathname` for class `Homebrew::API::PackagesIndex`","path":"brew/Library/Homebrew/api/packages_index.rb","severity":"error"}
-{"code":"E0101","column":26,"line":112,"message":"undefined method `Pathname` for class `Homebrew::API::PackagesIndex`","path":"brew/Library/Homebrew/api/packages_index.rb","severity":"error"}
 {"code":"E0104","column":13,"line":31,"message":"unresolved constant `REXML::Document`","path":"brew/Library/Homebrew/bundle_version.rb","severity":"warning"}
-{"code":"E0101","column":14,"line":75,"message":"undefined method `Pathname` for class `Cask::TokenGenerator`","path":"brew/Library/Homebrew/cask/token_generator.rb","severity":"error"}
-{"code":"E0101","column":46,"line":75,"message":"undefined method `Pathname` for class `Cask::TokenGenerator`","path":"brew/Library/Homebrew/cask/token_generator.rb","severity":"error"}
-{"code":"E0101","column":18,"line":112,"message":"undefined method `Pathname` for class `Cask::TokenGenerator`","path":"brew/Library/Homebrew/cask/token_generator.rb","severity":"error"}
 {"code":"E0104","column":23,"line":10,"message":"unresolved constant `Sorbet::Private::Static::ENVClass`","path":"brew/Library/Homebrew/extend/ENV/sensitive.rb","severity":"warning"}
 {"code":"E0104","column":23,"line":20,"message":"unresolved constant `Sorbet::Private::Static::ENVClass`","path":"brew/Library/Homebrew/extend/ENV/shared.rb","severity":"warning"}
 {"code":"E0104","column":47,"line":56,"message":"unresolved constant `REXML::Document`","path":"brew/Library/Homebrew/livecheck/strategy/xml.rb","severity":"warning"}
@@ -15,9 +10,6 @@
 {"code":"E0101","column":5,"line":89,"message":"undefined method `map` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
 {"code":"E0101","column":5,"line":94,"message":"undefined method `any?` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
 {"code":"E0101","column":30,"line":106,"message":"undefined method `to_a` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
-{"code":"E0101","column":11,"line":50,"message":"undefined method `Pathname` for class `OS::Linux::Ld`","path":"brew/Library/Homebrew/os/linux/ld.rb","severity":"error"}
-{"code":"E0101","column":21,"line":104,"message":"undefined method `Pathname` for class `OS::Linux::Ld`","path":"brew/Library/Homebrew/os/linux/ld.rb","severity":"error"}
-{"code":"E0101","column":9,"line":106,"message":"undefined method `Pathname` for class `OS::Mac::Xcode`","path":"brew/Library/Homebrew/os/mac/xcode.rb","severity":"error"}
 {"code":"E0104","column":48,"line":17,"message":"unresolved constant `RuboCop::ProcessedSource`","path":"brew/Library/Homebrew/rubocops/shared/helper_functions.rb","severity":"warning"}
 {"code":"E0104","column":34,"line":28,"message":"unresolved constant `RuboCop::ProcessedSource`","path":"brew/Library/Homebrew/rubocops/shared/helper_functions.rb","severity":"warning"}
 {"code":"E0104","column":34,"line":42,"message":"unresolved constant `RuboCop::ProcessedSource`","path":"brew/Library/Homebrew/rubocops/shared/helper_functions.rb","severity":"warning"}
@@ -124,13 +116,3 @@
 {"code":"E0104","column":25,"line":23,"message":"unresolved constant `REXML::Document`","path":"brew/Library/Homebrew/test_bot/junit.rb","severity":"warning"}
 {"code":"E0104","column":26,"line":24,"message":"unresolved constant `REXML::XMLDecl`","path":"brew/Library/Homebrew/test_bot/junit.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":252,"message":"unresolved constant `REXML::Document`","path":"brew/Library/Homebrew/unversioned_cask_checker.rb","severity":"warning"}
-{"code":"E0101","column":30,"line":77,"message":"undefined method `Pathname` for class `Utils::Bottles`","path":"brew/Library/Homebrew/utils/bottles.rb","severity":"error"}
-{"code":"E0101","column":13,"line":133,"message":"undefined method `Pathname` for class `Utils::Bottles`","path":"brew/Library/Homebrew/utils/bottles.rb","severity":"error"}
-{"code":"E0101","column":23,"line":113,"message":"undefined method `Pathname` for class `Utils::Git`","path":"brew/Library/Homebrew/utils/git.rb","severity":"error"}
-{"code":"E0101","column":23,"line":120,"message":"undefined method `Pathname` for class `Utils::Git`","path":"brew/Library/Homebrew/utils/git.rb","severity":"error"}
-{"code":"E0101","column":14,"line":142,"message":"undefined method `Pathname` for class `Utils::Git`","path":"brew/Library/Homebrew/utils/git.rb","severity":"error"}
-{"code":"E0101","column":23,"line":16,"message":"undefined method `Pathname` for class `Utils`","path":"brew/Library/Homebrew/utils/git_repository.rb","severity":"error"}
-{"code":"E0101","column":23,"line":28,"message":"undefined method `Pathname` for class `Utils`","path":"brew/Library/Homebrew/utils/git_repository.rb","severity":"error"}
-{"code":"E0101","column":23,"line":39,"message":"undefined method `Pathname` for class `Utils`","path":"brew/Library/Homebrew/utils/git_repository.rb","severity":"error"}
-{"code":"E0101","column":21,"line":46,"message":"undefined method `Pathname` for class `GitHub::Actions::Annotation`","path":"brew/Library/Homebrew/utils/github/actions.rb","severity":"error"}
-{"code":"E0101","column":16,"line":47,"message":"undefined method `Pathname` for class `GitHub::Actions::Annotation`","path":"brew/Library/Homebrew/utils/github/actions.rb","severity":"error"}

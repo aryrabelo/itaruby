@@ -270,6 +270,8 @@
 #   CO-GR7 the key drops `::`
 #         -> underscore_gem_never_opens_a_nested_project_path must fail:
 #            `message_bus` pairs with the project's `Message::Bus`
+#   CO-FI `Pathname` drops out of the Kernel private list (issue #6, FP-I)
+#         -> stdlib_pathname_conversion_function_stays_silent must fail
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -964,6 +966,12 @@ mutant CO-GR7 "$DIS" \
   '        if c.is_ascii_alphanumeric() {' \
   underscore_gem_never_opens_a_nested_project_path \
   'the key drops ::, so message_bus pairs with Message::Bus'
+
+mutant CO-FI "$COR" \
+  '    "URI", "pp", "Pathname",' \
+  '    "URI", "pp",' \
+  stdlib_pathname_conversion_function_stays_silent \
+  'Pathname drops out of the Kernel private list'
 
 echo
 if (( fail )); then

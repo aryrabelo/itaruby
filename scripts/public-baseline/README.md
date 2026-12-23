@@ -874,3 +874,26 @@ other gems the corpora lock from `GIT` (mastodon `webpush`, zammad
 Z5a 2, Z5b 2, Z6 4 TRUE POSITIVE, all unchanged); warnings are unchanged.
 The diff is a pure deletion and the sorted set equals the gate's fresh
 artifact.
+
+## Regeneration 2026-12-23 — brew B2: `Kernel#Pathname` on the class-object track (issue #6, FP-I)
+
+The instance track already knew `Pathname`; the class-object track reads
+the bare-call tail, which had `URI` and `pp` but not `Pathname`. Same
+measurement as above: brew 0 new / 18 gone, the other four corpora
+unmoved by it.
+
+### brew GONE: 18 lines, family B2, all FALSE POSITIVE, every line read
+
+Each is a receiverless `Pathname(...)` inside a class method:
+`api/packages_index.rb:32,112`, `cask/token_generator.rb:75` (twice) and
+`:112`, `os/linux/ld.rb:50,104`, `os/mac/xcode.rb:106`,
+`utils/bottles.rb:77,133`, `utils/git.rb:113,120,142`,
+`utils/git_repository.rb:16,28,39`, `utils/github/actions.rb:46,47`.
+`standalone/init.rb:56` loads stdlib `pathname`
+(`FastBootRequire.from_rubylibdir("pathname")`), and brew pins Ruby 4.0.7
+(`.ruby-version`); on 4.0.5 MRI answers `Kernel#Pathname` with no `require`
+at all, on 3.4.2 only after one. The first-baseline ledger credited
+`global.rb:159`, which loads brew's own `extend/pathname`, not the stdlib.
+
+**TRUE POSITIVES lost: 0.** brew's error set goes 23 -> 5 (B3 5); warnings
+are unchanged. Pure deletion, same check as above.

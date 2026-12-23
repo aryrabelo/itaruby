@@ -73,7 +73,7 @@ def profile(root: str, tmp: str, home: str, writes: list[str] | None = None) -> 
     over an earlier one. `writes` narrows where the command may write inside
     the root (default: the whole root); the temp dir is always writable."""
     allow = " ".join(f"(subpath {_q(os.path.join(home, d))})" for d in READ_ALLOW)
-    writable = " ".join(f"(subpath {_q(w)})" for w in (writes or [root]))
+    writable = " ".join(f"(subpath {_q(w)})" for w in ([root] if writes is None else writes))
     return "\n".join([
         "(version 1)",
         "(allow default)",
@@ -171,7 +171,9 @@ def run(command: str, root: Path, tmp: Path, environ: dict[str, str] | None = No
         writes: list[Path] | None = None) -> tuple[int | None, str]:
     """(exit status or None on timeout, combined and bounded output) of one command."""
     r, t = os.path.realpath(root), os.path.realpath(tmp)
-    w = [os.path.realpath(x) for x in writes] if writes else None
+    w = None if writes is None else [os.path.realpath(x) for x in writes]
+    if w is not None and any(x != r and not x.startswith(r + "/") for x in w):
+        raise ValueError(f"writes outside {r}: {w}")
     home = os.path.realpath(home or owner_home())
     prepare_tmp(t, home)
     env = bash_env(dict(os.environ if environ is None else environ), r, t, home, extra)

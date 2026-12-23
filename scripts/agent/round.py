@@ -338,6 +338,9 @@ def stage_copy(worktree: Path, dest: Path, user: str | None) -> None:
     archive.stdout.close()
     if archive.wait() != 0 or tar.returncode != 0:
         raise RuntimeError(f"could not copy the round's tree into {dest}")
+    # A tracked target/** would land here and stand in for the build.
+    if any((dest / "target").iterdir()):
+        raise RuntimeError("the round's tree tracks files under target/")
 
 
 def public_gate(worktree: Path) -> tuple[bool, str]:

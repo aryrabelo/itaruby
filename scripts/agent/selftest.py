@@ -148,6 +148,13 @@ def sandbox_probes(c: dict) -> None:
         rc, out = run("echo x > target/built; echo x > gate-script.sh", writes=[wt / "target"])
         c["sandbox-writes-narrowed"] = (perm(out) and (wt / "target/built").exists()
                                         and not (wt / "gate-script.sh").exists())
+        rc, out = run("echo x > empty-writes.txt", writes=[])
+        refused_out = False
+        try:
+            run("true", writes=[outside])
+        except ValueError:
+            refused_out = True
+        c["sandbox-writes-fail-closed"] = perm(out) and not (wt / "empty-writes.txt").exists() and refused_out
         # The temp dir is the model's: a planted cargo-home is never followed.
         for name, plant in (("dir-link", lambda ch, out: ch.symlink_to(out)),
                             ("entry-link", lambda ch, out: (ch.mkdir(), (ch / "registry").symlink_to(out)))):
@@ -219,6 +226,8 @@ def gate_probe(c: dict, rnd) -> None:
         sandbox.run = lambda cmd, root, tmp, **kw: calls.append((cmd, Path(root), kw)) or (0, "RESULT: PASS")
         try:
             ok, _ = rnd.public_gate(wt)
+        except RuntimeError:
+            ok = False
         finally:
             rnd.GATE_SRC, rnd.GATE_TMP, sandbox.run, sandbox.SHELL_USER = saved
         cmd, root, kw = calls[0] if calls else ("", None, {})
@@ -230,6 +239,16 @@ def gate_probe(c: dict, rnd) -> None:
             and kw.get("extra", {}).get("PUBLIC_COLUMN") == "m1" and "PUBLIC_CORPORA_ROOT" in kw.get("extra", {}))
         c["public-gate-target-fresh"] = (gate / "target").is_dir() and not (gate / "target/release-ita").exists()
         c["public-gate-writes-only-target"] = [Path(w) for w in kw.get("writes") or []] == [gate / "target"]
+        # A tracked target/** is refused, never used as the build.
+        (wt / ".gitignore").write_text("")
+        (wt / "target/ita").write_text("model-built binary\n")
+        g("add", "-A")
+        g("commit", "-q", "-m", "tracks target")
+        try:
+            rnd.stage_copy(wt, t / "gate2", None)
+            c["stage-refuses-tracked-target"] = False
+        except RuntimeError:
+            c["stage-refuses-tracked-target"] = True
 
 
 def lock_first_probe(rnd) -> bool:
@@ -562,7 +581,8 @@ MUTANTS = [
     ("sandbox-network-open", "sandbox.py", '        "(deny network*)",\n', "",
      ["sandbox-denies-network", "probe-catches-same-user"]),
     ("sandbox-writes-anywhere", "sandbox.py", '        "(deny file-write*)",\n', "",
-     ["sandbox-denies-write-outside", "sandbox-denies-symlink-escape", "sandbox-writes-narrowed"]),
+     ["sandbox-denies-write-outside", "sandbox-denies-symlink-escape", "sandbox-writes-narrowed",
+      "sandbox-writes-fail-closed"]),
     ("sandbox-reads-home", "sandbox.py", '        f"(deny file-read* (subpath {_q(home)}))",\n', "",
      ["sandbox-denies-home-read", "sandbox-denies-secret-read", "probe-catches-same-user"]),
     ("sandbox-writes-git", "sandbox.py", "        f\"(deny file-write* (subpath {_q(os.path.join(root, '.git'))}))\",\n", "",
@@ -592,9 +612,15 @@ MUTANTS = [
      '    for entry in [e for e in dest.iterdir() if e.name != "target"]:\n'
      "        shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()\n"
      '    (dest / "target").mkdir(exist_ok=True)',
-     ["public-gate-target-fresh"]),
-    ("sandbox-ignores-writes", "sandbox.py", "for w in (writes or [root]))", "for w in [root])",
-     ["sandbox-writes-narrowed"]),
+     ["public-gate-target-fresh", "public-gate-runs-on-copy", "public-gate-writes-only-target"]),
+    ("stage-keeps-tracked-target", "round.py", "    if any((dest / \"target\").iterdir()):", "    if False:",
+     ["stage-refuses-tracked-target"]),
+    ("writes-empty-means-root", "sandbox.py", "([root] if writes is None else writes)", "(writes or [root])",
+     ["sandbox-writes-fail-closed"]),
+    ("writes-outside-allowed", "sandbox.py", "    if w is not None and any(x != r and not x.startswith(r + \"/\") for x in w):",
+     "    if False:", ["sandbox-writes-fail-closed"]),
+    ("sandbox-ignores-writes", "sandbox.py", "for w in ([root] if writes is None else writes))", "for w in [root])",
+     ["sandbox-writes-narrowed", "sandbox-writes-fail-closed"]),
     ("prepare-tmp-follows-dir", "sandbox.py", "if ch.is_symlink() or (ch.exists() and not ch.is_dir()):", "if False:",
      ["prepare-tmp-refuses-dir-link"]),
     ("prepare-tmp-keeps-any-link", "sandbox.py", "if link.is_symlink() and os.readlink(link) == want:",

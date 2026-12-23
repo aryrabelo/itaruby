@@ -91,14 +91,15 @@ def materialize(d, files, sigil, stripped, config):
 CHILD_ENV = {k: v for k, v in os.environ.items() if k != "NOPE_Q"}
 
 
-def run(cmd, cwd, timeout=30):
-    """(exit status, output). A timeout is status None: no command ran to an
-    answer, and check.py reports it as a tool failure, never as a raise."""
+def run(cmd, cwd, timeout=30, split=False):
+    """(exit status, output), or (status, stdout, stderr) with `split`. A
+    timeout is status None: no command ran to an answer, and check.py reports
+    it as a tool failure, never as a raise."""
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=CHILD_ENV)
-        return r.returncode, (r.stdout + r.stderr)
+        return (r.returncode, r.stdout, r.stderr) if split else (r.returncode, r.stdout + r.stderr)
     except subprocess.TimeoutExpired:
-        return None, "TIMEOUT"
+        return (None, "", "TIMEOUT") if split else (None, "TIMEOUT")
 
 
 def srb_codes(out):
@@ -111,14 +112,20 @@ def srb_msgs(out):
 
 
 def ita_diags(out):
+    """Every non-empty stdout line: `ita check --format=json` writes only
+    diagnostics there, so any other line is kept as {"raw": ...} for check.py
+    to reject as a tool failure. Its stderr carries notes such as `itaruby:
+    discovered ./sorbet/rbi`; a crash there also shows in the exit status."""
     res = []
     for l in out.splitlines():
         l = l.strip()
-        if l.startswith("{"):
-            try:
-                res.append(json.loads(l))
-            except Exception:
-                res.append({"raw": l})
+        if not l:
+            continue
+        try:
+            d = json.loads(l)
+        except ValueError:
+            d = None
+        res.append(d if isinstance(d, dict) else {"raw": l})
     return res
 
 
@@ -155,21 +162,21 @@ def main(only=None):
                     rc, out = run(["ruby", "-r" + str(HERE / "pin_runtime.rb"), p.get("entry", "main.rb")], d, 15)
                     lines = [l for l in out.splitlines() if l.strip()]
                     r["mri"] = {"rc": rc, "out": lines[:3]}
-                rc, out = run([str(ITA), "check", "--format=json", "."], d)
+                rc, out, err = run([str(ITA), "check", "--format=json", "."], d, split=True)
                 r["ita_rc"] = rc
                 r["ita"] = ita_diags(out)
-                if rc not in (0, 1):
-                    r["ita_raw"] = out[-400:]
+                if err.strip():
+                    r["ita_stderr"] = err[-400:]
                 # closed world: same tree without Gemfile/Gemfile.lock (core E0101 needs it)
                 cw = d.parent / (key + "_cw")
                 if cw.exists():
                     shutil.rmtree(cw)
                 shutil.copytree(d, cw, ignore=shutil.ignore_patterns("Gemfile", "Gemfile.lock", "RESULT.json"))
-                rc, out = run([str(ITA), "check", "--format=json", "."], cw)
+                rc, out, err = run([str(ITA), "check", "--format=json", "."], cw, split=True)
                 r["ita_cw_rc"] = rc
                 r["ita_cw"] = ita_diags(out)
-                if rc not in (0, 1):
-                    r["ita_cw_raw"] = out[-400:]
+                if err.strip():
+                    r["ita_cw_stderr"] = err[-400:]
                 (d / "RESULT.json").write_text(json.dumps(r, indent=1))
                 rec[key] = r
         results[name] = rec

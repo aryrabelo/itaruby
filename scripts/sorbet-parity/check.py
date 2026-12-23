@@ -11,8 +11,10 @@ Exit codes:
 Rules, each printed by name when it fires:
   tool-failure        a command did not answer: Sorbet, MRI or ita exited
                       outside its answering set (Sorbet {0, 100}, MRI and ita
-                      {0, 1}), timed out, has no recorded status, or wrote
-                      output that is not its diagnostic format
+                      {0, 1}), timed out, or has no recorded status; Sorbet
+                      wrote a line without an srb.help code, or ita a line
+                      that is not a diagnostic, or exited 1 without an error
+                      (or 0 with one). MRI's verdict is its exit status alone.
   mri-ok-clean        every `ok`/`ok_s` variant MRI runs must exit 0
   mri-bug-truth       a `bug`/`bug_s` variant raises or runs clean as recorded
   srb-drift           Sorbet's codes per variant are as recorded (pins 0.6.13437)
@@ -54,7 +56,10 @@ def digest_variant(r):
     for leg in LEGS:
         if leg not in r:
             continue
-        if r.get(f"{leg}_rc", "absent") not in ANSWERED or any("code" not in d for d in r[leg]):
+        # ita exits 1 exactly when it reports an error (measured on 1596 runs, 2026-12-23).
+        rc = r.get(f"{leg}_rc", "absent")
+        if rc not in ANSWERED or any("code" not in d or "severity" not in d for d in r[leg]) \
+                or (rc == 1) != any(d.get("severity") == "error" for d in r[leg]):
             fail.append(leg)
         else:
             v[leg] = [list(x) for x in sorted({(d["code"], d.get("line")) for d in r[leg]})]

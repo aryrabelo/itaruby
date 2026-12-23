@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
 
-D = lambda code, line: {"code": code, "line": line, "message": "m"}
+D = lambda code, line: {"code": code, "line": line, "message": "m", "severity": "error"}
 CLEAN, RAISES = {"rc": 0, "out": []}, {"rc": 1, "out": []}
 
 
@@ -61,6 +61,9 @@ def m_srb_no_url(r): r["contract"]["ok"]["srb"] = ["sorbet: unexpected error"]
 def m_ita_crash(r): r["contract"]["bug"]["ita"] = []; r["contract"]["bug"]["ita_rc"] = 101
 def m_ita_garbage(r): r["contract"]["ok"]["ita_cw"] = [{"raw": "{not json"}]
 def m_ita_no_status(r): del r["contract"]["ok_s"]["ita_rc"]
+def m_ita_exit1_silent(r): r["contract"]["ok"]["ita_rc"] = 1
+def m_ita_exit0_error(r): r["contract"]["bug"]["ita_cw_rc"] = 0
+def m_ita_no_severity(r): del r["contract"]["bug"]["ita"][0]["severity"]
 def m_mri_timeout(r): r["gap"]["bug"]["mri"]["rc"] = None
 def m_gained(r): r["contract"]["bug"]["ita"].append(D("E0101", 2))
 def m_unproved(r): r["gap"]["bug"]["ita"].append(D("E0101", 3)); r["gap"]["bug"]["ita_rc"] = 1
@@ -89,6 +92,9 @@ JUDGE = [  # (name, mutant, expected exit, rule that must fire)
     ("ita-crash", m_ita_crash, 1, "WORSE tool-failure"),
     ("ita-garbage-output", m_ita_garbage, 1, "WORSE tool-failure"),
     ("ita-no-status", m_ita_no_status, 1, "WORSE tool-failure"),
+    ("ita-exit-1-without-error", m_ita_exit1_silent, 1, "WORSE tool-failure"),
+    ("ita-exit-0-with-error", m_ita_exit0_error, 1, "WORSE tool-failure"),
+    ("ita-diagnostic-without-severity", m_ita_no_severity, 1, "WORSE tool-failure"),
     ("mri-timeout", m_mri_timeout, 1, "WORSE tool-failure"),
     ("unproved-gain", m_unproved, 1, "WORSE unproved-gain"),
     ("gained-recall", m_gained, 2, "BETTER gained-recall"),
@@ -151,8 +157,10 @@ def main():
             target = t / f"{name}.json"
             target.write_text(recorded)
             rc, out = run(["--results", str(res), "--expected", str(target), "--record", *extra])
-            changed = target.read_text() != recorded
-            ok = (rc == 0 and changed) if writes else (rc == 1 and not changed and "refusing to record" in out)
+            written = target.read_text()
+            # a written record must be exactly the run's digest, not merely different
+            ok = (rc == 0 and json.loads(written) == check.digest(r)) if writes else \
+                (rc == 1 and written == recorded and "refusing to record" in out)
             report(ok, f"{name} (exit {rc})", out)
         res.write_text(json.dumps(BASE))
         rc, out = run(["--results", str(res), "--expected", str(exp), "--accept-unproved", "gap"])

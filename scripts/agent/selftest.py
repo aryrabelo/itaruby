@@ -519,8 +519,10 @@ MUTANTS = [
      ["sandbox-output-bounded"]),
     ("run-defaults-to-owner", "sandbox.py", "user: str | None = SHELL_USER, home", "user: str | None = None, home",
      ["run-defaults-to-shell-user"]),
+    # As itaagent the kept unreadable entry also breaks the real shell, so the
+    # live probes fall too; as the owner they cannot (measured on m1, 2026-12-23).
     ("path-keeps-unreadable", "sandbox.py", 'if not (p == home or p.startswith(home + "/"))', "if True",
-     ["bash-env-path-drops-unreadable"]),
+     ["bash-env-path-drops-unreadable"], ["probe-catches-same-user", "sandbox-allows-work"]),
     ("probe-ignores-env-read", "sandbox.py", 'if not lines.get("procargs", "").endswith("False"):', "if False:",
      ["probe-catches-same-user"]),
     ("public-gate-in-worktree", "round.py", "rc, out = sandbox.run(GATE_COMMAND, GATE_SRC, GATE_TMP,",
@@ -599,7 +601,8 @@ def main(argv) -> int:
         failed += not ok
     print(dedicated)
     failed += proved is False
-    for name, fname, needle, repl, must_fail in MUTANTS:
+    for name, fname, needle, repl, must_fail, *when_proved in MUTANTS:
+        also = set(when_proved[0]) if when_proved and proved else set()
         with tempfile.TemporaryDirectory() as t:
             lab = Path(t) / "agent"
             shutil.copytree(HERE, lab, ignore=shutil.ignore_patterns("__pycache__"))
@@ -619,9 +622,10 @@ def main(argv) -> int:
                 failed += 1
                 continue
             flipped = sorted(k for k, v in got.items() if not v)
-            # Exactly the named checks fail: a mutant that breaks unrelated
-            # controls too says nothing about the lock it removed.
-            ok = r.returncode == 1 and set(must_fail) == set(flipped)
+            # Exactly the named checks fail (plus, where the shell user is
+            # proved, the live probes a mutant declares): a mutant that breaks
+            # unrelated controls too says nothing about the lock it removed.
+            ok = r.returncode == 1 and set(must_fail) <= set(flipped) <= set(must_fail) | also
             print(("PASS" if ok else "FAIL"), f"mutant {name} accused by {', '.join(must_fail)}",
                   "" if ok else f"(failed: {flipped})")
             failed += not ok

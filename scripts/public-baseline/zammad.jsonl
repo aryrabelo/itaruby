@@ -361,17 +361,13 @@
 {"code":"E0104","column":55,"line":85,"message":"unresolved constant `ViteRuby`","path":"zammad/config/initializers/content_security_policy.rb","severity":"warning"}
 {"code":"E0104","column":12,"line":22,"message":"unresolved constant `Delayed::DeserializationError`","path":"zammad/config/initializers/delayed_jobs_active_job_id.rb","severity":"warning"}
 {"code":"E0104","column":29,"line":5,"message":"unresolved constant `Delayed::Plugin`","path":"zammad/config/initializers/delayed_jobs_settings_reset.rb","severity":"warning"}
-{"code":"E0101","column":17,"line":22,"message":"undefined method `plugins` for class `Delayed::Worker`","path":"zammad/config/initializers/delayed_jobs_settings_reset.rb","severity":"error"}
-{"code":"E0101","column":17,"line":13,"message":"undefined method `max_run_time=` for class `Delayed::Worker`","path":"zammad/config/initializers/delayed_jobs_timeout_per_job.rb","severity":"error"}
 {"code":"E0104","column":29,"line":5,"message":"unresolved constant `Delayed::Plugin`","path":"zammad/config/initializers/delayed_jobs_user_info_reset.rb","severity":"warning"}
-{"code":"E0101","column":17,"line":22,"message":"undefined method `plugins` for class `Delayed::Worker`","path":"zammad/config/initializers/delayed_jobs_user_info_reset.rb","severity":"error"}
 {"code":"E0104","column":1,"line":3,"message":"unresolved constant `Doorkeeper`","path":"zammad/config/initializers/doorkeeper.rb","severity":"warning"}
 {"code":"E0104","column":3,"line":4,"message":"unresolved constant `EmailAddressValidator::Config`","path":"zammad/config/initializers/email_address_validator.rb","severity":"warning"}
 {"code":"E0104","column":3,"line":19,"message":"unresolved constant `EmailAddressValidator::Config`","path":"zammad/config/initializers/email_address_validator.rb","severity":"warning"}
 {"code":"E0104","column":1,"line":3,"message":"unresolved constant `GraphQL::FragmentCache`","path":"zammad/config/initializers/graphql_fragment_cache.rb","severity":"warning"}
 {"code":"E0104","column":41,"line":3,"message":"unresolved constant `OmniAuth::Builder`","path":"zammad/config/initializers/omniauth.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":13,"message":"unresolved constant `Store::Provider::S3::Error`","path":"zammad/config/initializers/store_provider_check.rb","severity":"warning"}
-{"code":"E0101","column":27,"line":58,"message":"undefined method `run` for `Delayed::Worker`","path":"zammad/db/migrate/20180410000001_cleanup_user_preferences_notification_sound2.rb","severity":"error"}
 {"code":"E0104","column":37,"line":25,"message":"unresolved constant `Twitter::Place`","path":"zammad/db/migrate/20180806000001_fixed_twitter_ticket_article_preferences7.rb","severity":"warning"}
 {"code":"E0104","column":79,"line":25,"message":"unresolved constant `Twitter::Geo`","path":"zammad/db/migrate/20180806000001_fixed_twitter_ticket_article_preferences7.rb","severity":"warning"}
 {"code":"E0104","column":38,"line":30,"message":"unresolved constant `Twitter::NullObject`","path":"zammad/db/migrate/20180806000001_fixed_twitter_ticket_article_preferences7.rb","severity":"warning"}
@@ -399,8 +395,6 @@
 {"code":"E0104","column":5,"line":109,"message":"unresolved constant `WebAuthn`","path":"zammad/lib/auth/two_factor/authentication_method/security_keys.rb","severity":"warning"}
 {"code":"E0101","column":21,"line":55,"message":"undefined method `method_object` for `Auth::TwoFactor`","path":"zammad/lib/auth/two_factor.rb","severity":"error"}
 {"code":"E0104","column":16,"line":4,"message":"unresolved constant `SimpleDelegator`","path":"zammad/lib/auth/user.rb","severity":"warning"}
-{"code":"E0101","column":25,"line":29,"message":"undefined method `reset` for class `Delayed::Worker`","path":"zammad/lib/background_services/service/base_delayed_jobs.rb","severity":"error"}
-{"code":"E0101","column":73,"line":47,"message":"undefined method `work_off` for `Delayed::Worker`","path":"zammad/lib/background_services/service/base_delayed_jobs.rb","severity":"error"}
 {"code":"E0104","column":17,"line":139,"message":"unresolved constant `Icalendar::Values::Date`","path":"zammad/lib/calendar_subscriptions/tickets.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":150,"message":"unresolved constant `Icalendar::Values::DateTime`","path":"zammad/lib/calendar_subscriptions/tickets.rb","severity":"warning"}
 {"code":"E0104","column":11,"line":37,"message":"unresolved constant `Icalendar::Calendar`","path":"zammad/lib/calendar_subscriptions.rb","severity":"warning"}
@@ -418,31 +412,9 @@
 {"code":"E0104","column":14,"line":112,"message":"unresolved constant `ProgramError`","path":"zammad/lib/core_ext/execjs/persistent_node_runtime.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":149,"message":"unresolved constant `ExecJS::RuntimeError`","path":"zammad/lib/core_ext/execjs/persistent_node_runtime.rb","severity":"warning"}
 {"code":"E0104","column":70,"line":163,"message":"unresolved constant `ProgramError`","path":"zammad/lib/core_ext/execjs/persistent_node_runtime.rb","severity":"warning"}
-{"code":"E0101","column":9,"line":7,"message":"undefined method `check_auth_args` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":7,"line":12,"message":"undefined method `logging` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":17,"line":13,"message":"undefined method `new_internet_message_io` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":41,"line":13,"message":"undefined method `tls?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":48,"line":13,"message":"undefined method `tlsconnect` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":7,"line":14,"message":"undefined method `check_response` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":22,"line":14,"message":"undefined method `critical` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":7,"line":15,"message":"undefined method `do_helo` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":12,"line":16,"message":"undefined method `tls?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":22,"line":16,"message":"undefined method `starttls_always?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":43,"line":16,"message":"undefined method `capable_starttls?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":65,"line":16,"message":"undefined method `starttls_auto?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":16,"line":17,"message":"undefined method `capable_starttls?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
 {"code":"E0104","column":17,"line":18,"message":"unresolved constant `SMTPUnsupportedCommand`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"warning"}
-{"code":"E0101","column":9,"line":20,"message":"undefined method `starttls` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":19,"line":21,"message":"undefined method `new_internet_message_io` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":43,"line":21,"message":"undefined method `tlsconnect` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":9,"line":23,"message":"undefined method `do_helo` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":14,"line":32,"message":"undefined method `auth_capable?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
 {"code":"E0104","column":28,"line":32,"message":"unresolved constant `DEFAULT_AUTH_TYPE`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"warning"}
 {"code":"E0104","column":24,"line":33,"message":"unresolved constant `DEFAULT_AUTH_TYPE`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"warning"}
-{"code":"E0101","column":17,"line":34,"message":"undefined method `capable_cram_md5_auth?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":17,"line":36,"message":"undefined method `capable_login_auth?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":17,"line":38,"message":"undefined method `capable_plain_auth?` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
-{"code":"E0101","column":7,"line":47,"message":"undefined method `authenticate` for `Net::SMTP`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"error"}
 {"code":"E0104","column":47,"line":47,"message":"unresolved constant `DEFAULT_AUTH_TYPE`","path":"zammad/lib/core_ext/net/smtp.rb","severity":"warning"}
 {"code":"E0104","column":20,"line":18,"message":"unresolved constant `Rszr::Image`","path":"zammad/lib/core_ext/rszr.rb","severity":"warning"}
 {"code":"E0104","column":10,"line":21,"message":"unresolved constant `Rszr::LoadError`","path":"zammad/lib/core_ext/rszr.rb","severity":"warning"}
@@ -646,15 +618,7 @@
 {"code":"E0104","column":5,"line":15,"message":"unresolved constant `VCR`","path":"zammad/spec/integration/kayako_spec.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":77,"message":"unresolved constant `TCR`","path":"zammad/spec/integration/ldap_spec.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":15,"message":"unresolved constant `VCR`","path":"zammad/spec/integration/zendesk_spec.rb","severity":"warning"}
-{"code":"E0101","column":34,"line":28,"message":"undefined method `work_off` for `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
 {"code":"E0104","column":42,"line":47,"message":"unresolved constant `Delayed::PerformableMethod`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"warning"}
-{"code":"E0101","column":49,"line":118,"message":"undefined method `logger` for class `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
-{"code":"E0101","column":23,"line":122,"message":"undefined method `logger=` for class `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
-{"code":"E0101","column":23,"line":128,"message":"undefined method `logger=` for class `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
-{"code":"E0101","column":29,"line":134,"message":"undefined method `work_off` for `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
-{"code":"E0101","column":29,"line":143,"message":"undefined method `work_off` for `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
-{"code":"E0101","column":29,"line":167,"message":"undefined method `work_off` for `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
-{"code":"E0101","column":29,"line":178,"message":"undefined method `work_off` for `Delayed::Worker`","path":"zammad/spec/jobs/application_job_spec.rb","severity":"error"}
 {"code":"E0104","column":56,"line":19,"message":"unresolved constant `ActiveRecord::SessionStore::Session`","path":"zammad/spec/jobs/session_timeout_job_spec.rb","severity":"warning"}
 {"code":"E0104","column":56,"line":25,"message":"unresolved constant `ActiveRecord::SessionStore::Session`","path":"zammad/spec/jobs/session_timeout_job_spec.rb","severity":"warning"}
 {"code":"E0104","column":60,"line":30,"message":"unresolved constant `ActiveRecord::SessionStore::Session`","path":"zammad/spec/jobs/session_timeout_job_spec.rb","severity":"warning"}

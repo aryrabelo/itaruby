@@ -25,6 +25,9 @@ ROUND_OUTCOMES = {"merged", "held", "refused", "no-change", "failed", "budget", 
 class Limits:
     daily_rounds: int = DAILY_ROUNDS
     daily_budget_usd: float = 40.0
+    # A round whose cost is unknown (it failed before or while the SDK
+    # reported) counts as having spent the whole per-round cap.
+    round_budget_usd: float = 20.0
 
 
 def read_ledger(path: Path = LEDGER) -> list[dict]:
@@ -45,7 +48,8 @@ def decide(ledger: list[dict], today: str, stop_text: str | None, limits: Limits
         return "stop", f"stop file present: {stop_text.strip() or '(empty)'}"
     rounds = [r for r in ledger if r.get("outcome") in ROUND_OUTCOMES]
     todays = [r for r in rounds if str(r.get("ts", "")).startswith(today)]
-    spent = sum(float(r.get("cost_usd") or 0) for r in todays)
+    spent = sum(limits.round_budget_usd if r.get("cost_usd") is None else float(r["cost_usd"])
+                for r in todays)
     if spent >= limits.daily_budget_usd:
         return "stop", f"daily budget reached: US${spent:.2f} of US${limits.daily_budget_usd:.2f}"
     if rounds and rounds[-1].get("outcome") == "quota":
@@ -71,11 +75,12 @@ def pick_item(queue: list[tuple[str, str]], ledger: list[dict]) -> tuple[str, st
 
 
 def read_queue(path: Path) -> list[tuple[str, str]]:
-    """`<id> | <what to do>` per line; `#` comments. Only the owner writes it."""
+    """`<id> | <what to do>` per line; a line starting with `#` is a comment (a
+    `#` inside the task is text: Ruby is full of them). Only the owner writes it."""
     out = []
     for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
-        if not line:
+        line = line.strip()
+        if not line or line.startswith("#"):
             continue
         item_id, _, text = line.partition("|")
         if item_id.strip() and text.strip():
@@ -95,8 +100,12 @@ def judge_env(environ: dict[str, str]) -> dict[str, str]:
     return env
 
 
+# Never in the CLI's environment. The CLI needs only the Magpie credentials;
+# the model's shell gets none at all (sandbox.bash_env is an allowlist).
+CLI_FORBIDDEN = ("TYPESAFE_", "OP_", "GH_", "GITHUB_", "SSH_AUTH_SOCK")
+
+
 def model_env(environ: dict[str, str]) -> dict[str, str]:
-    """What the model's process may inherit: the Magpie credentials the CLI needs,
-    nothing that can seal, sign or reach 1Password."""
-    return {k: v for k, v in environ.items()
-            if not k.startswith(("TYPESAFE_", "OP_", "GH_", "GITHUB_", "SSH_AUTH_SOCK"))}
+    """What the agent CLI process may inherit: the Magpie credentials it needs to
+    reach the model, nothing that can seal, sign, publish or reach 1Password."""
+    return {k: v for k, v in environ.items() if not k.startswith(CLI_FORBIDDEN)}

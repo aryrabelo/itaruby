@@ -23,6 +23,7 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -33,11 +34,16 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import merge_guard  # noqa: E402
 import policy  # noqa: E402
+import sandbox  # noqa: E402
 import stops  # noqa: E402
 
 REPO = "aryrabelo/itaruby"
 TRUSTED = HERE.parents[1]
 WORKTREE = Path(os.environ.get("ITA_AGENT_WORKTREE", Path.home() / ".cache/itaruby/agent/worktree"))
+MODEL_TMP = WORKTREE.parent / "tmp"
+# The orchestrator's own build of the round: the model can write the
+# worktree's target/, so nothing the orchestrator judges comes from there.
+ORCH_TARGET = stops.STATE / "target"
 LOCK = stops.STATE / "round.lock"
 GATE_BOX = Path(os.environ.get("ITA_GATE_BOX", Path.home() / ".cache/itaruby/gate-box"))
 QUEUE = HERE / "queue.txt"
@@ -45,7 +51,16 @@ MODEL = os.environ.get("ITA_AGENT_MODEL", "claude-opus-5-5")
 MAX_TURNS = 150
 MAX_BUDGET_USD = 20.0
 CI_TIMEOUT_S = 4 * 3600
+# The model's shell runs as the owner's user, and any same-user process can
+# read another's environment (README, "Known limit"). Until the shell runs as
+# its own user, every round stops at "ready" and the owner merges.
+MERGE_ALLOWED = False
 BRANCH_RE = re.compile(r"^agent/[a-z0-9][a-z0-9._-]{0,60}$")
+# How the orchestrator reads the model's tree: never through an external diff
+# driver or a textconv filter, which could print a change as nothing. (The
+# sandbox already keeps the model away from git's config; this holds anyway.)
+GIT = ("git",)
+DIFF = ("diff", "--no-ext-diff", "--no-textconv", "--no-renames")
 
 
 def now() -> str:
@@ -61,6 +76,25 @@ def worktree_ok(path: Path, trusted: Path) -> bool:
     """The round never edits the trusted checkout or anything inside it."""
     p, t = path.resolve(), trusted.resolve()
     return p != t and t not in p.parents and p not in t.parents
+
+
+def branch_name(item_id: str, ts: str) -> str:
+    """agent/<item>-<YYYYMMDD-HHMMSS>: a second round on the same item the same
+    day gets its own branch."""
+    stamp = re.sub(r"[^0-9]", "", ts[:19])
+    slug = re.sub(r"[^a-z0-9._-]", "-", item_id.lower())
+    return f"agent/{slug}-{stamp[:8]}-{stamp[8:14]}"
+
+
+def commit_text(item_id: str, paths: list[str], sealed: str | None = None) -> tuple[str, str]:
+    """(subject, body) of the round's commit and PR. Written by the orchestrator
+    from the item id and the changed paths: the model's own words go to the
+    local ledger only, never to a public surface."""
+    body = [f"Agent round for queue item `{item_id}`.", "", "Changed paths:"]
+    body += [f"- `{p}`" for p in paths]
+    if sealed:
+        body += ["", f"Sealed at `{sealed}`; merged only through scripts/agent/merge_guard.py."]
+    return f"fix(agent): queue item {item_id}", "\n".join(body)
 
 
 def push_ref(branch: str) -> str:
@@ -127,33 +161,40 @@ Work loop:
    scripts/*-mutants.* family accused by a named test. Only ADD fixtures,
    tests and mutants; never delete or weaken one.
 4. Run the focused suites with `cargo test -p <crate> --test <suite>`
-   (CARGO_TARGET_DIR is this worktree's target/).
+   through the bash tool (CARGO_TARGET_DIR is this worktree's target/). The
+   tool has no network (cargo runs offline), cannot write outside this
+   worktree and holds no credentials. Leave no ignored file outside target/.
 5. If a public baseline line is gone because you fixed a false positive,
    remove it from scripts/public-baseline/<id>.jsonl and add the reading of
    that site to scripts/public-baseline/README.md. A NEW line is never OK.
 6. Do the DOX pass in AGENTS.md (never its closing gate section).
 
 You cannot commit, push, use gh, ssh or secrets: the orchestrator does that
-after checking your diff. Your FINAL message must be: line 1 a conventional
-commit subject under 72 characters; then a blank line; then a short body
-saying what was wrong, what you changed and how it is proved. If you could
-not fix it honestly, say so in the final message and leave the tree clean.
+after checking your diff, and writes the commit and the PR text itself. Your
+FINAL message goes to the owner's local ledger: say what was wrong, what you
+changed and how it is proved. If you could not fix it honestly, say so there
+and leave the tree clean.
 """
 
 
 async def _run_model(prompt: str, cwd: Path) -> dict:
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher, ResultMessage, query
 
+    # No built-in Bash: the model's shell is sandbox.TOOL_NAME, sandboxed and
+    # without the Magpie token the CLI holds.
+    tools = ["Read", "Glob", "Grep", "Edit", "Write"]
     options = ClaudeAgentOptions(
         cwd=str(cwd),
         model=MODEL,
-        tools=["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
-        allowed_tools=["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
+        tools=tools,
+        allowed_tools=[*tools, sandbox.TOOL_NAME],
+        disallowed_tools=["Bash", "WebFetch", "WebSearch", "Task"],
+        mcp_servers={"sandbox": sandbox.make_server(cwd, MODEL_TMP)},
+        strict_mcp_config=True,
         permission_mode="acceptEdits",
         setting_sources=[],
         max_turns=MAX_TURNS,
         max_budget_usd=MAX_BUDGET_USD,
-        env={"CARGO_TARGET_DIR": str(cwd / "target")},
         hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[policy.make_hook(str(cwd))],
                                           on_failure="block")]},
     )
@@ -185,19 +226,35 @@ def fresh_worktree() -> None:
         sh("git", "-C", str(TRUSTED), "worktree", "add", "-q", "--detach", str(WORKTREE), "origin/main")
     sh("git", "-C", str(WORKTREE), "checkout", "-q", "--detach", "-f", "origin/main")
     sh("git", "-C", str(WORKTREE), "clean", "-q", "-fdx", "-e", "target")
+    shutil.rmtree(MODEL_TMP, ignore_errors=True)
+    MODEL_TMP.mkdir(parents=True)
 
 
-def round_diff() -> tuple[str, str, str]:
-    """(patch, AGENTS.md before, AGENTS.md after) of everything the model left."""
-    sh("git", "-C", str(WORKTREE), "add", "-A", "-N")
-    patch = sh("git", "-C", str(WORKTREE), "diff", "--no-renames", "--unified=0", "origin/main").stdout
-    before = sh("git", "-C", str(WORKTREE), "show", "origin/main:AGENTS.md").stdout
-    after = (WORKTREE / "AGENTS.md").read_text(encoding="utf-8")
-    return patch, before, after
+def ignored_outside_target(worktree: Path) -> list[str]:
+    """Ignored files the model left outside target/: not in the diff, yet a
+    build or a gate could read them, so a round with any is refused."""
+    raw = sh(*GIT, "-C", str(worktree), "status", "--porcelain", "-z", "--ignored=matching").stdout
+    return [e[3:] for e in raw.split("\0") if e.startswith("!! ") and not e[3:].startswith("target/")]
+
+
+def round_diff(worktree: Path = WORKTREE, base: str = "origin/main") -> tuple[list[policy.Change], str, str]:
+    """(changes, AGENTS.md before, AGENTS.md after) of everything the model left,
+    read with NUL-separated names and without any diff driver the tree could set."""
+    w = ("-C", str(worktree))
+    sh(*GIT, *w, "add", "-A", "-N")
+    names = sh(*GIT, *w, *DIFF, "-z", "--name-status", base).stdout
+    changes = []
+    for status, path in policy.parse_name_status_z(names):
+        patch = sh(*GIT, *w, *DIFF, "--unified=0", base, "--", path).stdout
+        added, deleted, mode = policy.hunk_lines(patch)
+        changes.append(policy.Change(path, status, added, deleted, mode))
+    before = sh(*GIT, *w, "show", f"{base}:AGENTS.md").stdout
+    after = (worktree / "AGENTS.md").read_text(encoding="utf-8")
+    return changes, before, after
 
 
 def public_gate(cwd: Path) -> tuple[bool, str]:
-    env = dict(os.environ, PUBLIC_COLUMN="m1", CARGO_TARGET_DIR=str(cwd / "target"))
+    env = dict(os.environ, PUBLIC_COLUMN="m1", CARGO_TARGET_DIR=str(ORCH_TARGET))
     b = sh("cargo", "build", "--release", "-p", "itaruby", cwd=cwd, env=env, check=False)
     if b.returncode != 0:
         return False, "release build failed"
@@ -216,9 +273,9 @@ def seal(cwd: Path, key_name: str) -> str:
              check=False, timeout=6 * 3600)
     if out.returncode != 0:
         raise RuntimeError("closing-evidence failed:\n" + "\n".join(out.stdout.splitlines()[-15:]))
-    sh("git", "-C", str(cwd), "add", "-A", ".software-factory/evidence")
-    sh("git", "-C", str(cwd), "commit", "-q", "-m", "chore(closing): seal the closing gate")
-    return sh("git", "-C", str(cwd), "rev-parse", "HEAD").stdout.strip()
+    sh(*GIT, "-C", str(cwd), "add", "--", *policy.ORCHESTRATOR_OWNED)
+    sh(*GIT, "-C", str(cwd), "commit", "-q", "-m", "chore(closing): seal the closing gate")
+    return sh(*GIT, "-C", str(cwd), "rev-parse", "HEAD").stdout.strip()
 
 
 def wait_ci(number: int) -> bool:
@@ -274,7 +331,7 @@ def main(argv=None) -> int:
         notify("itaruby agent: the queue has nothing left to do")
         return 0
     item_id, text = picked
-    branch = f"agent/{item_id.lower()}-{now()[:10]}"
+    branch = branch_name(item_id, now())
     push_ref(branch)
     rec = {"ts": now(), "item": item_id, "branch": branch}
     t0 = time.time()
@@ -303,11 +360,13 @@ def run_round(rec: dict, item_id: str, text: str, branch: str, a) -> str:
         rec.update(outcome="quota" if quota else "failed", reason=f"model ended {res['subtype']}")
         return rec["outcome"]
 
-    patch, before, after = round_diff()
-    if not patch.strip():
-        rec.update(outcome="no-change", reason=res["text"][:300])
+    rec["model_summary"] = res["text"][:2000]
+    changes, before, after = round_diff()
+    if not changes:
+        rec.update(outcome="no-change", reason="the model left no change")
         return "no-change"
-    bad = policy.diff_violations(patch, before, after)
+    bad = policy.diff_violations(changes, before, after)
+    bad += [f"{p}: ignored file left outside target/" for p in ignored_outside_target(WORKTREE)]
     if bad:
         rec.update(outcome="refused", reason="; ".join(bad)[:500])
         return "refused"
@@ -316,29 +375,28 @@ def run_round(rec: dict, item_id: str, text: str, branch: str, a) -> str:
         rec.update(outcome="refused", reason="public gate: " + tail[-400:])
         return "refused"
 
-    subject, _, body = res["text"].strip().partition("\n")
-    sh("git", "-C", str(WORKTREE), "switch", "-q", "-c", branch)
-    sh("git", "-C", str(WORKTREE), "add", "-A")
-    sh("git", "-C", str(WORKTREE), "commit", "-q", "-m", subject.strip()[:72], "-m",
-       body.strip() + f"\n\nAgent round for queue item {item_id}.")
+    paths = [c.path for c in changes]
+    subject, body = commit_text(item_id, paths)
+    sh(*GIT, "-C", str(WORKTREE), "switch", "-q", "-c", branch)
+    sh(*GIT, "-C", str(WORKTREE), "add", "-A")
+    sh(*GIT, "-C", str(WORKTREE), "commit", "-q", "-m", subject, "-m", body)
     sealed = seal(WORKTREE, a.judge_key)
     rec["sha"] = sealed
-    sh("git", "-C", str(WORKTREE), "push", "-q", "origin", push_ref(branch))
+    sh(*GIT, "-C", str(WORKTREE), "push", "-q", "origin", push_ref(branch))
+    subject, body = commit_text(item_id, paths, sealed)
     url = sh("gh", "pr", "create", "--repo", REPO, "--base", "main", "--head", branch,
-             "--title", subject.strip()[:72], "--body",
-             body.strip() + f"\n\nOpened by the itaruby agent (queue item `{item_id}`); "
-             f"sealed at `{sealed}`.", cwd=WORKTREE).stdout.strip()
+             "--title", subject, "--body", body, cwd=WORKTREE).stdout.strip()
     number = int(url.rstrip("/").rsplit("/", 1)[1])
     rec["pr"] = url
     if not wait_ci(number):
         rec.update(outcome="held", reason="CI is not green")
         return "held"
-    if a.no_merge:
+    if a.no_merge or not MERGE_ALLOWED:
         rec.update(outcome="ready", reason="supervised run: merge left to the owner")
         return "ready"
     data = merge_guard.gather(REPO, number, sealed)
     refused = merge_guard.refusals(data["pr"], data["checks"], data["statuses"], data["threads"],
-                                   data["files"], sealed, branch)
+                                   data["files"], sealed, branch, data["protection"])
     if refused:
         rec.update(outcome="held", reason="; ".join(refused)[:500])
         return "held"

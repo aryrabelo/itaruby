@@ -43,7 +43,7 @@ def refusals(pr: dict, checks: list[dict], statuses: list[dict], threads: list[d
              files: list[str], sealed_sha: str, expected_head_ref: str,
              protection: dict | None) -> list[str]:
     """Every reason not to merge; empty means merge, pinned to `sealed_sha`."""
-    out = protection_refusals(protection, [c.get("name") for c in checks])
+    out = protection_refusals(protection, [c.get("name") for c in checks] + [s.get("context") for s in statuses])
     head = pr.get("head", {}).get("sha")
     if not sealed_sha or head != sealed_sha:
         out.append(f"head is {head}, the sealed sha is {sealed_sha}")

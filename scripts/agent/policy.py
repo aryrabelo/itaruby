@@ -259,13 +259,22 @@ def parse_name_status_z(raw: str) -> list[tuple[str, str]]:
     return [(parts[i], parts[i + 1]) for i in range(0, len(parts) - 1, 2)]
 
 
+def unsafe_path(path: str) -> bool:
+    """A name that could break the PR text the orchestrator writes: a control
+    character (a newline starts a new Markdown line) or a backtick."""
+    return any(ord(ch) < 32 or ch in "`\x7f" for ch in path)
+
+
 def hunk_lines(patch: str) -> tuple[list[str], list[str], str]:
-    """(added, deleted, new mode) of a one-file `git diff --unified=0` patch."""
+    """(added, deleted, mode) of a one-file `git diff --unified=0` patch; the
+    mode is 120000 when any side of the change is a symlink (a retarget keeps
+    the mode and shows it only on the index line)."""
     added, deleted, mode, body = [], [], "100644", False
     for line in patch.splitlines():
         if not body:
-            m = re.match(r"(?:new file|new) mode (\d+)", line)
-            if m:
+            m = (re.match(r"(?:new file|deleted file|old|new) mode (\d+)", line)
+                 or re.match(r"index [0-9a-f]+\.\.[0-9a-f]+ (\d+)", line))
+            if m and mode != "120000":
                 mode = m.group(1)
             if line.startswith("Binary files") or line.startswith("GIT binary patch"):
                 deleted.append("<binary>")
@@ -292,7 +301,9 @@ def diff_violations(changes: list[Change], agents_before: str, agents_after: str
         if c.status not in ("A", "M", "D"):
             out.append(f"{c.path}: change of type {c.status} (only add, modify, delete)")
         if c.mode == "120000":
-            out.append(f"{c.path}: a symlink; a round adds none")
+            out.append(f"{c.path}: a symlink; a round adds or changes none")
+        if unsafe_path(c.path):
+            out.append(f"{c.path!r}: a path name unsafe for public text")
         if denied(c.path):
             out.append(f"{c.path}: part of the bar (policy.DENIED)")
             continue

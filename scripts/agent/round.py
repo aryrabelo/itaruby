@@ -2,13 +2,17 @@
 """One round of the itaruby self-improvement agent (issue #5, part 2).
 
 A round takes one item of the owner's queue (scripts/agent/queue.txt) from
-start to end: the model fixes and proves it in the round's own worktree, and
+start to end: the model fixes and proves it in the round's own clone, and
 this orchestrator, outside the model, judges the diff, measures the public
-corpora, seals, opens the PR, waits for CI and merges only through
-merge_guard. Every decision that can loosen the bar or publish is here, in
-code, never in the prompt.
+corpora, opens the PR and stops for the owner. Every decision that can loosen
+the bar or publish is here, in code, never in the prompt.
 
-    round.py              run one round (exit 0 done, 75 locked/busy, 3 stopped)
+Code the model wrote runs only through sandbox.run, as the shell user: its
+shell, and the build and the public gate (in a copy the model cannot write).
+The seal (SEAL_IN_ROUND) and the merge (MERGE_ALLOWED) stay off until the
+closing gates also run that way.
+
+    round.py              run one round (exit 0 done, 75 locked/busy, 3 stopped or refused)
     round.py --no-merge   stop after CI is green, outcome "ready" (supervised run)
     round.py --summary    the last rounds, one line each
 
@@ -26,6 +30,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,11 +44,17 @@ import stops  # noqa: E402
 
 REPO = "aryrabelo/itaruby"
 TRUSTED = HERE.parents[1]
-WORKTREE = Path(os.environ.get("ITA_AGENT_WORKTREE", Path.home() / ".cache/itaruby/agent/worktree"))
-MODEL_TMP = WORKTREE.parent / "tmp"
-# The orchestrator's own build of the round: the model can write the
-# worktree's target/, so nothing the orchestrator judges comes from there.
-ORCH_TARGET = stops.STATE / "target"
+# Outside the owner's home, which the sandbox cannot read: cargo looks for
+# .cargo/config.toml in every parent of its working directory.
+AGENT_ROOT = Path(os.environ.get("ITA_AGENT_ROOT", "/Users/Shared/itaruby-agent"))
+WORKTREE = AGENT_ROOT / "worktree"      # the round's own clone; the model writes here
+MODEL_TMP = AGENT_ROOT / "tmp"
+# The copy the build and the public gate run in: the model never writes it,
+# so the binary the gate judges is built from the tree that becomes the PR.
+GATE_SRC = AGENT_ROOT / "gate"
+GATE_TMP = AGENT_ROOT / "gate-tmp"
+PREFLIGHT_DIR = AGENT_ROOT / "preflight"
+GATE_COMMAND = "cargo build --release -p itaruby && scripts/public-gate.sh"
 LOCK = stops.STATE / "round.lock"
 GATE_BOX = Path(os.environ.get("ITA_GATE_BOX", Path.home() / ".cache/itaruby/gate-box"))
 QUEUE = HERE / "queue.txt"
@@ -51,10 +62,17 @@ MODEL = os.environ.get("ITA_AGENT_MODEL", "claude-opus-5-5")
 MAX_TURNS = 150
 MAX_BUDGET_USD = 20.0
 CI_TIMEOUT_S = 4 * 3600
-# The model's shell runs as the owner's user, and any same-user process can
-# read another's environment (README, "Known limit"). Until the shell runs as
-# its own user, every round stops at "ready" and the owner merges.
+# The owner merges every round's PR until the seal runs as the shell user too.
 MERGE_ALLOWED = False
+# The closing gates build and run the model's code, and today they run as the
+# owner, on the network, with the judge's key in their environment (seal()).
+# Until they run through sandbox.run, the round stops before sealing and the
+# owner seals after reading the diff (skill itaruby-selar-pr).
+SEAL_IN_ROUND = False
+# Full control for the owner and the shell user, inherited by everything
+# created below the directory (directory rights map to read/write on files).
+ACL_RIGHTS = ("list,add_file,search,add_subdirectory,delete_child,delete,readattr,writeattr,"
+              "readextattr,writeextattr,readsecurity,file_inherit,directory_inherit")
 BRANCH_RE = re.compile(r"^agent/[a-z0-9][a-z0-9._-]{0,60}$")
 # How the orchestrator reads the model's tree: never through an external diff
 # driver or a textconv filter, which could print a change as nothing. (The
@@ -90,6 +108,8 @@ def commit_text(item_id: str, paths: list[str], sealed: str | None = None) -> tu
     """(subject, body) of the round's commit and PR. Written by the orchestrator
     from the item id and the changed paths: the model's own words go to the
     local ledger only, never to a public surface."""
+    if any(policy.unsafe_path(p) for p in paths):
+        raise ValueError("a path name unsafe for public text")
     body = [f"Agent round for queue item `{item_id}`.", "", "Changed paths:"]
     body += [f"- `{p}`" for p in paths]
     if sealed:
@@ -217,17 +237,50 @@ def run_model(prompt: str, cwd: Path) -> dict:
         os.environ.update(saved)
 
 
+def own_root(path: Path, user: str | None) -> None:
+    """The agent's root: a real directory of the owner, closed to everyone but
+    the shell user's traversal. In a world-writable parent (/Users/Shared) a
+    directory someone else made first is refused, never adopted."""
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    st = os.lstat(path)
+    if not os.path.isdir(path) or os.path.islink(path) or st.st_uid != os.getuid() or st.st_mode & 0o077:
+        raise SystemExit(f"refusing {path}: not a private directory of this user")
+    if user and f"user:{user} allow search" not in sh("ls", "-led", str(path)).stdout:
+        sh("chmod", "+a", f"{user} allow search", str(path))
+
+
+def shared_dir(path: Path, user: str | None) -> None:
+    """A fresh, empty directory both the owner and the shell user control."""
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir()
+    if user:
+        for who in (pwd_name(), user):
+            sh("chmod", "+a", f"{who} allow {ACL_RIGHTS}", str(path))
+
+
+def pwd_name() -> str:
+    import pwd
+    return pwd.getpwuid(os.getuid()).pw_name
+
+
 def fresh_worktree() -> None:
     if not worktree_ok(WORKTREE, TRUSTED):
         raise SystemExit(f"refusing worktree {WORKTREE}: it overlaps the trusted checkout {TRUSTED}")
-    sh("git", "-C", str(TRUSTED), "fetch", "-q", "origin", "main")
-    if not (WORKTREE / ".git").exists():
-        WORKTREE.parent.mkdir(parents=True, exist_ok=True)
-        sh("git", "-C", str(TRUSTED), "worktree", "add", "-q", "--detach", str(WORKTREE), "origin/main")
-    sh("git", "-C", str(WORKTREE), "checkout", "-q", "--detach", "-f", "origin/main")
-    sh("git", "-C", str(WORKTREE), "clean", "-q", "-fdx", "-e", "target")
-    shutil.rmtree(MODEL_TMP, ignore_errors=True)
-    MODEL_TMP.mkdir(parents=True)
+    if Path(sandbox.owner_home()) in Path(os.path.realpath(AGENT_ROOT)).parents:
+        raise SystemExit(f"refusing {AGENT_ROOT}: inside the owner's home, which the sandbox cannot read")
+    user = sandbox.SHELL_USER
+    own_root(AGENT_ROOT, user)
+    if not (WORKTREE / ".git").is_dir():
+        shared_dir(WORKTREE, user)
+        url = sh(*GIT, "-C", str(TRUSTED), "remote", "get-url", "origin").stdout.strip()
+        sh(*GIT, "clone", "-q", url, str(WORKTREE))
+        # The shell user keeps write on the tree, never on the repository.
+        sh("chmod", "-RN", str(WORKTREE / ".git"))
+    sh(*GIT, "-C", str(WORKTREE), "fetch", "-q", "origin", "main")
+    sh(*GIT, "-C", str(WORKTREE), "checkout", "-q", "--detach", "-f", "origin/main")
+    sh(*GIT, "-C", str(WORKTREE), "clean", "-q", "-fdx", "-e", "target")
+    shared_dir(MODEL_TMP, user)
 
 
 def ignored_outside_target(worktree: Path) -> list[str]:
@@ -253,17 +306,43 @@ def round_diff(worktree: Path = WORKTREE, base: str = "origin/main") -> tuple[li
     return changes, before, after
 
 
-def public_gate(cwd: Path) -> tuple[bool, str]:
-    env = dict(os.environ, PUBLIC_COLUMN="m1", CARGO_TARGET_DIR=str(ORCH_TARGET))
-    b = sh("cargo", "build", "--release", "-p", "itaruby", cwd=cwd, env=env, check=False)
-    if b.returncode != 0:
-        return False, "release build failed"
-    g = sh("scripts/public-gate.sh", cwd=cwd, env=env, check=False, timeout=3600)
-    tail = "\n".join(g.stdout.splitlines()[-8:])
-    skips = [l for l in g.stdout.splitlines() if l.startswith("SKIP public")]
-    only_gitlab = skips and all("(gitlab-foss)" in l for l in skips)
-    ok = g.returncode == 0 or (g.returncode == 2 and only_gitlab)
-    return ok, tail
+def snapshot_tree(worktree: Path) -> str:
+    """The tree of everything the round leaves (ignored files excluded), written
+    through a private index so the worktree's own index is untouched."""
+    with tempfile.TemporaryDirectory() as t:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(t, "index"))
+        sh(*GIT, "-C", str(worktree), "add", "-A", env=env)
+        return sh(*GIT, "-C", str(worktree), "write-tree", env=env).stdout.strip()
+
+
+def stage_copy(worktree: Path, dest: Path, user: str | None) -> None:
+    """dest holds exactly the round's tree, plus its own target/ kept as a build
+    cache. The model has no write on dest; everything in it is replaced."""
+    tree = snapshot_tree(worktree)
+    if not dest.is_dir():
+        shared_dir(dest, user)
+    for entry in dest.iterdir():
+        if entry.name != "target":
+            shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()
+    archive = subprocess.Popen([*GIT, "-C", str(worktree), "archive", tree], stdout=subprocess.PIPE)
+    tar = subprocess.run(["tar", "-x", "-f", "-", "-C", str(dest)], stdin=archive.stdout, capture_output=True)
+    archive.stdout.close()
+    if archive.wait() != 0 or tar.returncode != 0:
+        raise RuntimeError(f"could not copy the round's tree into {dest}")
+
+
+def public_gate(worktree: Path) -> tuple[bool, str]:
+    """Build and run the public gate as the shell user, in the sandbox, on a copy."""
+    stage_copy(worktree, GATE_SRC, sandbox.SHELL_USER)
+    shared_dir(GATE_TMP, sandbox.SHELL_USER)
+    corpora = os.path.join(sandbox.owner_home(), ".local/share/itaruby/public-corpora")
+    rc, out = sandbox.run(GATE_COMMAND, GATE_SRC, GATE_TMP, timeout=3600,
+                          extra={"PUBLIC_COLUMN": "m1", "PUBLIC_CORPORA_ROOT": corpora})
+    lines = out.splitlines()
+    skips = [l for l in lines if l.startswith("SKIP public")]
+    only_gitlab = bool(skips) and all("(gitlab-foss)" in l for l in skips)
+    ok = rc == 0 or (rc == 2 and only_gitlab)
+    return ok, "\n".join(lines[-8:])
 
 
 def seal(cwd: Path, key_name: str) -> str:
@@ -310,6 +389,18 @@ def main(argv=None) -> int:
         print(summary())
         return 0
 
+    # First, before any state is touched: without the shell user proved
+    # against the real system, model-written code would run as the owner.
+    user = sandbox.SHELL_USER
+    refused = sandbox.user_refusals(user)
+    if not refused:
+        own_root(AGENT_ROOT, user)
+        shared_dir(PREFLIGHT_DIR, user)
+        refused = sandbox.preflight(PREFLIGHT_DIR / "root", PREFLIGHT_DIR / "tmp", user)
+    if refused:
+        print("refusing to start: " + "; ".join(refused), file=sys.stderr)
+        return 3
+
     fd = take_lock(LOCK)
     if fd is None:
         print("another round holds the lock", file=sys.stderr)
@@ -350,7 +441,10 @@ def main(argv=None) -> int:
 
 def run_round(rec: dict, item_id: str, text: str, branch: str, a) -> str:
     fresh_worktree()
-    res = run_model(prompt_for(item_id, text), WORKTREE)
+    try:
+        res = run_model(prompt_for(item_id, text), WORKTREE)
+    finally:
+        sandbox.reap(sandbox.SHELL_USER)
     rec["cost_usd"] = round(res["cost_usd"], 4)
     if res["subtype"] == "error_max_budget_usd":
         rec.update(outcome="budget", reason="max_budget_usd reached")
@@ -380,6 +474,13 @@ def run_round(rec: dict, item_id: str, text: str, branch: str, a) -> str:
     sh(*GIT, "-C", str(WORKTREE), "switch", "-q", "-c", branch)
     sh(*GIT, "-C", str(WORKTREE), "add", "-A")
     sh(*GIT, "-C", str(WORKTREE), "commit", "-q", "-m", subject, "-m", body)
+    if not SEAL_IN_ROUND:
+        rec["sha"] = sh(*GIT, "-C", str(WORKTREE), "rev-parse", "HEAD").stdout.strip()
+        sh(*GIT, "-C", str(WORKTREE), "push", "-q", "origin", push_ref(branch))
+        url = sh("gh", "pr", "create", "--repo", REPO, "--base", "main", "--head", branch, "--draft",
+                 "--title", subject, "--body", body, cwd=WORKTREE).stdout.strip()
+        rec.update(pr=url, outcome="unsealed", reason="the owner reads the diff, seals and merges")
+        return "unsealed"
     sealed = seal(WORKTREE, a.judge_key)
     rec["sha"] = sealed
     sh(*GIT, "-C", str(WORKTREE), "push", "-q", "origin", push_ref(branch))

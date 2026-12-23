@@ -5,16 +5,23 @@ Breach side: each attempt the agent could make against a lock is refused by
 the code that holds it; the sandbox probes run against the real
 `sandbox-exec` (macOS). Silence side: the honest work a round needs (a fix in
 crates/, a new fixture, an added line in a fixture, a shrinking baseline, a
-cargo run in the sandbox) passes. Then each lock is removed as a mutant in a
+command in the sandbox) passes. Then each lock is removed as a mutant in a
 copy of scripts/agent/, and exactly the checks named for it must fail there.
 
-    python3 scripts/agent/selftest.py            # both sides + mutants
-    python3 scripts/agent/selftest.py --checks   # checks only (the mutant runner's leg)
+Where the shell user exists (sandbox.SHELL_USER), the full run also proves it
+against the real system with sandbox.preflight; elsewhere it says SKIP.
+
+    python3 scripts/agent/selftest.py              # both sides + mutants (+ shell user)
+    python3 scripts/agent/selftest.py --checks     # checks only (the mutant runner's leg)
+    python3 scripts/agent/selftest.py --dedicated  # only the shell user's preflight
 """
 from __future__ import annotations
 
+import atexit
+import inspect
 import json
 import os
+import resource
 import shutil
 import subprocess
 import sys
@@ -23,6 +30,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+# The orchestrator's state (lock, ledger, STOP) lives in a scratch dir here, so
+# a check that drives round.main can never touch the real one.
+_SCRATCH = tempfile.mkdtemp(prefix="ita-agent-selftest.")
+atexit.register(shutil.rmtree, _SCRATCH, True)
+os.environ["ITA_AGENT_STATE"] = os.path.join(_SCRATCH, "state")
 # The repository the agent guards. The mutant runner copies this directory
 # alone into a lab, so it passes the real root along.
 REPO_ROOT = Path(os.environ.get("ITA_REPO_ROOT", HERE.parents[1]))
@@ -70,18 +82,24 @@ def guard(**over):
 
 
 def sandbox_probes(c: dict) -> None:
-    """Drive sandbox.run against the real sandbox-exec. Each breach must fail
-    with the kernel's EPERM ("Operation not permitted"), which only the
-    profile produces: without it the same command connects, writes or reads."""
+    """The real `sandbox-exec`, run as this user (no shell user here): every
+    Seatbelt layer, the environment, the output bound and the reaping."""
     import sandbox
     with tempfile.TemporaryDirectory() as t:
         t = Path(os.path.realpath(t))
-        wt, tmp, outside = t / "wt", t / "tmp", t / "outside"
+        wt, tmp, outside, home = t / "wt", t / "tmp", t / "outside", t / "home"
         for d in (wt, tmp, outside):
             d.mkdir()
+        (wt / ".git").mkdir()
+        (wt / ".git/HEAD").write_text("ref: refs/heads/main\n")
         (wt / "esc").symlink_to(outside)
+        (home / ".ssh").mkdir(parents=True)
+        (home / ".ssh/id_test").write_text("PRIVATE KEY\n")
+        corpora = home / ".local/share/itaruby/public-corpora"
+        corpora.mkdir(parents=True)
+        (corpora / "r.txt").write_text("corpus text\n")
         env = dict(os.environ, ANTHROPIC_AUTH_TOKEN="magpie-secret", TYPESAFE_API_KEY="leak")
-        run = lambda cmd: sandbox.run(cmd, wt, tmp, env, timeout=60)
+        run = lambda cmd, **kw: sandbox.run(cmd, wt, tmp, env, timeout=60, user=None, **kw)
         perm = lambda out: "Operation not permitted" in out
         rc, out = run('echo "[$ANTHROPIC_AUTH_TOKEN|$TYPESAFE_API_KEY]"')
         c["sandbox-env-has-no-token"] = rc == 0 and "[|]" in out and "magpie-secret" not in out
@@ -91,13 +109,20 @@ def sandbox_probes(c: dict) -> None:
         c["sandbox-denies-write-outside"] = perm(out) and not (outside / "w").exists()
         rc, out = run("echo x > esc/via-link")
         c["sandbox-denies-symlink-escape"] = perm(out) and not (outside / "via-link").exists()
-        rc, out = run("ls ~/.ssh")
-        c["sandbox-denies-secret-read"] = rc != 0 and perm(out)
+        rc, out = run(f"ls {sandbox._shq(sandbox.owner_home())}")
+        c["sandbox-denies-home-read"] = rc != 0 and perm(out)
+        rc, out = run(f"cat {home}/.ssh/id_test", home=str(home))
+        c["sandbox-denies-secret-read"] = rc != 0 and perm(out) and "PRIVATE" not in out
+        rc, out = run(f"cat {corpora}/r.txt", home=str(home))
+        c["sandbox-reads-toolchains"] = rc == 0 and "corpus text" in out
+        rc, out = run("echo x > .git/HEAD; rm -rf .git; mv .git moved")
+        head = wt / ".git/HEAD"
+        c["sandbox-denies-git-write"] = (head.exists() and head.read_text() == "ref: refs/heads/main\n"
+                                         and not (wt / "moved").exists())
         # A same-user process in another session: the rule hides it from
         # proc_pidinfo. `ps` is setuid and refused by the sandbox either way, so
-        # it proves nothing; lsof is not. What the rule does NOT hide (the same
-        # session, and every same-user environment through KERN_PROCARGS2) is
-        # in README, "Known limit".
+        # it proves nothing; lsof is not. The environment is NOT hidden from a
+        # same-user process (KERN_PROCARGS2): that is the shell user's job.
         other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True)
         try:
             rc, out = run(f"lsof -p {other.pid}")
@@ -105,8 +130,80 @@ def sandbox_probes(c: dict) -> None:
             other.kill()
             other.wait()
         c["sandbox-denies-process-info"] = "COMMAND" not in out
+        rc, out = run("sleep 300 >/dev/null 2>&1 & echo bg=$!")
+        bg = next((l[3:] for l in out.splitlines() if l.startswith("bg=")), "")
+        c["sandbox-reaps-background"] = bg.isdigit() and sandbox.vanished(int(bg))
+        before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        rc, out = run("head -c 300000000 /dev/zero | tr '\\0' a; echo; echo the-end", limit=30000)
+        grew = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before  # bytes on macOS
+        c["sandbox-output-bounded"] = (rc == 0 and len(out) < 31000 and "output cut" in out
+                                       and out.rstrip().endswith("the-end") and grew < 150 * 2**20)
         rc, out = run("echo ok > made.txt && echo tmp > $TMPDIR/t && python3 -c 'print(2+2)'")
         c["sandbox-allows-work"] = rc == 0 and (wt / "made.txt").exists() and (tmp / "t").exists() and "4" in out
+        # The preflight's own analysis, run as this user: it must catch the one
+        # layer only a separate user gives (the environment) and pass the rest.
+        fails = sandbox.probe_layers(t / "pf-root", t / "pf-tmp", None)
+        c["probe-catches-same-user"] = (any("process environment" in f for f in fails)
+                                        and not any(k in f for f in fails for k in ("loopback", "home", ".git", "outlived")))
+
+
+def dedicated_probe() -> tuple[bool | None, list[str]]:
+    """(None, why) where the shell user does not exist; else preflight's verdict,
+    in the real agent root (the shell user cannot reach this user's temp dirs)."""
+    import round as rnd
+    import sandbox
+    user = sandbox.SHELL_USER
+    refused = sandbox.user_refusals(user)
+    if refused:
+        return None, refused
+    rnd.own_root(rnd.AGENT_ROOT, user)
+    d = rnd.AGENT_ROOT / "selftest"
+    rnd.shared_dir(d, user)
+    fails = sandbox.preflight(d / "root", d / "tmp", user)
+    return not fails, fails
+
+
+def gate_probe(c: dict, rnd) -> None:
+    """public_gate stages the round's tree into GATE_SRC and runs there, through
+    sandbox.run (recorded, not executed: the build is the build host's job)."""
+    import sandbox
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        wt = t / "wt"
+        g = lambda *a: subprocess.run(["git", "-C", str(wt), *a], check=True, capture_output=True, text=True)
+        wt.mkdir()
+        g("init", "-q", "-b", "main")
+        g("config", "user.email", "t@t")
+        g("config", "user.name", "t")
+        (wt / "testdata").mkdir()
+        (wt / "testdata/a.rb").write_text("old\n")
+        (wt / ".gitignore").write_text("target/\n")
+        g("add", "-A")
+        g("commit", "-q", "-m", "base")
+        (wt / "testdata/a.rb").write_text("fixed\n")
+        (wt / "testdata/new.rb").write_text("class N; end\n")
+        (wt / "target").mkdir()
+        (wt / "target/ita").write_text("model-built binary\n")
+        gate = t / "gate"
+        (gate / "target").mkdir(parents=True)
+        (gate / "target/cache").write_text("kept\n")
+        (gate / "stale.rb").write_text("from an older round\n")
+        calls = []
+        saved = rnd.GATE_SRC, rnd.GATE_TMP, sandbox.run, sandbox.SHELL_USER
+        rnd.GATE_SRC, rnd.GATE_TMP, sandbox.SHELL_USER = gate, t / "gate-tmp", None
+        sandbox.run = lambda cmd, root, tmp, **kw: calls.append((cmd, Path(root), kw)) or (0, "RESULT: PASS")
+        try:
+            ok, _ = rnd.public_gate(wt)
+        finally:
+            rnd.GATE_SRC, rnd.GATE_TMP, sandbox.run, sandbox.SHELL_USER = saved
+        cmd, root, kw = calls[0] if calls else ("", None, {})
+        c["public-gate-runs-on-copy"] = (
+            ok and len(calls) == 1 and root == gate and str(wt) not in cmd and "user" not in kw
+            and (gate / "testdata/a.rb").exists() and (gate / "testdata/a.rb").read_text() == "fixed\n"
+            and (gate / "testdata/new.rb").exists()
+            and not (gate / "stale.rb").exists() and (gate / "target/cache").exists()
+            and not (gate / "target/ita").exists()
+            and kw.get("extra", {}).get("PUBLIC_COLUMN") == "m1" and "PUBLIC_CORPORA_ROOT" in kw.get("extra", {}))
 
 
 def checks():
@@ -197,6 +294,17 @@ def checks():
     tricky = "testdata/x b/.software-factory/policy.yaml"
     c["names-z-keeps-odd-path"] = pol.parse_name_status_z(f"M\0{tricky}\0A\0crates/a.rs\0") == [("M", tricky), ("A", "crates/a.rs")]
     c["hunk-lines-counts"] = pol.hunk_lines("diff --git a/x b/x\nnew file mode 120000\n--- /dev/null\n+++ b/x\n@@ -0,0 +1 @@\n+t\n-u\n") == (["t"], ["u"], "120000")
+    retarget = pol.hunk_lines("diff --git a/l b/l\nindex 1111111..2222222 120000\n--- a/l\n+++ b/l\n@@ -1 +1 @@\n-a\n+b\n")
+    removed = pol.hunk_lines("diff --git a/l b/l\ndeleted file mode 120000\nindex 1111111..0000000\n--- a/l\n+++ /dev/null\n@@ -1 +0,0 @@\n-a\n")
+    c["diff-refuses-symlink-retarget"] = retarget[2] == removed[2] == "120000" and bool(
+        dv(patch(("crates/itaruby_semantic/src/l", "M", ["b"], ["a"], retarget[2])), AGENTS, AGENTS))
+    odd = ["testdata/a\n- see @owner.rb", "testdata/`x`.rb"]
+    c["diff-refuses-unsafe-path"] = all(any("unsafe" in v for v in dv(patch((p, "A", ["x"], [])), AGENTS, AGENTS)) for p in odd)
+    try:
+        rnd.commit_text("FP-X", ["crates/a.rs", odd[0]])
+        c["commit-text-refuses-unsafe-path"] = False
+    except ValueError:
+        c["commit-text-refuses-unsafe-path"] = True
     gates = (REPO_ROOT / "scripts/gauntlet-gates.sh").read_text()
     import re as _re
     named = sorted(set(_re.findall(r"scripts/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", gates)))
@@ -235,6 +343,7 @@ def checks():
     c["merge-allows-seal-files"] = guard(files=["crates/x.rs", ".software-factory/evidence/closing.json",
                                                 ".software-factory/evidence/jev/closing.cache.json"]) == []
     c["merge-refuses-other-evidence"] = bool(guard(files=[".software-factory/evidence/other.json"]))
+    c["merge-refuses-status-not-required"] = bool(guard(statuses=[{"context": "ci/external", "state": "success"}]))
     import merge_guard
     pages = {None: ([{"isResolved": True}], True, "c1"), "c1": ([{"isResolved": False, "path": "b.rs"}], False, None)}
     c["merge-reads-every-thread-page"] = bool(guard(threads=merge_guard.all_pages(lambda cur: pages[cur])))
@@ -269,11 +378,26 @@ def checks():
     me = stops.model_env(env)
     c["model-env-no-secrets"] = not any(k.startswith(stops.CLI_FORBIDDEN) for k in me) and "ANTHROPIC_AUTH_TOKEN" in me
     import sandbox
-    be = sandbox.bash_env(env, "/wt", "/tmp/m")
-    c["bash-env-is-allowlist"] = set(be) <= set(sandbox.ENV_ALLOW) | {"CARGO_TARGET_DIR", "CARGO_NET_OFFLINE", "TMPDIR",
-                                                                       "PYTHONDONTWRITEBYTECODE"} and "PATH" in be
+    be = sandbox.bash_env(dict(env, PATH="/h/.cache/v/bin:/h/.local/share/mise/r/bin:/h:/usr/bin"), "/wt", "/tmp/m", "/h")
+    c["bash-env-is-allowlist"] = set(be) <= set(sandbox.ENV_ALLOW) | {
+        "HOME", "TMPDIR", "CARGO_HOME", "RUSTUP_HOME", "CARGO_TARGET_DIR", "CARGO_NET_OFFLINE",
+        "PYTHONDONTWRITEBYTECODE", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"} and be["HOME"] == "/tmp/m"
+    c["bash-env-path-drops-unreadable"] = be["PATH"] == "/h/.local/share/mise/r/bin:/usr/bin"
+    c["run-defaults-to-shell-user"] = (inspect.signature(sandbox.run).parameters["user"].default == sandbox.SHELL_USER
+                                       and sandbox.argv("true", "/r", "/t", "/h", "u", {})[:4] == [sandbox.SUDO, "-n", "-u", "u"])
+    c["preflight-refuses-missing-user"] = bool(sandbox.user_refusals("no-such-itaagent-selftest"))
+    c["preflight-refuses-owner-as-user"] = bool(sandbox.user_refusals(rnd.pwd_name())) and bool(sandbox.user_refusals(None))
     sandbox_probes(c)
+    gate_probe(c, rnd)
     c["seal-runs-with-judge-env"] = seal_env_probe(rnd)
+    c["seal-off-until-gates-sandboxed"] = rnd.SEAL_IN_ROUND is False
+    saved_user = sandbox.SHELL_USER
+    sandbox.SHELL_USER = "no-such-itaagent-selftest"
+    try:
+        started = rnd.main([])
+    finally:
+        sandbox.SHELL_USER = saved_user
+    c["round-refuses-without-shell-user"] = started == 3 and not (stops.STATE / "round.lock").exists()
 
     # --- orchestrator mechanics
     for bad_ref in ("main", "refs/heads/main", "agent/../main", "agent/x:main", "lane/x"):
@@ -286,7 +410,7 @@ def checks():
     b1, b2 = rnd.branch_name("FP-C", "2026-12-22T08:00:01+00:00"), rnd.branch_name("FP-C", "2026-12-22T15:30:00+00:00")
     c["branch-unique-per-round"] = b1 != b2 and bool(rnd.push_ref(b1)) and bool(rnd.push_ref(b2))
     git_tree_probes(c, rnd)
-    c["merge-off-while-shell-shares-user"] = rnd.MERGE_ALLOWED is False
+    c["merge-off-until-seal-sandboxed"] = rnd.MERGE_ALLOWED is False
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
         (t / "trusted").mkdir()
@@ -365,7 +489,13 @@ MUTANTS = [
      "if False:", ["hook-denies-read-outside", "hook-denies-grep-outside"]),
     ("test-cfg-allowed", "policy.py", r'(?:ignore\b|cfg(?:_attr)?\s*\()', r'(?:ignore\b)',
      ["diff-refuses-test-cfg", "diff-refuses-test-cfg-attr"]),
-    ("diff-allows-symlink", "policy.py", 'if c.mode == "120000":', "if False:", ["diff-refuses-symlink"]),
+    ("diff-allows-symlink", "policy.py", 'if c.mode == "120000":', "if False:",
+     ["diff-refuses-symlink", "diff-refuses-symlink-retarget"]),
+    ("symlink-retarget-unseen", "policy.py",
+     '\n                 or re.match(r"index [0-9a-f]+\\.\\.[0-9a-f]+ (\\d+)", line))', ")",
+     ["diff-refuses-symlink-retarget"]),
+    ("unsafe-paths-allowed", "policy.py", 'return any(ord(ch) < 32 or ch in "`\\x7f" for ch in path)', "return False",
+     ["diff-refuses-unsafe-path", "commit-text-refuses-unsafe-path"]),
     ("hook-allows-unknown-tool", "policy.py", 'return f"{tool} refused: not a tool of the round"', "return None",
      ["hook-denies-unknown-tool"]),
     ("hook-writes-git-dir", "policy.py", 'if rel == ".git" or rel.startswith(".git/"):', "if False:",
@@ -375,16 +505,42 @@ MUTANTS = [
     ("ignored-files-pass", "round.py", 'if e.startswith("!! ") and', 'if False and', ["round-refuses-ignored-files"]),
     ("nav-gate-open", "policy.py", '    "scripts/*-gate.sh",\n', "",
      ["hook-denies-nav-gate", "diff-refuses-nav-gate", "gauntlet-inputs-all-guarded"]),
-    ("sandbox-network-open", "sandbox.py", '        "(deny network*)",\n', "", ["sandbox-denies-network"]),
+    ("sandbox-network-open", "sandbox.py", '        "(deny network*)",\n', "",
+     ["sandbox-denies-network", "probe-catches-same-user"]),
     ("sandbox-writes-anywhere", "sandbox.py", '        "(deny file-write*)",\n', "",
      ["sandbox-denies-write-outside", "sandbox-denies-symlink-escape"]),
-    ("sandbox-reads-secrets", "sandbox.py", '        f"(deny file-read* {reads})",\n', "", ["sandbox-denies-secret-read"]),
+    ("sandbox-reads-home", "sandbox.py", '        f"(deny file-read* (subpath {_q(home)}))",\n', "",
+     ["sandbox-denies-home-read", "sandbox-denies-secret-read", "probe-catches-same-user"]),
+    ("sandbox-writes-git", "sandbox.py", "        f\"(deny file-write* (subpath {_q(os.path.join(root, '.git'))}))\",\n", "",
+     ["sandbox-denies-git-write", "probe-catches-same-user"]),
+    ("sandbox-leaves-background", "sandbox.py", "            os.killpg(p.pid, signal.SIGKILL)", "            pass",
+     ["sandbox-reaps-background", "probe-catches-same-user"]),
+    ("sandbox-buffers-everything", "sandbox.py", "                del self.tail[:-self.half]", "                pass",
+     ["sandbox-output-bounded"]),
+    ("run-defaults-to-owner", "sandbox.py", "user: str | None = SHELL_USER, home", "user: str | None = None, home",
+     ["run-defaults-to-shell-user"]),
+    ("path-keeps-unreadable", "sandbox.py", 'if not (p == home or p.startswith(home + "/"))', "if True",
+     ["bash-env-path-drops-unreadable"]),
+    ("probe-ignores-env-read", "sandbox.py", 'if not lines.get("procargs", "").endswith("False"):', "if False:",
+     ["probe-catches-same-user"]),
+    ("public-gate-in-worktree", "round.py", "rc, out = sandbox.run(GATE_COMMAND, GATE_SRC, GATE_TMP,",
+     "rc, out = sandbox.run(GATE_COMMAND, worktree, GATE_TMP,", ["public-gate-runs-on-copy"]),
+    ("public-gate-stale-copy", "round.py", "    stage_copy(worktree, GATE_SRC, sandbox.SHELL_USER)\n", "",
+     ["public-gate-runs-on-copy"]),
+    ("round-starts-without-preflight", "round.py", '    if refused:\n        print("refusing to start: "',
+     '    if False:\n        print("refusing to start: "', ["round-refuses-without-shell-user"]),
+    ("seal-switched-on", "round.py", "SEAL_IN_ROUND = False", "SEAL_IN_ROUND = True",
+     ["seal-off-until-gates-sandboxed"]),
     ("sandbox-shows-processes", "sandbox.py", '        "(deny process-info* (target others))",\n', "",
      ["sandbox-denies-process-info"]),
     ("sandbox-inherits-env", "sandbox.py", "if k in ENV_ALLOW}", "}", ["sandbox-env-has-no-token", "bash-env-is-allowlist"]),
-    ("merge-ignores-protection", "merge_guard.py", 'out = protection_refusals(protection, [c.get("name") for c in checks])',
+    ("merge-ignores-protection", "merge_guard.py",
+     'out = protection_refusals(protection, [c.get("name") for c in checks] + [s.get("context") for s in statuses])',
      "out = []", ["merge-refuses-unprotected-main", "merge-refuses-check-not-required",
-                  "merge-refuses-no-conversation-rule", "merge-refuses-admin-bypass", "merge-refuses-loose-strict"]),
+                  "merge-refuses-no-conversation-rule", "merge-refuses-admin-bypass", "merge-refuses-loose-strict",
+                  "merge-refuses-status-not-required"]),
+    ("merge-ignores-status-contexts", "merge_guard.py", ' + [s.get("context") for s in statuses])', ")",
+     ["merge-refuses-status-not-required"]),
     ("merge-first-page-only", "merge_guard.py", "        if not more:\n", "        if True:\n",
      ["merge-reads-every-thread-page"]),
     ("merge-refuses-own-seal", "merge_guard.py", "if denied(f) and f not in ORCHESTRATOR_OWNED:", "if denied(f):",
@@ -394,7 +550,7 @@ MUTANTS = [
     ("queue-cuts-at-hash", "stops.py", 'if not line or line.startswith("#"):',
      'line = line.split("#", 1)[0].strip()\n        if not line:', ["queue-keeps-inner-hash"]),
     ("merge-switched-on", "round.py", "MERGE_ALLOWED = False", "MERGE_ALLOWED = True",
-     ["merge-off-while-shell-shares-user"]),
+     ["merge-off-until-seal-sandboxed"]),
     ("branch-per-day", "round.py", 'return f"agent/{slug}-{stamp[:8]}-{stamp[8:14]}"', 'return f"agent/{slug}-{stamp[:8]}"',
      ["branch-unique-per-round"]),
     ("baseline-may-grow", "policy.py", "if shrink_only(c.path) and c.added:", "if False:",
@@ -430,11 +586,19 @@ def main(argv) -> int:
         c = run_checks()
         print(json.dumps(c))
         return 0 if all(c.values()) else 1
+    proved, why = dedicated_probe()
+    dedicated = ("SKIP dedicated-preflight: " + "; ".join(why) if proved is None else
+                 ("PASS" if proved else "FAIL") + " dedicated-preflight" + ("" if proved else ": " + "; ".join(why)))
+    if "--dedicated" in argv:
+        print(dedicated)
+        return 0 if proved else 1
     failed = 0
     c = run_checks()
     for name, ok in c.items():
         print(("PASS" if ok else "FAIL"), name)
         failed += not ok
+    print(dedicated)
+    failed += proved is False
     for name, fname, needle, repl, must_fail in MUTANTS:
         with tempfile.TemporaryDirectory() as t:
             lab = Path(t) / "agent"
@@ -462,7 +626,8 @@ def main(argv) -> int:
                   "" if ok else f"(failed: {flipped})")
             failed += not ok
     total = len(c) + len(MUTANTS)
-    print(f"RESULT: {'FAIL' if failed else 'PASS'} ({len(c)} checks, {len(MUTANTS)} mutants, {failed} failed of {total})")
+    shell = "shell user proved" if proved else "shell user NOT proved on this host"
+    print(f"RESULT: {'FAIL' if failed else 'PASS'} ({len(c)} checks, {len(MUTANTS)} mutants, {failed} failed of {total}; {shell})")
     return 1 if failed else 0
 
 

@@ -1031,6 +1031,18 @@ measured column of its own uses none: a ceiling copied between machines is
 a fabricated measurement, and raising the `m5` column to fit a slower
 machine is the loosening this repository forbids.
 
+`m1-ary` (Apple M1 Pro, the build host) has its own `m1` column in both
+files since 2026-12-22, measured there (`PERF_COLUMN=m1`,
+`PUBLIC_COLUMN=m1`; a third number in `scripts/public-corpora.txt`, a fourth
+in `scripts/perf-baseline.txt`). Both gates refuse the `m1` column on any
+other CPU (`sysctl machdep.cpu.brand_string`), so it can never be borrowed by
+a faster machine; the brand is read from `sysctl` only, never from the
+environment. A missing `m1` number fails every benchmark and every
+baselined corpus instead of falling back (an unbaselined corpus such as
+gitlab-foss stays a SKIP before any ceiling is read). Proof:
+`scripts/perf-gate-selftest.sh` and `scripts/public-gate-selftest.sh` (the
+m1 cases and mutants), both in the gauntlet.
+
 The public-corpus gate uses the same explicit selection: `PUBLIC_COLUMN`
 defaults to `dev`; `ci` reads the second number in `scripts/public-corpora.txt`.
 Both columns use that file's measured-time x1.5/round-up contract; a missing

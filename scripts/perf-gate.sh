@@ -9,11 +9,12 @@
 # scripts/corpus-baseline.txt already uses for diagnostics, and it survives
 # a clean clone.
 #
-# Two columns because a hosted runner is not a measurement instrument: it
-# is shared, throttled, and several times slower than a dev machine. The
-# loose CI column exists to catch an order-of-magnitude regression, which
-# is the failure this gate is really for; the tight dev column is the one
-# that ratchets.
+# Three columns. A hosted runner is not a measurement instrument: it is
+# shared, throttled, and several times slower than a dev machine, so the
+# loose CI column exists to catch an order-of-magnitude regression, which is
+# the failure this gate is really for. The tight dev column (m5) and the m1
+# column (the build host, Apple M1 Pro only) are the ones that ratchet, each
+# measured on its own machine.
 #
 # Slack is debt, not margin (AGENTS.md, binding): when the dev column
 # measures comfortably below its ceiling, tighten the ceiling in the same
@@ -31,12 +32,25 @@ BASELINE=scripts/perf-baseline.txt
 # it exists to catch. Measured on this repository the first time this ran.
 COLUMN=${PERF_COLUMN:-dev}
 case $COLUMN in
-  ci | dev) ;;
+  ci | dev | m1) ;;
   *)
-    echo "perf gate: FAIL — PERF_COLUMN must be 'ci' or 'dev', got '$COLUMN'" >&2
+    echo "perf gate: FAIL — PERF_COLUMN must be 'ci', 'dev' or 'm1', got '$COLUMN'" >&2
     exit 1
     ;;
 esac
+
+# A column measured on one CPU is a fabricated measurement on another
+# (AGENTS.md), so the m1 column (Apple M1 Pro, the build host) refuses to run
+# anywhere else; scripts/public-gate.sh holds the same binding. The brand
+# comes from `sysctl` and nothing else: no environment variable can claim it
+# (the selftest shadows `sysctl` on PATH instead).
+if [ "$COLUMN" = m1 ]; then
+  have=$(sysctl -n machdep.cpu.brand_string 2>/dev/null; true)
+  if [ "$have" != "Apple M1 Pro" ]; then
+    echo "perf gate: FAIL — column m1 was measured on Apple M1 Pro; this machine is ${have:-unknown}" >&2
+    exit 1
+  fi
+fi
 
 # `--no-run`: compare only, against measurements a previous step already
 # produced. CI uses it so that the workflow itself names `cargo bench` on
@@ -76,16 +90,19 @@ python3 - "$BASELINE" "$COLUMN" <<'PY'
 import json, os, sys
 
 baseline_path, column = sys.argv[1], sys.argv[2]
-col = 1 if column == "ci" else 2
+col = {"ci": 1, "dev": 2, "m1": 3}[column]
 
 rows = []
 for line in open(baseline_path, encoding="utf-8"):
     line = line.split("#", 1)[0].strip()
     if line:
         parts = line.split()
-        if len(parts) != 3:
+        if len(parts) not in (3, 4):
             sys.exit(f"perf gate: FAIL - malformed baseline row: {parts}")
-        rows.append((parts[0], int(parts[col])))
+        ceiling = parts[col] if col < len(parts) else None
+        if ceiling is None:
+            sys.exit(f"perf gate: FAIL - {parts[0]} has no {column} ceiling measured; never copy another column")
+        rows.append((parts[0], int(ceiling)))
 
 if not rows:
     sys.exit("perf gate: FAIL - baseline file declares no benchmark")

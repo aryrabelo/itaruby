@@ -76,7 +76,7 @@ while IFS= read -r raw || [[ -n $raw ]]; do
     esac
   done
   if (( ! opts_ok )) || [[ ! $id =~ ^[A-Za-z0-9._-]+$ || -z $url || ! $sha =~ ^[0-9a-f]{40}$ ||
-        ! ${fields[3]} =~ ^[0-9]+([.][0-9]+)?(:[0-9]+([.][0-9]+)?)?$ ||
+        ! ${fields[3]} =~ ^[0-9]+([.][0-9]+)?(:[0-9]+([.][0-9]+)?){0,2}$ ||
         -z $clone_dir || $clone_dir == /* || $clone_dir == . || $clone_dir == .. ]]; then
     printf 'FAIL public corpus restore: malformed repo line for %q in %s\n' "$id" "$CORPORA_FILE" >&2
     exit 64

@@ -337,12 +337,18 @@ while read -r id url sha ceiling opts; do
   # real measured number per machine, set to measured time x1.5 (rounded up)
   # when the baseline was anchored — never invented. A missing CI number
   # fails closed: another machine's column is not a fallback measurement.
-  IFS=: read -r dev_ceiling ci_ceiling m1_ceiling ceiling_rest <<<"$ceiling"
-  case $COLUMN in
-    dev) limit=$dev_ceiling ;;
-    ci)  limit=$ci_ceiling ;;
-    m1)  limit=$m1_ceiling ;;
-  esac
+  # The whole field is checked before it is split: `read` would hide a
+  # trailing empty number, shift a leading one into a neighbour's column and
+  # drop a fourth one into ceiling_rest, so CEILING_RE is the only guard here.
+  limit=
+  if [[ $ceiling =~ $CEILING_RE ]]; then
+    IFS=: read -r dev_ceiling ci_ceiling m1_ceiling ceiling_rest <<<"$ceiling"
+    case $COLUMN in
+      dev) limit=$dev_ceiling ;;
+      ci)  limit=$ci_ceiling ;;
+      m1)  limit=$m1_ceiling ;;
+    esac
+  fi
   if [[ ! $ceiling =~ $CEILING_RE ]]; then
     bad "public time ceiling ($id): malformed ceiling $ceiling (<dev>[:<ci>[:<m1>]], no empty number)"
   elif [[ -z $limit ]]; then

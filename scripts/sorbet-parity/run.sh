@@ -14,7 +14,7 @@
 # sorbet-runtime -v 0.6.13437`.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-: "${ITA_BIN:?set ITA_BIN to the ita binary under test}"
+[ -n "${ITA_BIN:-}" ] || { echo "set ITA_BIN to the ita binary under test" >&2; exit 64; }
 [ -x "$ITA_BIN" ] || { echo "ITA_BIN=$ITA_BIN is not executable" >&2; exit 64; }
 export PARITY_OUT=${PARITY_OUT:-$PWD/target/sorbet-parity}
 mkdir -p "$PARITY_OUT"

@@ -373,10 +373,11 @@ TCONSTS = ["T::Sig", "T::Sig::WithoutRuntime", "T::Helpers", "T::Generic", "T::S
            "T::Boolean", "T::Array", "T::Hash", "T::Set", "T::Range", "T::Class", "T::Module", "T::Enumerable",
            "T::Enumerator", "T::Enumerator::Lazy", "T::Enumerator::Chain", "T::Utils", "T::Types::Base",
            "T::Types::Simple", "T::Private", "T::Configuration",
-           "T::Props::CustomType", "T::Sig::WithoutRuntime"]
+           "T::Props::CustomType"]
 # Not defined by sorbet-runtime 0.6.13437 (MRI raises NameError; measured 2026-12-22),
 # so E0104 on them is a true positive: each is a bug-side probe.
-for c in ["T::NonForcingConstants", "T::Struct::ActsAsComparable", "T::InterfaceWrapper"]:
+TCONSTS_ABSENT = ["T::NonForcingConstants", "T::Struct::ActsAsComparable", "T::InterfaceWrapper"]
+for c in TCONSTS_ABSENT:
     P("tconst_absent_" + c.replace("::", "_"), "tconst", f"{c}\n", "T::Sig\n", strip=False)
 for c in TCONSTS:
     P("tconst_" + c.replace("::", "_"), "tconst", f"{c}::NoSuchThing\n", f"{c}\n", strip=False)

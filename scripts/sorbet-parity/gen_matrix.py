@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Generates MATRIX-table.md (section 1 of MATRIX.md) from results.json plus the
 hand classification below. Evidence columns are pulled from the probe results."""
-import json, os, re
+import json, os, re, sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get("PARITY_OUT", Path(__file__).resolve().parents[2] / "target/sorbet-parity"))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from probes_def import TCONSTS, TCONSTS_ABSENT  # noqa: E402
+
+ROOT = Path(os.environ.get("PARITY_OUT", HERE.parents[1] / "target/sorbet-parity"))
 R = json.loads((ROOT / "results.json").read_text())
 
 CK = "check.rs"
@@ -149,7 +153,7 @@ for k in ["is_a", "kind_of", "instance_of", "is_a_early_return", "is_a_ternary_e
 SIG_FLOW = ["is_a_early_return", "is_a_ternary", "and_and", "bang_bang", "assign_in_cond", "unless_nil", "case_when",
             "local_is_a_early_return", "local_unless_return_nil", "local_ternary_else", "local_if_truthy", "local_or_default",
             "local_early_raise", "local_case_in"]
-for k in SIG_FLOW:
+for k in SIG_FLOW + ["rbs_as_cast"]:
     ROWS.append((f"narrowing → `sig` param: `{k}`", [f"flowcall_sig_{k}"], "7002 on literal", "PARITY", "lit", ""))
 HARM_RBS = {"and_and", "bang_bang", "case_when", "local_is_a_early_return", "local_or_default"}
 for k in SIG_FLOW + ["rbs_as_cast"]:
@@ -163,6 +167,8 @@ ROWS += [
  ("RBS `#:` types consumer", ["rbs_types_consumer"], "7003", "PARTIAL", "cw", "closed world only"),
  ("RBS `#: Integer` above `attr_reader` (Sorbet's accepted form)", ["rbs_attr_above"], "7003", "SILENT-SAFE", "rbsparse", "attr type not read"),
  ("RBS trailing `attr_reader :x #: Integer`", ["rbs_attr"], "7007 on ok too", "PARITY", "rbsparse", "Sorbet 0.6.13437 reads it as an assertion on the args (7007); ita E0105 warning: both reject"),
+ ("RBS method form `#: -> Integer` above `attr_reader`", ["rbs_attr_sig_style"], "3550 on ok too", "SILENT-SAFE", "rbsparse",
+  "both sides carry the form Sorbet rejects (3550) on purpose; they differ by the call. ita reads no attr type: the Integer#upcase MRI raises on is missed"),
  ("RBS param of an RBI-only superclass", ["rbs_rbi_superclass_compat"], "7002", "PARITY", "rbs", "TRIAGE shape no longer FPs here"),
  # Files/config
  ("`# typed: ignore`", ["sigil_ignore"], "skips file", "PARTIAL", "cfg", "ita still checks (CW E0101, runtime-true)"),
@@ -187,10 +193,17 @@ ROWS += [
  ("7034 unnecessary `&.`", ["err_7034_unneeded_safe_nav"], "7034", "RUNTIME-GAP", "none", "lint"),
  ("7004 core arity", ["err_arity_core"], "7004", "PARITY", "lit", "E0102"),
 ]
-# Missing T constants (correct code, E0104)
-for c in ["T_Utils", "T_Configuration", "T_Types_Simple", "T_Props_Serializable", "T_Props_Constructor", "T_Props_CustomType", "T_Enumerator_Chain"]:
-    ROWS.append((f"`{c.replace('_', '::').replace('T::Props::CustomType', 'T::Props::CustomType')}` reference",
-                 [f"tconst_{c}"], "-", "HARMFUL", "inv", "E0104 on a constant sorbet-runtime defines"))
+# T constants: ok references the constant, bug a member under it that does not exist.
+# Measured 2026-12-22 at 5df94d0: every ok side silent (the 2026-10-20 HARMFUL rows are fixed).
+for c in TCONSTS:
+    ROWS.append((f"`{c}` reference", [f"tconst_{c.replace('::', '_')}"], "5002", "PARITY", "inv",
+                 "E0104 on `NoSuchThing` under it, ok silent"))
+for c in TCONSTS_ABSENT:
+    ROWS.append((f"`{c}` (not in sorbet-runtime 0.6.13437)", [f"tconst_absent_{c.replace('::', '_')}"], "5002", "PARITY", "inv",
+                 "E0104, MRI NameError"))
+# Every recorded probe has a row: a probe outside the table is a regression nobody reads.
+_unclassified = sorted(set(R) - {p for row in ROWS for p in row[1]})
+assert not _unclassified, f"probes without a matrix row: {_unclassified}"
 
 
 def ita_s(r, key="ita"):

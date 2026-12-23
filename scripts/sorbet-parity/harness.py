@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Sorbet-parity probe harness. Writes probes/<name>/{bug,ok,bug_s,ok_s}/,
-runs sorbet (pinned 0.6.13437 static), MRI+sorbet-runtime, and ita check,
-and records results.json. Probe definitions live in probes_def.py."""
+runs sorbet (pinned 0.6.13437 static, unsuffixed variants only), MRI +
+sorbet-runtime and `ita check` (with and without the Gemfile) on every
+variant, and records results.json with every command's exit status, so
+check.py can tell a tool failure from a clean run. Probe definitions live in
+probes_def.py."""
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -14,7 +17,7 @@ LOCK = ("GEM\n  remote: https://rubygems.org/\n  specs:\n    sorbet-runtime (0.6
         "PLATFORMS\n  ruby\n\nDEPENDENCIES\n  sorbet-runtime\n")
 
 SIG_LINE = re.compile(r'^\s*(sig\b.*|T::Sig::WithoutRuntime\.sig.*|extend T::Sig|extend T::Helpers|'
-                      r'abstract!|interface!|sealed!|final!)\s*$')
+                      r'abstract!|interface!|sealed!|final!|requires_ancestor\b.*)\s*$')
 UNWRAP = ("T.let(", "T.cast(", "T.must(", "T.must_because(", "T.assert_type!(", "T.unsafe(")
 
 
@@ -34,6 +37,16 @@ def unwrap_calls(src):
                     first_end = k
                 k += 1
             inner_end = first_end if first_end is not None else k - 1
+            if name == "T.must_because(":  # its reason block goes with it
+                b = k
+                while b < len(src) and src[b] == " ":
+                    b += 1
+                if b < len(src) and src[b] == "{":
+                    depth, b = 1, b + 1
+                    while b < len(src) and depth:
+                        depth += {"{": 1, "}": -1}.get(src[b], 0)
+                        b += 1
+                    k = b
             src = src[:i] + src[j:inner_end].strip() + src[k:]
     return src
 
@@ -72,12 +85,20 @@ def materialize(d, files, sigil, stripped, config):
     (d / "sorbet/config").write_text(config)
 
 
+# The flow probes branch on ENV.key?("NOPE_Q") so that inference sees a union
+# while the runtime takes one known arm; the caller's environment never
+# decides which arm that is.
+CHILD_ENV = {k: v for k, v in os.environ.items() if k != "NOPE_Q"}
+
+
 def run(cmd, cwd, timeout=30):
+    """(exit status, output). A timeout is status None: no command ran to an
+    answer, and check.py reports it as a tool failure, never as a raise."""
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=CHILD_ENV)
         return r.returncode, (r.stdout + r.stderr)
     except subprocess.TimeoutExpired:
-        return -9, "TIMEOUT"
+        return None, "TIMEOUT"
 
 
 def srb_codes(out):
@@ -128,12 +149,14 @@ def main(only=None):
                 r = {}
                 if not stripped:
                     rc, out = run([str(SORBET)], d)
-                    r["srb"] = srb_msgs(out) or ([out.strip()[-300:]] if rc not in (0,) else [])
-                    if p.get("mri", True):
-                        rc, out = run(["ruby", "-r" + str(HERE / "pin_runtime.rb"), p.get("entry", "main.rb")], d, 15)
-                        lines = [l for l in out.splitlines() if l.strip()]
-                        r["mri"] = {"rc": rc, "out": lines[:3]}
+                    r["srb_rc"] = rc
+                    r["srb"] = srb_msgs(out) or ([out.strip()[-300:]] if rc != 0 else [])
+                if p.get("mri", True):
+                    rc, out = run(["ruby", "-r" + str(HERE / "pin_runtime.rb"), p.get("entry", "main.rb")], d, 15)
+                    lines = [l for l in out.splitlines() if l.strip()]
+                    r["mri"] = {"rc": rc, "out": lines[:3]}
                 rc, out = run([str(ITA), "check", "--format=json", "."], d)
+                r["ita_rc"] = rc
                 r["ita"] = ita_diags(out)
                 if rc not in (0, 1):
                     r["ita_raw"] = out[-400:]
@@ -143,7 +166,10 @@ def main(only=None):
                     shutil.rmtree(cw)
                 shutil.copytree(d, cw, ignore=shutil.ignore_patterns("Gemfile", "Gemfile.lock", "RESULT.json"))
                 rc, out = run([str(ITA), "check", "--format=json", "."], cw)
+                r["ita_cw_rc"] = rc
                 r["ita_cw"] = ita_diags(out)
+                if rc not in (0, 1):
+                    r["ita_cw_raw"] = out[-400:]
                 (d / "RESULT.json").write_text(json.dumps(r, indent=1))
                 rec[key] = r
         results[name] = rec

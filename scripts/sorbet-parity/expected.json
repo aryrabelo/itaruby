@@ -10,7 +10,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -20,7 +21,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "config_ignore_dir": {
@@ -275,7 +277,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -285,7 +288,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flow_inferred_and_and": {
@@ -565,7 +569,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -575,7 +580,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_assign_in_cond": {
@@ -599,7 +605,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -609,7 +616,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_bang_bang": {
@@ -633,7 +641,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -643,7 +652,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_case_when": {
@@ -667,7 +677,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -677,7 +688,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_is_a_early_return": {
@@ -701,7 +713,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -711,7 +724,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_is_a_ternary": {
@@ -735,7 +749,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -745,7 +760,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_local_case_in": {
@@ -769,7 +785,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -781,7 +798,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_local_early_raise": {
@@ -805,7 +823,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -815,7 +834,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_local_if_truthy": {
@@ -839,7 +859,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -849,7 +870,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_local_is_a_early_return": {
@@ -873,7 +895,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -883,7 +906,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_local_or_default": {
@@ -907,7 +931,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -917,7 +942,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_local_ternary_else": {
@@ -941,7 +967,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -951,7 +978,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_local_unless_return_nil": {
@@ -975,7 +1003,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -985,7 +1014,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_rbs_as_cast": {
@@ -1009,7 +1039,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1021,7 +1052,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_rbs_unless_nil": {
@@ -1045,7 +1077,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1055,7 +1088,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_and_and": {
@@ -1079,7 +1113,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1089,7 +1124,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_assign_in_cond": {
@@ -1113,7 +1149,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1123,7 +1160,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_bang_bang": {
@@ -1147,7 +1185,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1157,7 +1196,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_case_when": {
@@ -1181,7 +1221,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1191,7 +1232,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_is_a_early_return": {
@@ -1215,7 +1257,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1225,7 +1268,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_is_a_ternary": {
@@ -1249,7 +1293,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1259,7 +1304,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_local_case_in": {
@@ -1283,7 +1329,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1295,7 +1342,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_local_early_raise": {
@@ -1319,7 +1367,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1329,7 +1378,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_local_if_truthy": {
@@ -1353,7 +1403,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1363,7 +1414,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_local_is_a_early_return": {
@@ -1387,7 +1439,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1397,7 +1450,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_local_or_default": {
@@ -1421,7 +1475,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1431,7 +1486,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_local_ternary_else": {
@@ -1455,7 +1511,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1465,7 +1522,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_local_unless_return_nil": {
@@ -1489,7 +1547,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1499,7 +1558,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_rbs_as_cast": {
@@ -1523,7 +1583,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1533,7 +1594,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "flowcall_sig_unless_nil": {
@@ -1557,7 +1619,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1567,7 +1630,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "generic_arg_mismatch": {
@@ -1675,7 +1739,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1685,7 +1750,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_01": {
@@ -1699,7 +1765,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1709,7 +1776,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_02": {
@@ -1723,7 +1791,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1733,7 +1802,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_03": {
@@ -1747,7 +1817,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1757,7 +1828,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_04": {
@@ -1771,7 +1843,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1781,7 +1854,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_05": {
@@ -1795,7 +1869,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1805,7 +1880,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_06": {
@@ -1819,7 +1895,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1829,7 +1906,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_07": {
@@ -1843,7 +1921,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1853,7 +1932,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_08": {
@@ -1867,7 +1947,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1877,7 +1958,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_09": {
@@ -1891,7 +1973,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1901,7 +1984,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_10": {
@@ -1915,7 +1999,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1925,7 +2010,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_11": {
@@ -1939,7 +2025,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1949,7 +2036,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_12": {
@@ -1963,7 +2051,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1973,7 +2062,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_13": {
@@ -1987,7 +2077,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -1997,7 +2088,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_14": {
@@ -2011,7 +2103,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2021,7 +2114,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_15": {
@@ -2035,7 +2129,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2045,7 +2140,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_16": {
@@ -2059,7 +2155,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2069,7 +2166,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_17": {
@@ -2083,7 +2181,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2093,7 +2192,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_18": {
@@ -2107,7 +2207,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2117,7 +2218,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_19": {
@@ -2131,7 +2233,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2141,7 +2244,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_20": {
@@ -2155,7 +2259,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2165,7 +2270,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_21": {
@@ -2179,7 +2285,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2189,7 +2296,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_22": {
@@ -2203,7 +2311,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2213,7 +2322,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_23": {
@@ -2227,7 +2337,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2237,7 +2348,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_24": {
@@ -2251,7 +2363,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2261,7 +2374,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_25": {
@@ -2275,7 +2389,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2285,7 +2400,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_26": {
@@ -2299,7 +2415,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2309,7 +2426,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "hier_27": {
@@ -2323,7 +2441,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2333,7 +2452,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "immutable_struct": {
@@ -2659,7 +2779,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -2669,7 +2790,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "rbi_todo_const": {
@@ -2746,7 +2868,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [
@@ -2769,7 +2892,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "rbs_attr_above": {
@@ -2783,7 +2907,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -2793,7 +2918,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "rbs_attr_sig_style": {
@@ -2807,7 +2933,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -2819,7 +2946,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "rbs_param": {
@@ -2843,7 +2971,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2853,7 +2982,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "rbs_param_inferred_var": {
@@ -2867,7 +2997,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2877,7 +3008,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "rbs_rbi_superclass_compat": {
@@ -2923,7 +3055,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2933,7 +3066,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "rbs_types_consumer": {
@@ -2957,7 +3091,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -2967,7 +3102,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "requires_ancestor": {
@@ -2981,7 +3117,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -2993,7 +3130,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sealed_subclass_other_file": {
@@ -3007,7 +3145,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3017,7 +3156,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_abstract_empty_body": {
@@ -3031,7 +3171,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3041,7 +3182,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_abstract_empty_body_noext": {
@@ -3065,7 +3207,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3077,7 +3220,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_abstract_method": {
@@ -3091,7 +3235,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3101,7 +3246,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_arity": {
@@ -3135,7 +3281,8 @@
      "E0102",
      6
     ]
-   ]
+   ],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -3145,7 +3292,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_attr_reader": {
@@ -3169,7 +3317,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -3179,7 +3328,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_attr_writer": {
@@ -3203,7 +3353,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3213,7 +3364,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_bind": {
@@ -3227,7 +3379,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -3237,7 +3390,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_block_param_type": {
@@ -3251,7 +3405,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -3261,7 +3416,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_block_return_contract": {
@@ -3285,7 +3441,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3295,7 +3452,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_checked_never": {
@@ -3309,7 +3467,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3319,7 +3478,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_class_shovel_self": {
@@ -3343,7 +3503,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3353,7 +3514,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_default_param": {
@@ -3377,7 +3539,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3387,7 +3550,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_do_block_form": {
@@ -3427,7 +3591,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3437,7 +3602,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_generic_param_elem": {
@@ -3451,7 +3617,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3461,7 +3628,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_generic_return_elem": {
@@ -3476,7 +3644,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -3488,7 +3657,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_initialize_new": {
@@ -3512,7 +3682,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3522,7 +3693,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_kwarg": {
@@ -3546,7 +3718,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3556,7 +3729,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_kwarg_optional": {
@@ -3580,7 +3754,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3590,7 +3765,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_kwrest": {
@@ -3614,7 +3790,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3624,7 +3801,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_mixin_contract": {
@@ -3648,7 +3826,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3658,7 +3837,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_module_function": {
@@ -3672,7 +3852,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3682,7 +3863,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_on_failure": {
@@ -3706,7 +3888,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3716,7 +3899,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_override_incompatible": {
@@ -3730,7 +3914,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3740,7 +3925,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_override_no_parent": {
@@ -3754,7 +3940,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3764,7 +3951,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_param_call_result": {
@@ -3778,7 +3966,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3788,7 +3977,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_param_literal": {
@@ -3812,7 +4002,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3822,7 +4013,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_param_nil_literal": {
@@ -3846,7 +4038,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3856,7 +4049,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_param_variable": {
@@ -3870,7 +4064,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3880,7 +4075,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_proc_type": {
@@ -3894,7 +4090,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3904,7 +4101,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_rest": {
@@ -3928,7 +4126,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3938,7 +4137,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_rest_return": {
@@ -3962,7 +4162,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3972,7 +4173,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_return_inferred": {
@@ -3986,7 +4188,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -3996,7 +4199,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_return_literal": {
@@ -4020,7 +4224,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4030,7 +4235,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_singleton_def": {
@@ -4054,7 +4260,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4064,7 +4271,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_type_parameters": {
@@ -4078,7 +4286,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4088,7 +4297,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_types_consumer": {
@@ -4112,7 +4322,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4122,7 +4333,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_void": {
@@ -4136,7 +4348,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4146,7 +4359,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sig_without_extend": {
@@ -4187,7 +4401,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4197,7 +4412,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "sigil_false": {
@@ -4461,7 +4677,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4471,7 +4688,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_any_param": {
@@ -4495,7 +4713,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4505,7 +4724,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_anything": {
@@ -4519,7 +4739,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4531,7 +4752,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_assert_type": {
@@ -4555,7 +4777,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4565,7 +4788,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_attached_class": {
@@ -4579,7 +4803,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4589,7 +4814,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_bind": {
@@ -4601,7 +4827,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4611,7 +4838,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_boolean_param": {
@@ -4635,7 +4863,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4645,7 +4874,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_cast": {
@@ -4685,7 +4915,8 @@
      "E0101",
      3
     ]
-   ]
+   ],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4695,7 +4926,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_class_generic_param": {
@@ -4719,7 +4951,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4729,7 +4962,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_class_generic_return": {
@@ -4743,7 +4977,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4755,7 +4990,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_class_of_param": {
@@ -4769,7 +5005,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4779,7 +5016,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_class_of_return": {
@@ -4793,7 +5031,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -4803,7 +5042,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_enumerable_param": {
@@ -4827,7 +5067,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4837,7 +5078,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_enumerator_param": {
@@ -4861,7 +5103,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4871,7 +5114,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_lazy_param": {
@@ -4895,7 +5139,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4905,7 +5150,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_let_constant": {
@@ -4929,7 +5175,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4939,7 +5186,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_let_cvar": {
@@ -4963,7 +5211,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4973,7 +5222,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_let_ivar": {
@@ -4987,7 +5237,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -4997,7 +5248,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_let_local": {
@@ -5021,7 +5273,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5031,7 +5284,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_let_types_consumer": {
@@ -5055,7 +5309,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5065,7 +5320,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_let_widen_local": {
@@ -5079,7 +5335,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5089,7 +5346,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_module_param": {
@@ -5113,7 +5371,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5123,7 +5382,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_must": {
@@ -5145,7 +5405,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5155,7 +5416,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_must_because": {
@@ -5176,18 +5438,9 @@
    "srb": []
   },
   "bug_s": {
-   "ita": [
-    [
-     "E0001",
-     3
-    ]
-   ],
-   "ita_cw": [
-    [
-     "E0001",
-     3
-    ]
-   ]
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5196,26 +5449,9 @@
    "srb": []
   },
   "ok_s": {
-   "ita": [
-    [
-     "E0001",
-     3
-    ],
-    [
-     "E0101",
-     3
-    ]
-   ],
-   "ita_cw": [
-    [
-     "E0001",
-     3
-    ],
-    [
-     "E0101",
-     3
-    ]
-   ]
+   "ita": [],
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_nested_generic_param": {
@@ -5227,7 +5463,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5237,7 +5474,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_nilable_param": {
@@ -5261,7 +5499,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5271,7 +5510,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_nilable_return_receiver": {
@@ -5285,7 +5525,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5295,7 +5536,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_noreturn": {
@@ -5319,7 +5561,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5329,7 +5572,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_range_param": {
@@ -5353,7 +5597,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5363,7 +5608,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_range_return": {
@@ -5377,7 +5623,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5387,7 +5634,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_reveal_type": {
@@ -5417,7 +5665,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5427,7 +5676,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_set_param": {
@@ -5451,7 +5701,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5461,7 +5712,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_set_return": {
@@ -5475,7 +5727,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5485,7 +5738,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_shape_param": {
@@ -5499,7 +5753,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5509,7 +5764,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_shape_return": {
@@ -5521,7 +5777,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5531,7 +5788,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_tuple_param": {
@@ -5545,7 +5803,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5555,7 +5814,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_tuple_return": {
@@ -5569,7 +5829,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5579,7 +5840,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_type_alias": {
@@ -5603,7 +5865,8 @@
   },
   "bug_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   },
   "ok": {
    "ita": [],
@@ -5613,7 +5876,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_unsafe": {
@@ -5635,7 +5899,8 @@
      "E0101",
      3
     ]
-   ]
+   ],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5645,7 +5910,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "t_untyped_return": {
@@ -5677,7 +5943,8 @@
      "E0101",
      6
     ]
-   ]
+   ],
+   "mri": "raises"
   },
   "ok": {
    "ita": [],
@@ -5687,7 +5954,8 @@
   },
   "ok_s": {
    "ita": [],
-   "ita_cw": []
+   "ita_cw": [],
+   "mri": "clean"
   }
  },
  "tconst_T_Array": {

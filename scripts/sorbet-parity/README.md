@@ -1,19 +1,37 @@
 # Sorbet-parity matrix
 
-Each probe in `probes_def.py` is a pair of tiny Sorbet projects. In `bug`,
-Sorbet reports an error. In `ok`, the same feature is used correctly. The
-`_s` variants strip the sigs, `#:` comments, `T.let`-style wrappers and RBIs,
-so they show what inference alone finds. `harness.py` runs three things on
-every variant: Sorbet 0.6.13437 (static), MRI with sorbet-runtime 0.6.13437
-(`pin_runtime.rb`), and `ita check` both with the Gemfile (`ita`) and without
-it (`ita_cw`, closed world).
+Each probe in `probes_def.py` is a pair of tiny Sorbet projects. `bug` holds
+the incorrect use of one feature (a wrong argument, a typo, a broken
+contract) and `ok` the correct use. Sorbet's verdict is recorded on its own:
+on 12 `bug` variants Sorbet is silent, and it reports on 10 `ok`
+variants. The `_s` variants strip the sigs, `#:` comments, `T.let`-style
+wrappers and RBIs, so they show what inference alone finds.
+
+`harness.py` runs, on every variant, MRI with sorbet-runtime 0.6.13437
+(`pin_runtime.rb`) and `ita check` with the Gemfile (`ita`) and without it
+(`ita_cw`, closed world). Sorbet 0.6.13437 runs on the unsuffixed variants
+only. Every command's exit status is recorded.
 
 `check.py` compares a run with `expected.json` and names each rule that
-fires. MRI is the truth. Every `ok` probe must run clean. Every `bug` probe
-must raise, or run clean, exactly as recorded. A `bug` probe that runs clean
-is a RUNTIME-GAP row: invariant #1 forbids accusing it. A new diagnostic on
-an `ok` variant is red, and so is a lost diagnostic on a `bug` variant. A
-gain is exit 2: re-record it in the same change.
+fires (the full list is in its header):
+- A command that does not answer is a `tool-failure`: an exit outside Sorbet
+  {0, 100} or MRI and ita {0, 1}, a timeout, no recorded status, or output
+  that is not the tool's diagnostic format. It is never read as a clean run.
+- MRI is the runtime truth. Every `ok`/`ok_s` variant must run clean. Every
+  `bug`/`bug_s` variant raises, or runs clean, exactly as recorded.
+- A new diagnostic on an `ok` variant is red, and so is a lost diagnostic on
+  a `bug` variant.
+- A new diagnostic on a `bug` variant is a gain (exit 2) only when MRI
+  proves that variant raises. MRI running a `bug` clean only says the runtime
+  did not catch it: an RBS `#:` contract is never checked at runtime, and a
+  sig on a method nobody calls never fires. A diagnostic there is
+  `unproved-gain` until a person reads the code and records it with
+  `--accept-unproved <probe>`.
+
+`--record` writes `expected.json`. It accepts gains and new probes and
+refuses everything else that is red, so a recording never blesses a
+regression or a moved ground truth. To change or remove a probe, delete its
+entry from `expected.json` in the same change.
 
 ```sh
 ITA_BIN=/path/to/built/ita scripts/sorbet-parity/run.sh            # judge
@@ -23,20 +41,25 @@ python3 scripts/sorbet-parity/selftest.py                          # prove check
 
 `ita` is built on the build host (`AGENTS.md`, "Build host"). Copy that
 binary back and name it in `ITA_BIN`. Sorbet comes from mise's Ruby 3.4.2
-(`SORBET_BIN` overrides it). An expectation is never recorded over an `ok`
-probe that MRI fails.
+(`SORBET_BIN` overrides it). The harness drops `NOPE_Q` from the
+environment of every command, because the flow probes branch on it.
 
 Two-sided proof:
-- `selftest.py` covers 12 synthetic mutants. Each one is accused by its named
-  rule, and the unchanged run matches.
-- End to end, an `ita` wrapper planting one E0101 on `sig_param_literal/ok`
-  turns `run.sh` red with `WORSE new-fp` (measured 2026-12-22).
-- Two runs of the real binary at `5df94d0` matched byte for byte (244
-  probes).
+- `selftest.py` has 35 cases: the unchanged run matches, 23 synthetic
+  mutants are each accused by their named rule, 10 record cases are refused
+  or written as they must be, and `--accept-unproved` without `--record` is
+  a usage error.
+- End to end (2026-12-23), against the real matrix:
+  - an `ita` wrapper planting one E0101 on `sig_param_literal/ok` turns
+    `run.sh` red with `WORSE new-fp`;
+  - one that exits 101 on that probe turns it red with `WORSE tool-failure`;
+  - two runs of the real binary match each other and `expected.json` (244
+    probes).
 
-`gen_matrix.py` holds the hand classification per row (PARITY, HARMFUL, ...)
-as of 2026-10-20. Its counts do not follow a new run by themselves; a row
-moved by a run is reclassified by hand in the same change.
+`gen_matrix.py` holds the hand classification per row (PARITY, HARMFUL, ...).
+Every recorded probe must have a row, or it fails. Its counts do not follow
+a new run by themselves; a row moved by a run is reclassified by hand in the
+same change.
 
 The matrix state and the open work queue live in issue
 aryrabelo/itaruby#5. This directory holds only the instrument and its

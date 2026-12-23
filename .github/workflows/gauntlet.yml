@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v7
       - id: ls
         run: |
-          fams=$(ls scripts/*-mutants.sh | xargs -n1 basename | sed 's/-mutants\.sh$//' | grep -vx instrument | jq -R . | jq -sc .)
+          fams=$(printf '%s\n' scripts/*-mutants.sh | xargs -n1 basename | sed 's/-mutants\.sh$//' | grep -vx instrument | jq -R . | jq -sc .)
           echo "families=$fams" >> "$GITHUB_OUTPUT"
           echo "$fams"
 
@@ -116,14 +116,51 @@ jobs:
           ITA_MUTANT_LAB: ${{ runner.temp }}/mutant-lab
         run: python3 scripts/conflicting-superclasses-mutants.py
 
+  # In one job this family took 68 min (PR #27) while the next slowest job
+  # took 7, so it runs as shards. N is the length of this list and nothing
+  # else: each shard reads it from `strategy.job-total`. A shard proves only
+  # its own mutants; `sorbet-contracts-merge` is the family verdict.
   sorbet-contracts-mutants:
-    name: mutants (sorbet-contracts)
+    name: mutants (sorbet-contracts ${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
-      - name: Sorbet sig/RBI contract source mutants (isolated public-source copy)
-        run: python3 scripts/sorbet-contracts-mutants.py
+      - name: Sorbet sig/RBI contract source mutants, one shard (isolated public-source copy)
+        env:
+          ITA_MUTANT_LAB: ${{ runner.temp }}/mutant-lab
+        run: |
+          mkdir -p target/sorbet-shards
+          python3 scripts/sorbet-contracts-mutants.py --shard "${{ matrix.shard }}/${{ strategy.job-total }}" \
+            | tee "target/sorbet-shards/sorbet-contracts-mutants-${{ matrix.shard }}.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sorbet-contracts-shard-${{ matrix.shard }}
+          path: target/sorbet-shards/
+          if-no-files-found: error
+
+  # The family verdict: every shard finished green with its own guards and
+  # every mutant ran in exactly one shard (instrument-mutants.sh, case
+  # sorbet-shard-cover, proves this merge two-sided).
+  sorbet-contracts-merge:
+    name: mutants (sorbet-contracts, every mutant exactly once)
+    needs: sorbet-contracts-mutants
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sorbet-contracts-shard-*
+          path: target/sorbet-shards
+          merge-multiple: true
+      - name: Merge the shard verdicts
+        run: python3 scripts/sorbet-contracts-mutants.py --merge target/sorbet-shards/*.txt
 
   # Gate c2b/c2c: the evidence producers and the reporters, two-sided.
   instruments:

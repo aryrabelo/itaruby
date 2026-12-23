@@ -9,7 +9,10 @@
 # wrong-HEAD canonical clone is a SKIP).
 #
 # Silence side: the shipped gate still proves its clone-path and ceiling
-# controls. The workflow controls also exercise the one shared
+# controls, for each column (dev, ci, and m1 with its Apple M1 Pro binding,
+# read from a fake `sysctl` while ITA_CPU_BRAND claims an M1 Pro as bait), and
+# refuses a ceiling field with an empty or fourth number. The workflow
+# controls also exercise the one shared
 # scripts/public-corpora-fetch.sh implementation with a local fixture remote:
 #   missing, already-at-pin, wrong-HEAD, no-baseline, failed-fetch, a
 #   `check=<path>` declaration (clone lands at <id>, an escaping path is
@@ -42,6 +45,11 @@ case $LAB in
   "$ROOT"|"$ROOT"/|"$HOME"|/) printf 'FAIL PUBLIC_GATE_LAB refuses %q as a scratch lab\n' "$LAB" >&2; exit 1 ;;
 esac
 
+# Each case names its own column. A caller's column must never reach a
+# fixture run: the closing seal on m1 exports PUBLIC_COLUMN=m1, and the
+# auto-restore case, which declares only a dev ceiling, failed under it
+# (measured 2026-12-22).
+unset PUBLIC_COLUMN PERF_COLUMN
 failed=0
 ok()  { printf 'PASS %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; failed=1; }
@@ -125,10 +133,19 @@ corpora_file() { # DIR NAME LINE
 }
 
 COL=dev
+BRAND="Apple M1 Pro"
+# The gate asks `sysctl` for the CPU; this one answers $LAB_CPU_BRAND. Every
+# run also exports ITA_CPU_BRAND="Apple M1 Pro": an environment override that
+# came back would turn m1-wrong-cpu green, and its mutant proves the case sees it.
+FAKEBIN=$LAB/fakebin
+mkdir -p "$FAKEBIN"
+printf '#!/bin/sh\nprintf "%%s\\n" "$LAB_CPU_BRAND"\n' >"$FAKEBIN/sysctl"
+chmod +x "$FAKEBIN/sysctl"
 run_gate() { # LABDIR CORPORA ART -> transcript on stdout, rc in $LAB/last-rc
   local column_env=(PUBLIC_COLUMN="$COL")
   [[ $COL == default ]] && column_env=(-u PUBLIC_COLUMN)
-  ( cd "$1" && env "${column_env[@]}" CI=true PUBLIC_CORPORA_FILE="$2" PUBLIC_BASELINE_DIR="$1/scripts/baseline" \
+  ( cd "$1" && env "${column_env[@]}" PATH="$FAKEBIN:$PATH" LAB_CPU_BRAND="$BRAND" ITA_CPU_BRAND="Apple M1 Pro" \
+      CI=true PUBLIC_CORPORA_FILE="$2" PUBLIC_BASELINE_DIR="$1/scripts/baseline" \
       PUBLIC_CORPORA_ROOT="$CLONES" ART="$3" bash "$1/scripts/public-gate.sh" 2>&1 )
   echo $? >"$LAB/last-rc"
 }
@@ -143,6 +160,13 @@ line_ci_over="lab file:///dev/null $SGOOD 999:0 lab-head"
 line_ci_unmeasured=$line_match
 line_dev_over=$line_ci_match
 line_ci_invalid="lab file:///dev/null $SGOOD 999:invalid lab-head"
+line_m1_match="lab file:///dev/null $SGOOD 0:0:999 lab-head"
+line_m1_over="lab file:///dev/null $SGOOD 999:999:0 lab-head"
+line_m1_unmeasured="lab file:///dev/null $SGOOD 999:999 lab-head"
+line_m1_wrong_cpu=$line_m1_match
+line_malformed_leading="lab file:///dev/null $SGOOD :999:999 lab-head"
+line_malformed_trailing="lab file:///dev/null $SGOOD 999:999:999: lab-head"
+line_malformed_four="lab file:///dev/null $SGOOD 999:999:999:999 lab-head"
 line_check="labsub file:///dev/null $SGOOD 999 lab-head check=sub"
 line_check_missing="labsub file:///dev/null $SGOOD 999 lab-head check=absent"
 line_check_escape="labsub file:///dev/null $SGOOD 999 lab-head check=../lab"
@@ -169,7 +193,18 @@ case_holds() { # NAME TRANSCRIPT RC -> 0 when the case behaved as its name says
       [[ $t != *"RESULT: FAIL"* ]] && (( rc == 2 )) ;;
     ci-match)
       case_holds match "$t" "$rc" && [[ $t == *"public gate: column=ci"* ]] ;;
-    ci-over|dev-over)
+    m1-match)
+      case_holds match "$t" "$rc" && [[ $t == *"public gate: column=m1"* ]] ;;
+    m1-unmeasured)
+      [[ $t == *"public time ceiling (lab): no m1 ceiling measured"* ]] &&
+      [[ $t != *"<= 999s"* ]] && (( rc == 1 )) ;;
+    m1-wrong-cpu)
+      [[ $t == *"column m1 was measured on Apple M1 Pro; this machine is Apple M5"* ]] &&
+      [[ $t != *"match baseline exactly (lab)"* ]] && (( rc == 1 )) ;;
+    malformed-leading|malformed-trailing|malformed-four)
+      [[ $t == *"public time ceiling (lab): malformed ceiling"* ]] &&
+      [[ $t == *"RESULT: FAIL"* ]] && (( rc == 1 )) ;;
+    ci-over|dev-over|m1-over)
       [[ $t == *"public time ceiling (lab): "*"s > 0s"* ]] &&
       [[ $t == *"RESULT: FAIL"* ]] && (( rc == 1 )) ;;
     ci-unmeasured)
@@ -196,6 +231,7 @@ case_holds() { # NAME TRANSCRIPT RC -> 0 when the case behaved as its name says
 run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by name
   local labdir=$1 name=$2 line cf
   COL=dev
+  BRAND="Apple M1 Pro"
   case $name in
     match)        line=$line_match ;;
     wrong-rev)    line=$line_wrong ;;
@@ -206,6 +242,13 @@ run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by nam
     ci-unmeasured) line=$line_ci_unmeasured; COL=ci ;;
     ci-invalid)   line=$line_ci_invalid; COL=ci ;;
     dev-over)     line=$line_dev_over; COL=default ;;
+    m1-match)     line=$line_m1_match; COL=m1 ;;
+    m1-over)      line=$line_m1_over; COL=m1 ;;
+    m1-unmeasured) line=$line_m1_unmeasured; COL=m1 ;;
+    m1-wrong-cpu) line=$line_m1_wrong_cpu; COL=m1; BRAND="Apple M5" ;;
+    malformed-leading)  line=$line_malformed_leading; COL=m1 ;;
+    malformed-trailing) line=$line_malformed_trailing; COL=m1 ;;
+    malformed-four)     line=$line_malformed_four; COL=m1 ;;
     check-path)   line=$line_check ;;
     check-missing) line=$line_check_missing ;;
     check-escape) line=$line_check_escape ;;
@@ -216,6 +259,7 @@ run_named() { # LABDIR NAME -> echoes transcript, sets RC; picks the line by nam
 
 say 'silence side — the shipped gate is fail-closed over a declared clone dir'
 for name in match wrong-rev missing default-skip ci-match ci-over ci-unmeasured ci-invalid dev-over \
+    m1-match m1-over m1-unmeasured m1-wrong-cpu malformed-leading malformed-trailing malformed-four \
     check-path check-missing check-escape; do
   t=$(run_named "$LAB/shipped" "$name")
   RC=$(cat "$LAB/last-rc")
@@ -234,6 +278,13 @@ mutants=(
   'ci_reads_dev_column|ci-over|ci)  limit=$ci_ceiling ;;|ci)  limit=$dev_ceiling ;;'
   'ci_borrows_dev_ceiling|ci-unmeasured|ci)  limit=$ci_ceiling ;;|ci)  limit=${ci_ceiling:-$dev_ceiling} ;;'
   'dev_defaults_to_ci|dev-over|COLUMN=${PUBLIC_COLUMN:-dev}|COLUMN=${PUBLIC_COLUMN:-ci}'
+  'm1_reads_dev_column|m1-over|m1)  limit=$m1_ceiling ;;|m1)  limit=$dev_ceiling ;;'
+  'm1_borrows_dev_ceiling|m1-unmeasured|m1)  limit=$m1_ceiling ;;|m1)  limit=${m1_ceiling:-$dev_ceiling} ;;'
+  'm1_runs_on_any_cpu|m1-wrong-cpu|if ! why=$(column_machine_ok "$COLUMN"); then|if false; then'
+  'm1_env_override|m1-wrong-cpu|have=$(sysctl -n machdep.cpu.brand_string 2>/dev/null)|have=${ITA_CPU_BRAND:-$(sysctl -n machdep.cpu.brand_string 2>/dev/null)}'
+  'ceiling_leading_empty|malformed-leading|CEILING_RE='"'"'^[^:]+(:[^:]+){0,2}$'"'"'|CEILING_RE='"'"'.*'"'"''
+  'ceiling_trailing_empty|malformed-trailing|CEILING_RE='"'"'^[^:]+(:[^:]+){0,2}$'"'"'|CEILING_RE='"'"'.*'"'"''
+  'ceiling_fourth_number|malformed-four|CEILING_RE='"'"'^[^:]+(:[^:]+){0,2}$'"'"'|CEILING_RE='"'"'^[^:]*(:[^:]*)*$'"'"''
   'check_path_ignored|check-path|"$ITA" check "$target"|"$ITA" check "$clone"'
   'check_missing_not_failclosed|check-missing|if [[ ! -d $target ]]; then|if false; then'
   'check_escape_accepted|check-escape|[[ ! $check_path =~ $CHECK_PATH_RE ]]|false'
@@ -582,6 +633,60 @@ PY
     bad 'fetcher accepted an escaping check path'
   fi
 
+  # The ceiling field is <dev>[:<ci>[:<m1>]]: three numbers are a declaration
+  # the fetcher restores, a fourth is malformed (exit 64) and fetches nothing.
+  cols_root=$wf/fetch-three-cols
+  printf 'lab %s %s 3:7:5\n' "$REMOTE" "$SGOOD" >"$wf/three-cols.txt"
+  three_cols_hold() { # FETCHER LOG
+    ( cd "$wf" && PUBLIC_CORPORA_ROOT="$cols_root" PUBLIC_CORPORA_FILE="$wf/three-cols.txt" \
+        PUBLIC_BASELINE_DIR="$baseline" bash "$1" >"$2" 2>&1 ) &&
+      [[ $(git_clean -C "$cols_root/lab" rev-parse HEAD 2>/dev/null) == "$SGOOD" ]]
+  }
+  four_cols_refused() { # FETCHER LOG ROOT
+    printf 'lab %s %s 3:7:5:9\n' "$REMOTE" "$SGOOD" >"$wf/four-cols.txt"
+    ( cd "$wf" && PUBLIC_CORPORA_ROOT="$3" PUBLIC_CORPORA_FILE="$wf/four-cols.txt" \
+        PUBLIC_BASELINE_DIR="$baseline" bash "$1" >"$2" 2>&1 )
+    [[ $? == 64 && ! -e "$3/lab" ]] && grep -Fq 'malformed repo line for lab' "$2"
+  }
+  if three_cols_hold "$wf/scripts/public-corpora-fetch.sh" "$wf/three-cols.log"; then
+    ok 'fetcher accepts a <dev>:<ci>:<m1> ceiling field'
+  else
+    bad 'fetcher refused a <dev>:<ci>:<m1> ceiling field'
+  fi
+  if four_cols_refused "$wf/scripts/public-corpora-fetch.sh" "$wf/four-cols.log" "$wf/fetch-four-cols"; then
+    ok 'fetcher refuses a fourth ceiling number'
+  else
+    bad 'fetcher accepted a fourth ceiling number'
+  fi
+  # name|literal replacement of the ceiling-shape quantifier
+  for entry in 'two-cols-only|)?$ ||' 'any-cols|)*$ ||'; do
+    IFS='|' read -r mname repl <<<"$entry"
+    msrc=$wf/fetch-mutant-$mname.sh
+    if ! mutate "$wf/scripts/public-corpora-fetch.sh" "$msrc" '){0,2}$ ||' "$repl" ||
+        cmp -s "$wf/scripts/public-corpora-fetch.sh" "$msrc"; then
+      bad "INVALIDO-cmp: fetcher ceiling shape $mname"; continue
+    fi
+    bash -n "$msrc" || { bad "INVALIDO-parse: fetcher ceiling shape $mname"; continue; }
+    cols_root=$wf/fetch-three-cols-$mname
+    case $mname in
+      two-cols-only)
+        if three_cols_hold "$msrc" "$wf/three-cols-$mname.log"; then
+          bad 'fetcher two-columns mutant was not accused by the three-column case'
+        else
+          ok 'fetcher two-columns mutant accused by the three-column case'
+        fi ;;
+      any-cols)
+        if four_cols_refused "$msrc" "$wf/four-cols-$mname.log" "$wf/fetch-four-cols-$mname"; then
+          bad 'fetcher any-columns mutant was not accused by the four-column case'
+        elif three_cols_hold "$msrc" "$wf/three-cols-$mname.log"; then
+          ok 'fetcher any-columns mutant accused by the four-column case (three columns still fetch)'
+        else
+          bad 'fetcher any-columns mutant broke the three-column case too'
+        fi ;;
+    esac
+  done
+  cols_root=$wf/fetch-three-cols
+
   # failing fetch -> no final tree and no partial directory. TWO failing repos,
   # because the exit trap alone cleans the LAST partial: only the per-failure
   # cleanup keeps the first one from leaking, and only two repos can tell.
@@ -616,7 +721,7 @@ PY
 printf '{"code":"E0101","column":5,"line":3,"message":"lab","path":"%s/f.rb","severity":"error"}\n' "$2"
 SH
   chmod +x "$gate/target/release/ita"
-  if ( cd "$gate" && PUBLIC_GATE_CLONE=1 \
+  if ( cd "$gate" && PUBLIC_GATE_CLONE=1 PUBLIC_COLUMN=dev \
       PUBLIC_CORPORA_FILE="$gate/scripts/public-corpora.txt" \
       PUBLIC_BASELINE_DIR="$gate/scripts/public-baseline" \
       PUBLIC_CORPORA_ROOT="$gate/corpora" ART="$gate/art" \

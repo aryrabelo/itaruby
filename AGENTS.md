@@ -1386,6 +1386,7 @@ already exists.
   sections A-J) ported from the archived alpha repo; narrative and measured
   numbers, no contracts of its own.
 - `scripts/public-baseline/README.md` — audit ledger of the public-corpus error sets.
+- `scripts/sorbet-parity/README.md` — Sorbet-parity matrix: 244 probes judged by MRI, Sorbet 0.6.13437 and `ita`; `check.py` turns a worse row red against `expected.json`. Not a gauntlet gate.
 - `scripts/bug-replay/README.md` — bug/fix replay benchmark — the "before production" recall metric; classifier HIT/MISS/NOISE/UNRELATED; `results/` is a run artifact.
 - `docs/ruby-lsp-addon.md` — install + best practices for the ruby-lsp
   add-on; validated end-to-end 2026-09-03.

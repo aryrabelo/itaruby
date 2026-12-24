@@ -1,0 +1,12 @@
+# The agent's work queue. Only the owner writes it (the agent's policy denies
+# every path under scripts/agent/), and the agent takes the first line that is
+# neither merged nor parked (two finished rounds without a merge). One item
+# per line:   <id> | <what to fix, with the probe or issue that shows it>
+#
+# Every line ships commented out: the order below is the proposal posted on
+# issue #5 (2026-12-22), runtime-true items only. Uncomment to enable.
+#
+# FP-MODTSIG | False positive on correct code: `class Module; include T::Sig; end` followed by `sig { params(x: Integer).void }` inside `class A` reports E0101 undefined method `sig` for class `A`. MRI runs clean and Sorbet is silent. Probe: module_include_tsig in scripts/sorbet-parity (PR #31).
+# FP-RBSATTR | False positive warning: `attr_reader :x #: Integer` reports E0105 invalid RBS signature comment. Sorbet with --enable-experimental-rbs-comments accepts it. Probe: rbs_attr.
+# FP-6-C | Issue #6, mechanism C: read the issue's description of the false positive and its public-corpus sites, reproduce with MRI, fix it.
+# W10 | Model the helper violations sorbet-runtime raises unconditionally: `abstract!` class `.new`, `final!` subclassed, `sealed!` subclassed in another file. New diagnostic code, literal-certain cases only. Probes: abstract_instantiate, final_class_subclass, sealed_subclass_other_file.

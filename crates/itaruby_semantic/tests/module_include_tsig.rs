@@ -9,6 +9,8 @@
 //! Fixtures in `testdata/module_include_tsig/` need sorbet-runtime to run,
 //! so no test here spawns MRI (the bare `ruby` other suites use cannot load
 //! it). Each fixture was run under MRI 3.4.2 with sorbet-runtime
+//! 0.6.13437 (`scripts/sorbet-parity/pin_runtime.rb`, 2026-12-24): the
+//! two `_resolves` fixtures exit 0, and
 //! `core_reopening_tsig_typo_still_accuses.rb` raises `NoMethodError` on
 //! both blamed lines (line 18 under its `rescue`). The pinned MRI judgment
 //! of the probe itself lives in `scripts/sorbet-parity`.

@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import subprocess
 
-from policy import ORCHESTRATOR_OWNED, denied
+from policy import ORCHESTRATOR_OWNED, ORCHESTRATOR_RECORDS, denied
 
 GREEN = {"success", "neutral", "skipped"}
 
@@ -73,7 +73,7 @@ def refusals(pr: dict, checks: list[dict], statuses: list[dict], threads: list[d
         if not t.get("isResolved"):
             out.append(f"review thread at {t.get('path')} is open")
     for f in files:
-        if denied(f) and f not in ORCHESTRATOR_OWNED:
+        if denied(f) and f not in ORCHESTRATOR_OWNED + ORCHESTRATOR_RECORDS:
             out.append(f"diff touches {f} (policy.DENIED)")
     return out
 

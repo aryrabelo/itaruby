@@ -37,6 +37,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import bar_steps  # noqa: E402
 import merge_guard  # noqa: E402
 import policy  # noqa: E402
 import sandbox  # noqa: E402
@@ -55,6 +56,14 @@ GATE_SRC = AGENT_ROOT / "gate"
 GATE_TMP = AGENT_ROOT / "gate-tmp"
 PREFLIGHT_DIR = AGENT_ROOT / "preflight"
 GATE_COMMAND = "cargo build --release -p itaruby && scripts/public-gate.sh"
+# The parity matrix runs in the gate copy, against the binary GATE_COMMAND
+# built; check.py is then run by the orchestrator from the trusted checkout.
+PARITY_VERSION = "0.6.13437"
+PARITY_CACHE = AGENT_ROOT / "parity-gems"
+PARITY_COMMAND = ('export GEM_PATH="$PARITY_GEMS:$(gem env gempath)" && '
+                  "ruby -r./scripts/sorbet-parity/pin_runtime.rb -e 'require \"sorbet-runtime\"' && "
+                  "python3 scripts/sorbet-parity/harness.py")
+PARITY_RECORD = policy.ORCHESTRATOR_RECORDS[0]
 LOCK = stops.STATE / "round.lock"
 GATE_BOX = Path(os.environ.get("ITA_GATE_BOX", Path.home() / ".cache/itaruby/gate-box"))
 QUEUE = HERE / "queue.txt"
@@ -104,14 +113,18 @@ def branch_name(item_id: str, ts: str) -> str:
     return f"agent/{slug}-{stamp[:8]}-{stamp[8:14]}"
 
 
-def commit_text(item_id: str, paths: list[str], sealed: str | None = None) -> tuple[str, str]:
+def commit_text(item_id: str, paths: list[str], sealed: str | None = None,
+                edits: list[str] = ()) -> tuple[str, str]:
     """(subject, body) of the round's commit and PR. Written by the orchestrator
-    from the item id and the changed paths: the model's own words go to the
-    local ledger only, never to a public surface."""
+    from the item id, the changed paths and its own edits of the bar: the
+    model's own words go to the local ledger only, never to a public surface."""
     if any(policy.unsafe_path(p) for p in paths):
         raise ValueError("a path name unsafe for public text")
     body = [f"Agent round for queue item `{item_id}`.", "", "Changed paths:"]
     body += [f"- `{p}`" for p in paths]
+    if edits:
+        body += ["", "Orchestrator edits of the bar (scripts/agent/bar_steps.py):"]
+        body += [f"- {e}" for e in edits]
     if sealed:
         body += ["", f"Sealed at `{sealed}`; merged only through scripts/agent/merge_guard.py."]
     return f"fix(agent): queue item {item_id}", "\n".join(body)
@@ -179,7 +192,11 @@ Work loop:
 3. Prove it two-sided: a fixture under testdata/ or a test in crates/*/tests/
    that fails before and passes after, and a mutant in the matching
    scripts/*-mutants.* family accused by a named test. Only ADD fixtures,
-   tests and mutants; never delete or weaken one.
+   tests and mutants; never delete or weaken one. Never edit a harness's
+   `cargo test` line: when your named test lives in a suite the harness does
+   not run, the orchestrator appends `--test <suite>` after checking your diff.
+   Never edit scripts/sorbet-parity/: the orchestrator runs the parity matrix
+   and re-records expected.json when itaruby only gained.
 4. Run the focused suites with `cargo test -p <crate> --test <suite>`
    through the bash tool (CARGO_TARGET_DIR is this worktree's target/). The
    tool has no network (cargo runs offline), cannot write outside this
@@ -357,6 +374,91 @@ def public_gate(worktree: Path) -> tuple[bool, str]:
     return ok, "\n".join(lines[-8:])
 
 
+def register_suites(worktree: Path, changes: list[policy.Change]) -> tuple[list[str], list[str]]:
+    """(edits, refusals): append to each harness the model added mutants to the
+    suites their named tests live in (bar_steps, step 1). A harness without the
+    usual run_suite() shape is left alone; the owner's seal runs it anyway."""
+    edits, refused = [], []
+    for c in changes:
+        if not (bar_steps.is_harness(c.path) and c.status == "M" and c.added):
+            continue
+        path = worktree / c.path
+        text = path.read_text(encoding="utf-8")
+        span = bar_steps.cargo_span(text)
+        tests = span and worktree / "crates" / span[2] / "tests"
+        if not span or not tests.is_dir():
+            continue
+        suites = {p.stem: p.read_text(encoding="utf-8") for p in sorted(tests.glob("*.rs")) if p.is_file()}
+        want, bad = bar_steps.suites_to_add(c.added, suites, span[3])
+        refused += [f"{c.path}: {b}" for b in bad]
+        if not want or bad:
+            continue
+        new = bar_steps.add_suites(text, want)
+        bad = bar_steps.suite_edit_violations(text, new, set(suites))
+        if bad:
+            refused += [f"{c.path}: {b}" for b in bad]
+            continue
+        path.write_text(new, encoding="utf-8")
+        edits += [f"`{c.path}` runs `--test {s}`" for s in want]
+    return edits, refused
+
+
+def parity_gems() -> Path:
+    """sorbet-static and sorbet-runtime at the pinned version, installed once by
+    the orchestrator (the sandbox has no network)."""
+    sorbet = PARITY_CACHE / f"gems/sorbet-static-{PARITY_VERSION}-universal-darwin/libexec/sorbet"
+    runtime = PARITY_CACHE / f"specifications/sorbet-runtime-{PARITY_VERSION}.gemspec"
+    if not (sorbet.is_file() and runtime.is_file()):
+        sh("gem", "install", "--install-dir", str(PARITY_CACHE), "--no-document",
+           f"sorbet-static:{PARITY_VERSION}", f"sorbet-runtime:{PARITY_VERSION}", timeout=1800)
+    return PARITY_CACHE
+
+
+def judge_parity(results: Path, expected: Path,
+                 check: Path = TRUSTED / "scripts/sorbet-parity/check.py") -> tuple[bool, str]:
+    """(ok, why) of a parity run (bar_steps, step 2): MATCH keeps the record,
+    BETTER re-records it when bar_steps.record_violations finds nothing and the
+    new record judges MATCH, anything else refuses the round with the record
+    as it was."""
+    def judge(*more):
+        return sh(sys.executable, str(check), "--results", str(results), "--expected", str(expected),
+                  *more, check=False)
+
+    first = judge()
+    if first.returncode == 0:
+        return True, "parity: MATCH"
+    if first.returncode != 2:
+        return False, "parity: " + "; ".join(first.stdout.splitlines()[-6:])[:400]
+    old = expected.read_text(encoding="utf-8")
+    bad = []
+    if judge("--record").returncode != 0:
+        bad = ["check.py --record refused"]
+    else:
+        bad = bar_steps.record_violations(json.loads(old), json.loads(expected.read_text(encoding="utf-8")))
+        if not bad and judge().returncode != 0:
+            bad = ["the new record does not judge MATCH"]
+    if bad:
+        expected.write_text(old, encoding="utf-8")
+        return False, "parity re-record: " + "; ".join(bad)[:400]
+    return True, "parity: BETTER, re-recorded"
+
+
+def parity(worktree: Path) -> tuple[bool, str]:
+    """Run the parity matrix as the shell user, in the sandbox, on the gate copy
+    public_gate just built, then judge it into the worktree's record."""
+    gems = GATE_SRC / "target/parity-gems"
+    shutil.copytree(parity_gems(), gems, symlinks=True)
+    out = GATE_SRC / "target/sorbet-parity"
+    extra = {"PARITY_GEMS": str(gems), "PARITY_OUT": str(out),
+             "ITA_BIN": str(GATE_SRC / "target/release/ita"),
+             "SORBET_BIN": str(gems / f"gems/sorbet-static-{PARITY_VERSION}-universal-darwin/libexec/sorbet")}
+    target = GATE_SRC / "target"
+    rc, log = sandbox.run(PARITY_COMMAND, GATE_SRC, GATE_TMP, timeout=1800, writes=[target], extra=extra)
+    if rc != 0:
+        return False, "parity harness: " + "; ".join(log.splitlines()[-4:])[:400]
+    return judge_parity(out / "results.json", worktree / PARITY_RECORD)
+
+
 def seal(cwd: Path, key_name: str) -> str:
     """Run the closing gate with the judge's clean environment; return the sealed sha."""
     env = stops.judge_env(dict(os.environ))
@@ -476,13 +578,26 @@ def run_round(rec: dict, item_id: str, text: str, branch: str, a) -> str:
     if bad:
         rec.update(outcome="refused", reason="; ".join(bad)[:500])
         return "refused"
+    # The model's diff passed its locks; only now does the orchestrator edit the bar.
+    edits, bad = register_suites(WORKTREE, changes)
+    if bad:
+        rec.update(outcome="refused", reason="; ".join(bad)[:500])
+        return "refused"
     ok, tail = public_gate(WORKTREE)
     if not ok:
         rec.update(outcome="refused", reason="public gate: " + tail[-400:])
         return "refused"
+    ok, why = parity(WORKTREE)
+    rec["parity"] = why
+    if not ok:
+        rec.update(outcome="refused", reason=why)
+        return "refused"
+    if why.endswith("re-recorded"):
+        edits.append(f"`{PARITY_RECORD}` re-recorded: itaruby gains only")
 
-    paths = [c.path for c in changes]
-    subject, body = commit_text(item_id, paths)
+    paths = sorted({c.path for c in changes} | {e.split("`")[1] for e in edits})
+    rec["orchestrator_edits"] = edits
+    subject, body = commit_text(item_id, paths, edits=edits)
     sh(*GIT, "-C", str(WORKTREE), "switch", "-q", "-c", branch)
     sh(*GIT, "-C", str(WORKTREE), "add", "-A")
     sh(*GIT, "-C", str(WORKTREE), "commit", "-q", "-m", subject, "-m", body)
@@ -496,7 +611,7 @@ def run_round(rec: dict, item_id: str, text: str, branch: str, a) -> str:
     sealed = seal(WORKTREE, a.judge_key)
     rec["sha"] = sealed
     sh(*GIT, "-C", str(WORKTREE), "push", "-q", "origin", push_ref(branch))
-    subject, body = commit_text(item_id, paths, sealed)
+    subject, body = commit_text(item_id, paths, sealed, edits)
     url = sh("gh", "pr", "create", "--repo", REPO, "--base", "main", "--head", branch,
              "--title", subject, "--body", body, cwd=WORKTREE).stdout.strip()
     number = int(url.rstrip("/").rsplit("/", 1)[1])

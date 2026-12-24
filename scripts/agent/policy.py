@@ -86,6 +86,10 @@ ORCHESTRATOR_OWNED = (
     ".software-factory/evidence/jev/closing.twin.json",
 )
 
+# Files of the bar the orchestrator re-records for a round (bar_steps), each
+# through a check of its own; the merge guard accepts them in a PR.
+ORCHESTRATOR_RECORDS = ("scripts/sorbet-parity/expected.json",)
+
 # The part of AGENTS.md the closing gate reads: the claim Jev judges and the
 # rules around it. The rest of AGENTS.md is the DOX pass and stays writable.
 CLOSING_START = "### The closing gate"

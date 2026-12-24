@@ -265,6 +265,24 @@
 #         first-reason-wins
 #         -> reopened_core_class_beats_an_abstract_raise_stub must fail:
 #            `FpkSettings < Hash` loses `fetch`, E0101 at 15:5
+#   CO-GR1 the `delayed_job` -> `Delayed` override entry is cut (issue #6)
+#         -> delayed_job_locked_from_git_opens_its_namespace must fail
+#   CO-GR2 `GIT` sections of the lock go back to unread
+#         -> delayed_job_locked_from_git_opens_its_namespace must fail:
+#            zammad's `delayed_job` is a `GIT` gem, the entry alone is inert
+#   CO-GR3 `PATH` sections are read too
+#         -> path_gem_namespace_stays_checked must fail: project code opens
+#   CO-GR4 the `net-smtp` -> `Net::SMTP` override entry is cut
+#         -> net_smtp_reopen_opens_the_exact_path must fail
+#   CO-GR5 the exact-path comparison is cut (top segment only)
+#         -> net_smtp_reopen_opens_the_exact_path must fail
+#   CO-GR6 `net-smtp` opens the whole `Net` namespace
+#         -> net_smtp_never_opens_a_sibling_under_net must fail
+#   CO-GR7 the key drops `::`
+#         -> underscore_gem_never_opens_a_nested_project_path must fail:
+#            `message_bus` pairs with the project's `Message::Bus`
+#   CO-FI `Pathname` drops out of the Kernel private list (issue #6, FP-I)
+#         -> stdlib_pathname_conversion_function_stays_silent must fail
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -474,7 +492,7 @@ mutant CO-K "$CHK" \
   'the rebindable guard goes back to receiverless-only: explicit self is blamed on the lexical class'
 
 mutant CO-L "$DIS" \
-  '        "queue_classic" => return Some("QC".to_string()),' \
+  '        "queue_classic" => Some("QC"),' \
   '' \
   queue_classic_reopen_needs_the_exception_table_and_stays_silent \
   'the queue_classic -> QC override entry is cut'
@@ -939,6 +957,54 @@ mutant CO-FK2 "$IDX" \
   '                            if f.open_reason.is_none() {' \
   reopened_core_class_beats_an_abstract_raise_stub \
   'a core reopening stops replacing an earlier AbstractRaise: the reopened Hash reads as a closed class'
+
+mutant CO-GR1 "$DIS" \
+  '        "delayed_job" => Some("Delayed"),' \
+  '' \
+  delayed_job_locked_from_git_opens_its_namespace \
+  'the delayed_job -> Delayed override entry is cut'
+
+mutant CO-GR2 "$DIS" \
+  '            in_gem_specs = matches!(line, "GEM" | "GIT");' \
+  '            in_gem_specs = line == "GEM";' \
+  delayed_job_locked_from_git_opens_its_namespace \
+  'GIT sections go unread: the delayed_job entry is inert on a forked gem'
+
+mutant CO-GR3 "$DIS" \
+  '            in_gem_specs = matches!(line, "GEM" | "GIT");' \
+  '            in_gem_specs = matches!(line, "GEM" | "GIT" | "PATH");' \
+  path_gem_namespace_stays_checked \
+  'PATH sections are read: project code under a path gem opens'
+
+mutant CO-GR4 "$DIS" \
+  '        "net-smtp" => Some("Net::SMTP"),' \
+  '' \
+  net_smtp_reopen_opens_the_exact_path \
+  'the net-smtp -> Net::SMTP override entry is cut'
+
+mutant CO-GR5 "$IDX" \
+  '            namespaces.contains(top) || namespaces.contains(&key)' \
+  '            namespaces.contains(top)' \
+  net_smtp_reopen_opens_the_exact_path \
+  'the exact-path comparison is cut: a two-segment entry never matches'
+
+mutant CO-GR6 "$DIS" \
+  '        "net-smtp" => Some("Net::SMTP"),' \
+  '        "net-smtp" => Some("Net"),' \
+  net_smtp_never_opens_a_sibling_under_net \
+  'net-smtp opens every class the project keeps under Net'
+
+mutant CO-GR7 "$DIS" \
+  "        if c.is_ascii_alphanumeric() || c == ':' {" \
+  '        if c.is_ascii_alphanumeric() {' \
+  underscore_gem_never_opens_a_nested_project_path \
+  'the key drops ::, so message_bus pairs with Message::Bus'
+
+mutant CO-FI "$COR" \
+  '    "URI", "pp", "Pathname",' \
+  '    "URI", "pp",' \
+  stdlib_pathname_conversion_function_stays_silent \
+  'Pathname drops out of the Kernel private list'
 
 echo
 if (( fail )); then

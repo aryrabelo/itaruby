@@ -268,20 +268,20 @@ pub fn sorbet_runtime_locked(lock: &str) -> bool {
     names("sorbet-runtime") && !names("sorbet-runtime-stub")
 }
 
-/// Distinct gem names from a `Gemfile.lock`'s `GEM`/`specs:` blocks — the
-/// 4-space-indented `name (version)` lines; 6-space lines under each are
-/// dependency constraints, not declarations. Same grammar as `crates/
-/// itaruby/src/main.rs`'s `parse_gemfile_lock_gems` (that copy feeds
-/// Tapioca coverage completeness, a CLI-only concern per this module's own
-/// "deliberately not here" contract for `ClosedWorld`); duplicated rather
-/// than shared because the two live in different crates and this copy
-/// must run for `ita server`/LSP too.
+/// Distinct gem names from a `Gemfile.lock`'s `GEM` and `GIT` `specs:`
+/// blocks — the 4-space-indented `name (version)` lines; 6-space lines
+/// under each are dependency constraints, not declarations. A `GIT` gem
+/// is as external as a `GEM` one (zammad locks its `delayed_job` fork
+/// that way); a `PATH` gem is project code and is never read here, or
+/// rails' own checkout would open every one of its components.
+/// `open_world.rs`'s `lock_evidence` reads the same file for a stricter
+/// question (is every locked gem accounted for?).
 fn parse_gemfile_lock_gem_names(text: &str) -> Vec<String> {
     let mut gems: Vec<String> = Vec::new();
     let mut in_gem_specs = false;
     for line in text.lines() {
         if !line.starts_with(' ') && !line.is_empty() {
-            in_gem_specs = line == "GEM";
+            in_gem_specs = matches!(line, "GEM" | "GIT");
             continue;
         }
         if !in_gem_specs {
@@ -342,42 +342,8 @@ fn parse_gemfile_lock_gem_names(text: &str) -> Vec<String> {
 /// characters) returns `None` rather than guess: absent from the mapped
 /// set is the same safe default as "gem not in the lock at all".
 fn gem_namespace(gem: &str) -> Option<String> {
-    // Measured exceptions, and the ONLY kind that can still exist now
-    // that matching is case- and separator-insensitive
-    // (`gem_namespace_key`): a gem whose namespace differs in LETTERS,
-    // not merely in capitalization. The old `wikicloth`/`fastimage`
-    // entries were the capitalization kind and are gone with that
-    // change — `WikiCloth` and `FastImage` now key to the same
-    // `wikicloth`/`fastimage` their lock names do.
-    //
-    // Each entry below is read out of the gem's own source at the
-    // version a reference corpus locks, never inferred from a corpus
-    // reopening (that inference is what `gem_namespace_key`'s doc
-    // comment refuses, with the measurement):
-    //
-    // * `kt-paperclip` 8.0.0 (mastodon `Gemfile.lock:394`) defines
-    //   `module Paperclip` at `lib/paperclip.rb:82`.
-    // * `ruby-vips` 2.3.0 (mastodon `Gemfile.lock:802`) defines
-    //   `module Vips` at `lib/vips/image.rb:9` (and in every other
-    //   `lib/vips/*.rb`).
-    // * `queue_classic` 4.0.0 (rails `Gemfile.lock:423`) defines
-    //   `module QC` at `lib/queue_classic.rb:5` (read out of the gem
-    //   archive at that exact version, not inferred from the corpus
-    //   reopening). The lock name and the constant share no letters at
-    //   all, so `gem_namespace_key` cannot pair them: this is precisely
-    //   the "differs in LETTERS, not merely in capitalization" case this
-    //   table exists for. Measured as 2 of rails' 33 class-object
-    //   residue records — `QC.default_conn_adapter` and
-    //   `QC.default_conn_adapter=` at
-    //   `activejob/test/support/integration/adapters/queue_classic.rb:35-36`,
-    //   against a project fragment (`activejob/test/support/
-    //   queue_classic/inline.rb:4`) that reopens `QC` only to redefine
-    //   three `QC::Queue` methods.
-    match gem {
-        "kt-paperclip" => return Some("Paperclip".to_string()),
-        "ruby-vips" => return Some("Vips".to_string()),
-        "queue_classic" => return Some("QC".to_string()),
-        _ => {}
+    if let Some(namespace) = namespace_exception(gem) {
+        return Some(namespace.to_string());
     }
     if gem.is_empty() {
         return None;
@@ -399,6 +365,55 @@ fn gem_namespace(gem: &str) -> Option<String> {
         }
     }
     Some(out)
+}
+
+/// Measured exceptions, and the ONLY kind that can still exist now
+/// that matching is case- and separator-insensitive
+/// (`gem_namespace_key`): a gem whose namespace differs in LETTERS,
+/// not merely in capitalization. The old `wikicloth`/`fastimage`
+/// entries were the capitalization kind and are gone with that
+/// change — `WikiCloth` and `FastImage` now key to the same
+/// `wikicloth`/`fastimage` their lock names do.
+///
+/// Each entry below is read out of the gem's own source at the
+/// version a reference corpus locks, never inferred from a corpus
+/// reopening (that inference is what `gem_namespace_key`'s doc
+/// comment refuses, with the measurement):
+///
+/// * `kt-paperclip` 8.0.0 (mastodon `Gemfile.lock:394`) defines
+///   `module Paperclip` at `lib/paperclip.rb:82`.
+/// * `ruby-vips` 2.3.0 (mastodon `Gemfile.lock:802`) defines
+///   `module Vips` at `lib/vips/image.rb:9` (and in every other
+///   `lib/vips/*.rb`).
+/// * `queue_classic` 4.0.0 (rails `Gemfile.lock:423`) defines
+///   `module QC` at `lib/queue_classic.rb:5` (read out of the gem
+///   archive at that exact version, not inferred from the corpus
+///   reopening). The lock name and the constant share no letters at
+///   all, so `gem_namespace_key` cannot pair them: this is precisely
+///   the "differs in LETTERS, not merely in capitalization" case this
+///   table exists for. Measured as 2 of rails' 33 class-object
+///   residue records — `QC.default_conn_adapter` and
+///   `QC.default_conn_adapter=` at
+///   `activejob/test/support/integration/adapters/queue_classic.rb:35-36`,
+///   against a project fragment (`activejob/test/support/
+///   queue_classic/inline.rb:4`) that reopens `QC` only to redefine
+///   three `QC::Queue` methods.
+/// * `delayed_job` 4.1.13 (zammad `Gemfile.lock:16`, a `GIT` gem)
+///   defines `module Delayed` at `lib/delayed/worker.rb:12`, read at
+///   the locked revision.
+/// * `net-smtp` 0.5.2 (zammad `Gemfile.lock:452`) defines `class SMTP`
+///   inside `module Net` in `lib/net/smtp.rb`. `Net` is shared by
+///   several gems, so the entry is the exact path `Net::SMTP` and opens
+///   nothing else.
+fn namespace_exception(gem: &str) -> Option<&'static str> {
+    match gem {
+        "kt-paperclip" => Some("Paperclip"),
+        "ruby-vips" => Some("Vips"),
+        "queue_classic" => Some("QC"),
+        "delayed_job" => Some("Delayed"),
+        "net-smtp" => Some("Net::SMTP"),
+        _ => None,
+    }
 }
 
 /// The key both sides of `apply_gem_reopenings`' comparison are reduced
@@ -424,10 +439,13 @@ fn gem_namespace(gem: &str) -> Option<String> {
 /// `Auth` (16 in discourse, via `auth-sanitizer`), `Scheduler`, `Form`,
 /// `Event` and `Web`: all of them the PROJECT's own namespaces, and every
 /// method on them would have stopped being checkable.
+///
+/// `::` is kept: a nested path never keys like a flat name, so a locked
+/// `message_bus` cannot pair with a project's own `Message::Bus`.
 pub fn gem_namespace_key(namespace: &str) -> String {
     let mut out = String::with_capacity(namespace.len());
     for c in namespace.chars() {
-        if c.is_ascii_alphanumeric() {
+        if c.is_ascii_alphanumeric() || c == ':' {
             out.push(c.to_ascii_lowercase());
         }
     }

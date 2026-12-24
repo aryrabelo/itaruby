@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Inconclusive` for `sig` behind `T::Sig` (`sorbet_sig_mixin_answer`).
   Any other name, and `sig` on an instance, still accuses. New suite
   `module_include_tsig`, mutants CO-X6, CO-X7, CO-Z9.
+- Reopening `Delayed::Worker` or `Net::SMTP` in a project whose
+  `Gemfile.lock` names `delayed_job` or `net-smtp` no longer reports the
+  gem's own methods as undefined (issue #6). Gems locked from a `GIT`
+  section now count as locked, as `GEM` ones did; `PATH` gems are project
+  code and still do not. `net-smtp` opens `Net::SMTP` only. Without the gem
+  in the lock the reopened class is still checked. zammad's errors go
+  53 -> 17; no line is new on any public corpus.
+- `Pathname(...)` called from a class method or a module body is no longer
+  an undefined method (issue #6, FP-I). Homebrew/brew's errors go 23 -> 5.
 - W11 open-world evidence fails closed on an incomplete read (cubic
   review of #16/#17): a checked file the run could not read is no longer
   counted as loaded, a project or installed-gem walk that hits an

@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "562f3c2388b06bba3e09eeebaceb043ffa5d6146",
+  "commit": "32fda2d043f83920ee2ae7396ad64ef70b4a6b47",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -37,8 +37,8 @@
         "label": "cargo test --workspace",
         "status": "PASS",
         "numbers": {
-          "suites": 119,
-          "passed": 1088,
+          "suites": 120,
+          "passed": 1093,
           "failed": 0
         }
       },
@@ -55,7 +55,7 @@
         "label": "mutation probe (testdata/)",
         "status": "PASS",
         "numbers": {
-          "errors": 168,
+          "errors": 170,
           "warnings": 114
         }
       },
@@ -68,8 +68,8 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 6.1,
-            "ceiling_ms": 7.04
+            "ms": 12.2,
+            "ceiling_ms": 13.95
           }
         }
       },
@@ -88,8 +88,8 @@
               "errors": 2,
               "warnings": 871,
               "lines": 873,
-              "seconds": 2.028,
-              "ceiling_s": 3.0
+              "seconds": 3.116,
+              "ceiling_s": 5.0
             },
             {
               "id": "mastodon",
@@ -99,7 +99,7 @@
               "errors": 0,
               "warnings": 973,
               "lines": 973,
-              "seconds": 0.906,
+              "seconds": 1.103,
               "ceiling_s": 2.0
             },
             {
@@ -110,8 +110,8 @@
               "errors": 10,
               "warnings": 1929,
               "lines": 1939,
-              "seconds": 5.568,
-              "ceiling_s": 10.0
+              "seconds": 8.208,
+              "ceiling_s": 13.0
             },
             {
               "id": "gitlab-foss",
@@ -126,8 +126,8 @@
               "errors": 17,
               "warnings": 1072,
               "lines": 1089,
-              "seconds": 1.4,
-              "ceiling_s": 2.0
+              "seconds": 2.078,
+              "ceiling_s": 4.0
             },
             {
               "id": "brew",
@@ -137,8 +137,8 @@
               "errors": 5,
               "warnings": 113,
               "lines": 118,
-              "seconds": 1.363,
-              "ceiling_s": 5.0
+              "seconds": 2.148,
+              "ceiling_s": 4.0
             }
           ]
         }

@@ -33,6 +33,7 @@ SRC = {
     "cfg": "crates/itaruby/src/main.rs:1265-1310 (`sorbet/config --ignore`, ita-9d4)",
     "flow": f"{CK} union receivers never accuse (E0101 needs every member to miss)",
     "dead": f"{CK} contract walk does not skip statically dead branches",
+    "coremix": "index.rs `core_mixin_definition`/`core_call_mixin_definitions` + `sorbet_sig_mixin_answer`",
 }
 
 # (feature, probes, sorbet-summary, classification, source-key, note)
@@ -70,7 +71,7 @@ ROWS = [
  ("sig param name mismatch", ["err_sig_param_name_mismatch"], "5003", "SILENT-SAFE", "extract", "runtime raises at first call"),
  ("unknown type in sig", ["err_sig_unknown_type"], "5002", "PARITY", "inv", "E0104"),
  ("`sig` without `extend T::Sig`", ["sig_without_extend"], "7003", "PARITY", "eff", "E0101 `sig`"),
- ("`class Module; include T::Sig; end`", ["module_include_tsig"], "-", "HARMFUL", "eff", "E0101 `sig` on correct code (fixed by draft PR #12, not in this branch)"),
+ ("`class Module; include T::Sig; end`", ["module_include_tsig"], "7002", "PARITY", "coremix", "E0103 on the bug, ok silent (FP-MODTSIG, 2026-12-24)"),
  ("abstract sig with empty body (`def m; end`)", ["sig_abstract_empty_body_noext"], "5021", "PARITY", "lit", "ok silent: no E0109 on the empty abstract body"),
  # --- Types
  ("`T.nilable(X)` param", ["t_nilable_param"], "7002", "PARITY", "grammar", ""),

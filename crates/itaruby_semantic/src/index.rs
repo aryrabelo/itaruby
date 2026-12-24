@@ -10064,7 +10064,20 @@ impl ProjectIndex {
             chain
                 .into_iter()
                 .find_map(|a| self.class(a).methods.get(name).map(|m| MethodLookup::Found(m, a)))
+                .or_else(|| self.sorbet_sig_mixin_answer(module, name))
         })
+    }
+
+    /// What a core-link mixin with no literal `def name` answers:
+    /// `Inconclusive` for `sig` when its ancestry holds sorbet-runtime's
+    /// `T::Sig`, whose declared stub carries no methods but whose only
+    /// method is `sig`; nothing otherwise. FP-MODTSIG (measured
+    /// 2026-12-24): `class Module; include T::Sig` without a vendored
+    /// sorbet-runtime left every class-body `sig` a false E0101. Only
+    /// `NotFound` -> `Inconclusive` moves (invariant #1).
+    fn sorbet_sig_mixin_answer(&self, module: ClassId, name: &str) -> Option<MethodLookup<'_>> {
+        let t_sig = self.by_path.get("T::Sig").copied()?;
+        (name == "sig" && self.ancestors(module).0.contains(&t_sig)).then_some(MethodLookup::Inconclusive)
     }
 
     /// A method a project reopening of a core receiver-chain class
@@ -10090,7 +10103,8 @@ impl ProjectIndex {
     /// Skipping an unreadable mixin is the verdict this consult gave
     /// before it read mixins at all, so the only verdict that moves is
     /// `NotFound` -> `Found` (invariant #1), and only for a name some
-    /// mixin of a core reopening literally defines.
+    /// mixin of a core reopening literally defines — or `NotFound` ->
+    /// `Inconclusive` for `sig` behind `T::Sig` (`sorbet_sig_mixin_answer`).
     fn core_mixin_definition<'m>(
         &self,
         core: &ClassDef,
@@ -10105,6 +10119,9 @@ impl ProjectIndex {
                 if let Some(m) = self.class(a).methods.get(name) {
                     return Some(MethodLookup::Found(m, a));
                 }
+            }
+            if let Some(answer) = self.sorbet_sig_mixin_answer(mid, name) {
+                return Some(answer);
             }
         }
         None

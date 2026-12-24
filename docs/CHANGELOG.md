@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- `class Module; include T::Sig` (or `Module.include(T::Sig)`) in a
+  project that does not vendor sorbet-runtime no longer reports every
+  class-body `sig { ... }` as E0101 (FP-MODTSIG, sorbet-parity probe
+  `module_include_tsig`). The declared `T::Sig` stub has no methods, so
+  the core-reopening consult found no literal `def sig`; it now answers
+  `Inconclusive` for `sig` behind `T::Sig` (`sorbet_sig_mixin_answer`).
+  Any other name, and `sig` on an instance, still accuses. New suite
+  `module_include_tsig`, mutants CO-X6, CO-X7, CO-Z9.
 - Reopening `Delayed::Worker` or `Net::SMTP` in a project whose
   `Gemfile.lock` names `delayed_job` or `net-smtp` no longer reports the
   gem's own methods as undefined (issue #6). Gems locked from a `GIT`

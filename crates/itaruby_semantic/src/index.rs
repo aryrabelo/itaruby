@@ -6552,6 +6552,9 @@ fn merge_declared_fragment(index: &mut ProjectIndex, frag: &ClassFragment) {
 /// own unrelated `Mail::TestHelper` would also go open) — it can never
 /// fabricate a diagnostic, so it stays inside the invariant even though
 /// it is coarser than mechanism B's curated form.
+///
+/// A gem whose top namespace is shared (`net-smtp` under `Net`) is mapped
+/// to a full path instead, and matches that exact path only.
 fn apply_gem_reopenings(index: &mut ProjectIndex, namespaces: &std::collections::HashSet<String>) {
     if namespaces.is_empty() {
         return;
@@ -6560,9 +6563,9 @@ fn apply_gem_reopenings(index: &mut ProjectIndex, namespaces: &std::collections:
         .by_path
         .iter()
         .filter(|(path, _)| {
-            namespaces.contains(&crate::discovery::gem_namespace_key(
-                path.split("::").next().unwrap_or(path.as_str()),
-            ))
+            let key = crate::discovery::gem_namespace_key(path);
+            let top = key.split("::").next().unwrap_or(&key);
+            namespaces.contains(top) || namespaces.contains(&key)
         })
         .map(|(_, &id)| id)
         .collect();

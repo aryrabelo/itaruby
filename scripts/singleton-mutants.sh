@@ -197,7 +197,7 @@ mutant MUT-D "$DIS" \
   'pub fn gem_namespace_key(namespace: &str) -> String {
     let mut out = String::with_capacity(namespace.len());
     for c in namespace.chars() {
-        if c.is_ascii_alphanumeric() {
+        if c.is_ascii_alphanumeric() || c == '\'':'\'' {
             out.push(c.to_ascii_lowercase());
         }
     }

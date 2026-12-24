@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "3d1b28d8205b1e016ac695d74dfde1a379bbb259",
+  "commit": "562f3c2388b06bba3e09eeebaceb043ffa5d6146",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -38,7 +38,7 @@
         "status": "PASS",
         "numbers": {
           "suites": 119,
-          "passed": 1078,
+          "passed": 1088,
           "failed": 0
         }
       },
@@ -55,7 +55,7 @@
         "label": "mutation probe (testdata/)",
         "status": "PASS",
         "numbers": {
-          "errors": 159,
+          "errors": 168,
           "warnings": 114
         }
       },
@@ -68,8 +68,8 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 12.14,
-            "ceiling_ms": 13.95
+            "ms": 6.1,
+            "ceiling_ms": 7.04
           }
         }
       },
@@ -88,8 +88,8 @@
               "errors": 2,
               "warnings": 871,
               "lines": 873,
-              "seconds": 3.205,
-              "ceiling_s": 5.0
+              "seconds": 2.028,
+              "ceiling_s": 3.0
             },
             {
               "id": "mastodon",
@@ -99,7 +99,7 @@
               "errors": 0,
               "warnings": 973,
               "lines": 973,
-              "seconds": 1.128,
+              "seconds": 0.906,
               "ceiling_s": 2.0
             },
             {
@@ -110,8 +110,8 @@
               "errors": 10,
               "warnings": 1929,
               "lines": 1939,
-              "seconds": 8.337,
-              "ceiling_s": 13.0
+              "seconds": 5.568,
+              "ceiling_s": 10.0
             },
             {
               "id": "gitlab-foss",
@@ -123,22 +123,22 @@
               "status": "PASS",
               "new": 0,
               "gone": 0,
-              "errors": 53,
+              "errors": 17,
               "warnings": 1072,
-              "lines": 1125,
-              "seconds": 2.078,
-              "ceiling_s": 4.0
+              "lines": 1089,
+              "seconds": 1.4,
+              "ceiling_s": 2.0
             },
             {
               "id": "brew",
               "status": "PASS",
               "new": 0,
               "gone": 0,
-              "errors": 23,
+              "errors": 5,
               "warnings": 113,
-              "lines": 136,
-              "seconds": 2.131,
-              "ceiling_s": 4.0
+              "lines": 118,
+              "seconds": 1.363,
+              "ceiling_s": 5.0
             }
           ]
         }

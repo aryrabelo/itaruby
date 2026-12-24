@@ -28,10 +28,15 @@ fn fixture_dir() -> PathBuf {
 /// both go through.
 fn check_fixture(name: &str) -> Vec<String> {
     let dir = fixture_dir();
-    let path = dir.join(name);
+    check_file_under(dir.join(name), dir)
+}
+
+/// `path` checked as the only file of a project whose lock is discovered
+/// from `root`.
+fn check_file_under(path: PathBuf, root: PathBuf) -> Vec<String> {
     let text = std::fs::read_to_string(&path).unwrap();
     let mut db = itaruby_semantic::Db::default();
-    itaruby_semantic::wire_declaration_sources(&mut db, &[dir]);
+    itaruby_semantic::wire_declaration_sources(&mut db, &[root]);
     let file = itaruby_semantic::SourceFile::new(&db, path, text);
     itaruby_semantic::ProjectFiles::new(&db, vec![file]);
     itaruby_semantic::check_file(&db, file)
@@ -137,4 +142,88 @@ fn unmapped_gem_reopen_still_covered_by_undeclared_namespace_fallback() {
 fn queue_classic_reopen_needs_the_exception_table_and_stays_silent() {
     let d = check_fixture("silent_queue_classic_reopen.rb");
     assert!(d.is_empty(), "`QC` is a lockfile gem namespace: {d:?}");
+}
+
+/// One `testdata/gem_reopen_git/` fixture under the lock of `lock_dir`.
+fn check_git_fixture(name: &str, lock_dir: &str) -> Vec<String> {
+    let testdata = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../testdata"));
+    check_file_under(testdata.join("gem_reopen_git").join(name), testdata.join(lock_dir))
+}
+
+/// Issue #6, zammad's 14 `Delayed::Worker` lines: `delayed_job` ->
+/// `Delayed` needs the exception table, and zammad locks the gem in a
+/// `GIT` section, so the table alone is not enough. Read out of the gem's
+/// source at the locked revision (`lib/delayed/worker.rb:12-13`).
+#[test]
+fn delayed_job_locked_from_git_opens_its_namespace() {
+    let diags = check_git_fixture("delayed_worker_reopen.rb", "gem_reopen_git");
+    assert!(diags.is_empty(), "expected silence, got {diags:?}");
+}
+
+/// Control: the same source with no `delayed_job` in the lock is a closed
+/// project class, on both tracks.
+#[test]
+fn delayed_worker_without_the_gem_locked_still_warns() {
+    assert_eq!(
+        check_git_fixture("delayed_worker_reopen.rb", "gem_reopen_unlocked"),
+        vec![
+            "E0101: undefined method `reset` for class `Delayed::Worker`",
+            "E0101: undefined method `work_off` for `Delayed::Worker`",
+        ]
+    );
+}
+
+/// Issue #6, zammad's 22 `Net::SMTP` lines: `net-smtp` 0.5.2 defines
+/// `class SMTP` inside `module Net` (`lib/net/smtp.rb`).
+#[test]
+fn net_smtp_reopen_opens_the_exact_path() {
+    let diags = check_git_fixture("net_smtp_reopen.rb", "gem_reopen_git");
+    assert!(diags.is_empty(), "expected silence, got {diags:?}");
+}
+
+/// Control: no `net-smtp` in the lock, no opening.
+#[test]
+fn net_smtp_without_the_gem_locked_still_warns() {
+    assert_eq!(
+        check_git_fixture("net_smtp_reopen.rb", "gem_reopen_unlocked"),
+        vec!["E0101: undefined method `check_auth_args` for `Net::SMTP`"]
+    );
+}
+
+/// Control: `net-smtp` never opens the rest of `Net`.
+#[test]
+fn net_smtp_never_opens_a_sibling_under_net() {
+    assert_eq!(
+        check_git_fixture("control_net_sibling_still_warns.rb", "gem_reopen_git"),
+        vec!["E0101: undefined method `grg_mispelled` for `Net::GrgProbe`"]
+    );
+}
+
+/// Control: a `PATH` gem is project code. Reading `PATH` like `GIT` would
+/// open every rails component inside rails' own checkout.
+#[test]
+fn path_gem_namespace_stays_checked() {
+    assert_eq!(
+        check_git_fixture("control_path_gem_still_warns.rb", "gem_reopen_git"),
+        vec!["E0101: undefined method `grg_mispelled` for `GrgEngine::Mount`"]
+    );
+}
+
+/// Control: comparing full paths must not pair `message_bus` with the
+/// project's own `Message::Bus`.
+#[test]
+fn underscore_gem_never_opens_a_nested_project_path() {
+    assert_eq!(
+        check_git_fixture("control_underscore_gem_path_still_warns.rb", "gem_reopen_git"),
+        vec!["E0101: undefined method `grg_mispelled` for `Message::Bus`"]
+    );
+}
+
+/// Control: a typo on a project-only class still accuses beside them.
+#[test]
+fn own_class_typo_beside_locked_git_gems_still_warns() {
+    assert_eq!(
+        check_git_fixture("control_own_class_typo_still_warns.rb", "gem_reopen_git"),
+        vec!["E0101: undefined method `stopp?` for `GrgOwnWorker`"]
+    );
 }

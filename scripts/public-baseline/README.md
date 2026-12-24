@@ -850,3 +850,50 @@ Z4 3, Z5a 2, Z5b 2, Z6 4 TRUE POSITIVE, all unchanged). brew's goes
 24 -> 23 (B2 18, B3 5). Warnings are unchanged on both. Both `.jsonl` files
 keep their previous line order, so each diff is a pure deletion, and each
 `sort -u` set equals the gate's fresh artifact byte for byte.
+
+## Regeneration 2026-12-23 — zammad Z2: gem classes reopened under a namespace the gem name does not spell (issue #6)
+
+Two causes, both needed for `Delayed::Worker`: no table entry paired
+`delayed_job` with `Delayed`, and zammad locks its fork of the gem in a
+`GIT` section, which the lock reader skipped (first-baseline ledger named
+only the first). `net-smtp` now maps to the exact path `Net::SMTP`.
+
+Measured on m1 (`PUBLIC_COLUMN=m1`, `cargo build --release` exit 0):
+rails, mastodon and discourse 0 new / 0 gone; zammad 0 new / 36 gone. The
+other gems the corpora lock from `GIT` (mastodon `webpush`, zammad
+`autodiscover` and `delayed_job_active_record`) move no line.
+
+### zammad GONE: 36 lines, all FALSE POSITIVE, every line read
+
+| receiver | lines | sites | evidence |
+|---|---:|---|---|
+| `Net::SMTP` | 22 | `lib/core_ext/net/smtp.rb:7,12-17,20,21,23,32,34,36,38,47` | all 17 distinct names called there are methods of `net-smtp` 0.5.2, the locked version, asked of MRI with `method_defined?`/`private_method_defined?` |
+| `Delayed::Worker` | 14 | `config/initializers/delayed_jobs_{settings_reset,user_info_reset}.rb:22`, `delayed_jobs_timeout_per_job.rb:13`, `db/migrate/20180410000001_cleanup_user_preferences_notification_sound2.rb:58`, `lib/background_services/service/base_delayed_jobs.rb:29,47`, `spec/jobs/application_job_spec.rb:28,118,122,128,134,143,167,178` | `lib/delayed/worker.rb` at the locked revision `0f1644cc`: `cattr_accessor` for `max_run_time` (:31), `logger` and `plugins` (:34); `def self.reset` (:43), `def work_off` (:219), `def run` (:238) |
+
+**TRUE POSITIVES lost: 0.** zammad's error set goes 53 -> 17 (Z3 6, Z4 3,
+Z5a 2, Z5b 2, Z6 4 TRUE POSITIVE, all unchanged); warnings are unchanged.
+The diff is a pure deletion and the sorted set equals the gate's fresh
+artifact.
+
+## Regeneration 2026-12-23 — brew B2: `Kernel#Pathname` on the class-object track (issue #6, FP-I)
+
+The instance track already knew `Pathname`; the class-object track reads
+the bare-call tail, which had `URI` and `pp` but not `Pathname`. Same
+measurement as above: brew 0 new / 18 gone, the other four corpora
+unmoved by it.
+
+### brew GONE: 18 lines, family B2, all FALSE POSITIVE, every line read
+
+Each is a receiverless `Pathname(...)` inside a class method:
+`api/packages_index.rb:32,112`, `cask/token_generator.rb:75` (twice) and
+`:112`, `os/linux/ld.rb:50,104`, `os/mac/xcode.rb:106`,
+`utils/bottles.rb:77,133`, `utils/git.rb:113,120,142`,
+`utils/git_repository.rb:16,28,39`, `utils/github/actions.rb:46,47`.
+`standalone/init.rb:56` loads stdlib `pathname`
+(`FastBootRequire.from_rubylibdir("pathname")`), and brew pins Ruby 4.0.7
+(`.ruby-version`); on 4.0.5 MRI answers `Kernel#Pathname` with no `require`
+at all, on 3.4.2 only after one. The first-baseline ledger credited
+`global.rb:159`, which loads brew's own `extend/pathname`, not the stdlib.
+
+**TRUE POSITIVES lost: 0.** brew's error set goes 23 -> 5 (B3 5); warnings
+are unchanged. Pure deletion, same check as above.

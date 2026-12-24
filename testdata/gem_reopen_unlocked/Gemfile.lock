@@ -1,0 +1,13 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    rspec (3.13.0)
+
+PLATFORMS
+  arm64-darwin-23
+
+DEPENDENCIES
+  rspec
+
+BUNDLED WITH
+   2.5.3

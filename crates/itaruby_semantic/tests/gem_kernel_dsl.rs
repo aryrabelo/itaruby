@@ -111,3 +111,24 @@ fn bundled_gem_kernel_conversion_function_stays_silent() {
          call must never accuse E0101, got: {diags:?}"
     );
 }
+
+/// Issue #6 FP-I: `Kernel#Pathname` from a class method and from a module
+/// body. brew's 18 B2 lines and solidus' `DummyApp`.
+#[test]
+fn stdlib_pathname_conversion_function_stays_silent() {
+    let diags = check_fixture("pathname.rb");
+    assert!(diags.is_empty(), "`Kernel#Pathname` is stdlib, got: {diags:?}");
+}
+
+/// Control for FP-I: a name that only looks like `Pathname` still accuses
+/// from a class method.
+#[test]
+fn pathname_lookalikes_still_accuse_from_a_class_method() {
+    assert_eq!(
+        check_fixture("pathname_control.rb"),
+        vec![
+            "7:5:error E0101 undefined method `Pathnam` for class `FpiTypo`",
+            "11:5:error E0101 undefined method `PathName` for class `FpiTypo`",
+        ]
+    );
+}

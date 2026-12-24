@@ -21,11 +21,11 @@ from __future__ import annotations
 
 import fnmatch
 import re
+import shlex
 
 HARNESS_GLOB = "scripts/*-mutants.sh"
 STEM = re.compile(r"^[a-z0-9_]+$")
 TEST_FN = re.compile(r"#\[test\]\s*(?:#\[[^\]]*\]\s*)*fn\s+([a-z0-9_]+)\s*\(")
-IDENT = re.compile(r"[A-Za-z0-9_]+")
 REDIRECT = ' >"$LOG"'
 LEGS = ("ita", "ita_cw")
 
@@ -66,14 +66,32 @@ def test_names(source: str) -> set[str]:
     return set(TEST_FN.findall(source))
 
 
+def must_fail_names(added: list[str]) -> list[str] | None:
+    """The must-fail test of every `mutant LABEL FILE NEEDLE REPL TEST WHY` call
+    in the appended lines (every harness's mutant() takes it fifth), or None
+    when the lines do not read as shell words."""
+    try:
+        lex = shlex.shlex("\n".join(added).replace("\\\n", " "), posix=True)
+        lex.whitespace_split, lex.commenters = True, "#"
+        words = list(lex)
+    except ValueError:
+        return None
+    return [words[i + 5] for i, w in enumerate(words) if w == "mutant" and i + 5 < len(words)]
+
+
 def suites_to_add(added: list[str], suites: dict[str, str], listed: list[str]) -> tuple[list[str], list[str]]:
     """(suites to append, refusals) for a harness whose appended lines are
     `added`; `suites` maps every test file stem of the package to its source.
-    A named test defined in two suites the harness does not run is refused:
-    a mutant could be accused by the wrong one."""
+    Only a mutant's must-fail argument names a test: words of a needle, a
+    replacement or a rationale never do. A named test defined in two suites
+    the harness does not run is refused: a mutant could be accused by the
+    wrong one."""
+    names = must_fail_names(added)
+    if names is None:
+        return [], ["the appended lines do not read as shell words"]
     defs = {stem: test_names(src) for stem, src in suites.items()}
     want, refused = [], []
-    for name in sorted(set(IDENT.findall("\n".join(added)))):
+    for name in sorted(set(names)):
         owners = sorted(s for s, names in defs.items() if name in names)
         if not owners or any(s in listed for s in owners):
             continue
@@ -133,7 +151,7 @@ def record_violations(old: dict, new: dict) -> list[str]:
         if set(o_p) != set(n_p):
             out.append(f"{name}: variants differ")
             continue
-        for var in sorted(o_p):
+        for var in sorted(set(o_p) & set(n_p)):
             o, n = o_p[var], n_p[var]
             where = f"{name}/{var}"
             if "fail" in n:

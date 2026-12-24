@@ -544,10 +544,15 @@ def suite_step_checks(c: dict, rnd) -> None:
     c["suite-refuses-ambiguous"] = not edits and len(bad) == 1 and "dup_name" in bad[0] and after == HARNESS
     edits, bad, after = register(["mutant CO-B \"$CHK\" 'n' 'r' no_such_test 'why'"])
     c["suite-ignores-unknown-name"] = not edits and not bad and after == HARNESS
+    edits, bad, after = register(["mutant CO-B \"$CHK\" b_new beta \\", "  a_one dup_name"])
+    c["suite-reads-only-must-fail"] = not edits and not bad and after == HARNESS
+    edits, bad, after = register(["mutant CO-B \"$CHK\" 'unclosed"])
+    c["suite-refuses-unreadable-call"] = not edits and len(bad) == 1 and after == HARNESS
+    b_new = ["mutant CO-B \"$CHK\" 'n' 'r' b_new 'why'"]
     shapeless = "#!/usr/bin/env bash\ncargo test -p itaruby_semantic --test alpha\n"
-    edits, bad, after = register(["b_new"], harness=shapeless)
+    edits, bad, after = register(b_new, harness=shapeless)
     c["suite-leaves-shapeless-harness"] = not edits and not bad and after == shapeless
-    edits, bad, after = register(["b_new"], editor=lambda text, stems: text.replace("--no-fail-fast ", "") + "\n# b_new\n")
+    edits, bad, after = register(b_new, editor=lambda text, stems: text.replace("--no-fail-fast ", "") + "\n# b_new\n")
     c["round-checks-its-own-suite-edit"] = not edits and bad and after == HARNESS
 
     known = set(SUITES)
@@ -655,6 +660,26 @@ def parity_step_checks(c: dict, rnd) -> None:
     c["record-refuses-unproved"] = bool(bar_steps.record_violations(clean, gained))
     c["record-refuses-truth-move"] = bool(changed(lambda n: n["p"]["bug"].update(srb=["7003"])))
     c["record-refuses-new-probe"] = bool(changed(lambda n: n.update(q={"ok": {"ita": [], "mri": "clean"}})))
+    c["record-refuses-new-variant"] = bool(changed(lambda n: n["p"].update(ok_s={"ita": [], "mri": "clean"})))
+    c["record-refuses-lost-variant"] = bool(changed(lambda n: n["p"].pop("bug")))
+
+    # A cache with the executable but not the pinned runtime is installed again.
+    calls, saved = [], (rnd.PARITY_CACHE, rnd.sh)
+    with tempfile.TemporaryDirectory() as t:
+        rnd.PARITY_CACHE = Path(t)
+        exe = rnd.PARITY_CACHE / f"gems/sorbet-static-{rnd.PARITY_VERSION}-universal-darwin/libexec/sorbet"
+        exe.parent.mkdir(parents=True)
+        exe.write_text("")
+        rnd.sh = lambda *a, **k: calls.append(a)
+        try:
+            rnd.parity_gems()
+            partial = len(calls)
+            (rnd.PARITY_CACHE / "specifications").mkdir()
+            (rnd.PARITY_CACHE / f"specifications/sorbet-runtime-{rnd.PARITY_VERSION}.gemspec").write_text("")
+            rnd.parity_gems()
+        finally:
+            rnd.PARITY_CACHE, rnd.sh = saved
+    c["parity-gems-reinstalls-partial-cache"] = partial == 1 and len(calls) == 1 and calls[0][:2] == ("gem", "install")
     failed = json.loads(json.dumps(rec))
     failed["p"]["ok"]["fail"] = ["ita"]
     c["record-refuses-failed-leg"] = bool(bar_steps.record_violations(failed, failed))
@@ -858,7 +883,7 @@ MUTANTS = [
      ["suite-edit-refuses-repeat"]),
     ("suite-ambiguous-picked", "bar_steps.py", "if len(owners) > 1:", "if False:", ["suite-refuses-ambiguous"]),
     ("suite-ignores-listed", "bar_steps.py", "if not owners or any(s in listed for s in owners):", "if not owners:",
-     ["suite-none-when-listed"]),
+     ["suite-none-when-listed", "suite-reads-only-must-fail"]),
     ("suite-edit-unchecked", "round.py", "bad = bar_steps.suite_edit_violations(text, new, set(suites))", "bad = []",
      ["round-checks-its-own-suite-edit"]),
     ("record-ok-gain", "bar_steps.py",
@@ -872,6 +897,14 @@ MUTANTS = [
     ("record-truth-moves", "bar_steps.py", "if k not in LEGS and o.get(k) != n.get(k):", "if False:",
      ["record-refuses-truth-move"]),
     ("record-new-probes", "bar_steps.py", "if set(old) != set(new):", "if False:", ["record-refuses-new-probe"]),
+    ("record-new-variants", "bar_steps.py", "if set(o_p) != set(n_p):", "if False:",
+     ["record-refuses-new-variant", "record-refuses-lost-variant"]),
+    ("suite-reads-every-word", "bar_steps.py", 'if w == "mutant" and i + 5 < len(words)]',
+     'if w and False] + words', ["suite-reads-only-must-fail"]),
+    ("suite-unreadable-silent", "bar_steps.py", 'return [], ["the appended lines do not read as shell words"]',
+     "return [], []", ["suite-refuses-unreadable-call"]),
+    ("parity-gems-trusts-executable", "round.py", "if not (sorbet.is_file() and runtime.is_file()):",
+     "if not sorbet.is_file():", ["parity-gems-reinstalls-partial-cache"]),
     ("record-failed-leg", "bar_steps.py", 'if "fail" in n:', "if False:", ["record-refuses-failed-leg"]),
     ("parity-record-unread", "round.py",
      "bad = bar_steps.record_violations(json.loads(old), json.loads(expected.read_text(encoding=\"utf-8\")))",

@@ -407,7 +407,8 @@ def parity_gems() -> Path:
     """sorbet-static and sorbet-runtime at the pinned version, installed once by
     the orchestrator (the sandbox has no network)."""
     sorbet = PARITY_CACHE / f"gems/sorbet-static-{PARITY_VERSION}-universal-darwin/libexec/sorbet"
-    if not sorbet.is_file():
+    runtime = PARITY_CACHE / f"specifications/sorbet-runtime-{PARITY_VERSION}.gemspec"
+    if not (sorbet.is_file() and runtime.is_file()):
         sh("gem", "install", "--install-dir", str(PARITY_CACHE), "--no-document",
            f"sorbet-static:{PARITY_VERSION}", f"sorbet-runtime:{PARITY_VERSION}", timeout=1800)
     return PARITY_CACHE

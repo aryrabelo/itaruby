@@ -10,9 +10,11 @@
 //! so no test here spawns MRI (the bare `ruby` other suites use cannot load
 //! it). Each fixture was run under MRI 3.4.2 with sorbet-runtime
 //! 0.6.13437 (`scripts/sorbet-parity/pin_runtime.rb`, 2026-12-24): the
-//! two `_resolves` fixtures exit 0, and
+//! three `_resolves` fixtures exit 0,
 //! `core_reopening_tsig_typo_still_accuses.rb` raises `NoMethodError` on
-//! both blamed lines (line 18 under its `rescue`). The pinned MRI judgment
+//! both blamed lines (line 18 under its `rescue`), and
+//! `core_reopening_tsig_contract_still_accuses.rb` raises `TypeError` on
+//! its blamed call. The pinned MRI judgment
 //! of the probe itself lives in `scripts/sorbet-parity`.
 //!
 //! Mutants: `scripts/class-object-flip-mutants.sh` CO-X6, CO-X7, CO-Z9.
@@ -46,6 +48,22 @@ fn core_reopening_tsig_answers_sig_without_vendored_runtime() {
 fn core_call_tsig_answers_sig_without_vendored_runtime() {
     let d = diags("core_call_tsig_resolves.rb");
     assert!(d.is_empty(), "MRI runs this clean, got {d:?}");
+}
+
+/// A project reopening of `T::Sig` (the runtime is still a gem) keeps the
+/// answer: requiring the untouched declared stub would re-accuse code MRI
+/// runs clean (cubic review of #35).
+#[test]
+fn project_reopened_tsig_still_answers_sig() {
+    let d = diags("project_reopened_tsig_resolves.rb");
+    assert!(d.is_empty(), "MRI runs this clean, got {d:?}");
+}
+
+/// Control: the contract the `sig` declares still accuses a written
+/// literal that breaks it (cubic review of #35).
+#[test]
+fn core_reopening_tsig_contract_still_accuses() {
+    assert_eq!(diags("core_reopening_tsig_contract_still_accuses.rb"), vec!["17:23:E0103"]);
 }
 
 /// Control: the `T::Sig` answer is keyed on `sig` and stays on the

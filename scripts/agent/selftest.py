@@ -492,7 +492,172 @@ def checks():
         c["worktree-allows-own"] = rnd.worktree_ok(t / "agent/worktree", t / "trusted")
         fd = rnd.take_lock(t / "round.lock")
         c["lock-is-exclusive"] = fd is not None and rnd.take_lock(t / "round.lock") is None
+    suite_step_checks(c, rnd)
+    parity_step_checks(c, rnd)
     return c
+
+
+HARNESS = """#!/usr/bin/env bash
+# CO-A the gate is cut -> a_one must fail
+run_suite() {
+  CARGO_TARGET_DIR="$ROOT/target" cargo test -p itaruby_semantic --no-fail-fast \\
+    --test alpha >"$LOG" 2>&1
+  failing=x
+}
+mutant CO-A "$CHK" 'x' 'y' a_one 'why'
+"""
+SUITES = {"alpha": "#[test]\nfn a_one() {}\n", "beta": "#[test]\n#[ignore]\nfn b_new() {}\n",
+          "gamma": "#[test]\nfn dup_name() {}\n", "delta": "#[test]\nfn dup_name() {}\n"}
+CARGO_END = '    --test alpha >"$LOG" 2>&1'
+
+
+def suite_step_checks(c: dict, rnd) -> None:
+    """Step 1 of bar_steps: the orchestrator appends --test <suite> to a harness
+    and nothing else, and its own edit is checked before it is kept."""
+    import bar_steps
+    import policy
+
+    def register(added, harness=HARNESS, editor=None):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "scripts").mkdir()
+            (t / "scripts/x-mutants.sh").write_text(harness)
+            tests = t / "crates/itaruby_semantic/tests"
+            tests.mkdir(parents=True)
+            for stem, src in SUITES.items():
+                (tests / f"{stem}.rs").write_text(src)
+            saved = bar_steps.add_suites
+            if editor:
+                bar_steps.add_suites = editor
+            try:
+                edits, bad = rnd.register_suites(t, patch(("scripts/x-mutants.sh", "M", added, [])))
+            finally:
+                bar_steps.add_suites = saved
+            return edits, bad, (t / "scripts/x-mutants.sh").read_text()
+
+    edits, bad, after = register(["mutant CO-B \"$CHK\" 'n' 'r' b_new 'why'"])
+    c["suite-added-for-new-test"] = (not bad and edits == ["`scripts/x-mutants.sh` runs `--test beta`"]
+                                     and after == HARNESS.replace(CARGO_END, '    --test alpha --test beta >"$LOG" 2>&1'))
+    edits, bad, after = register(["mutant CO-B \"$CHK\" 'n' 'r' a_one 'why'"])
+    c["suite-none-when-listed"] = not edits and not bad and after == HARNESS
+    edits, bad, after = register(["mutant CO-B \"$CHK\" 'n' 'r' dup_name 'why'"])
+    c["suite-refuses-ambiguous"] = not edits and len(bad) == 1 and "dup_name" in bad[0] and after == HARNESS
+    edits, bad, after = register(["mutant CO-B \"$CHK\" 'n' 'r' no_such_test 'why'"])
+    c["suite-ignores-unknown-name"] = not edits and not bad and after == HARNESS
+    shapeless = "#!/usr/bin/env bash\ncargo test -p itaruby_semantic --test alpha\n"
+    edits, bad, after = register(["b_new"], harness=shapeless)
+    c["suite-leaves-shapeless-harness"] = not edits and not bad and after == shapeless
+    edits, bad, after = register(["b_new"], editor=lambda text, stems: text.replace("--no-fail-fast ", "") + "\n# b_new\n")
+    c["round-checks-its-own-suite-edit"] = not edits and bad and after == HARNESS
+
+    known = set(SUITES)
+
+    def edit_bad(after):
+        return bool(bar_steps.suite_edit_violations(HARNESS, after, known))
+    c["suite-edit-allows-append"] = not edit_bad(HARNESS.replace(CARGO_END, '    --test alpha --test beta >"$LOG" 2>&1'))
+    c["suite-edit-refuses-removal"] = edit_bad(HARNESS.replace(' --test alpha', ''))
+    c["suite-edit-refuses-other-line"] = edit_bad(HARNESS.replace("failing=x", "failing=").replace(
+        CARGO_END, '    --test alpha --test beta >"$LOG" 2>&1'))
+    c["suite-edit-refuses-rewrite"] = edit_bad(HARNESS.replace(CARGO_END, '    --test alphb --test beta >"$LOG" 2>&1'))
+    c["suite-edit-refuses-unknown-stem"] = edit_bad(HARNESS.replace(CARGO_END, '    --test alpha --test nothere >"$LOG" 2>&1'))
+    c["suite-edit-refuses-other-flag"] = edit_bad(HARNESS.replace(CARGO_END, '    --test alpha --test beta --features x >"$LOG" 2>&1'))
+    c["suite-edit-refuses-repeat"] = edit_bad(HARNESS.replace(CARGO_END, '    --test alpha --test alpha >"$LOG" 2>&1'))
+    c["merge-accepts-parity-record"] = (not guard(files=["scripts/sorbet-parity/expected.json"])
+                                        and bool(guard(files=["scripts/sorbet-parity/check.py"])))
+    c["hook-denies-parity-record"] = hook("Write", file_path="/wt/scripts/sorbet-parity/expected.json", content="{}") is not None
+    # The model's own edit of the same line is still refused by its locks.
+    c["harness-line-still-locked"] = bool(policy.diff_violations(
+        patch(("scripts/x-mutants.sh", "M", ['    --test alpha --test beta >"$LOG" 2>&1'], [CARGO_END])), AGENTS, AGENTS))
+
+
+def parity_raw(ok=(), bug=(("E0103", 10),), bug_mri=1, srb_bug=("7002",), extra=False):
+    """A raw parity run (harness.py's shape) of one probe, or two with extra."""
+    def variant(diags, mri, srb):
+        ds = [{"code": c, "line": l, "severity": "error"} for c, l in diags]
+        return {"ita": ds, "ita_rc": 1 if ds else 0, "ita_cw": ds, "ita_cw_rc": 1 if ds else 0,
+                "srb": [f"p.rb:1: x https://srb.help/{s}" for s in srb], "srb_rc": 100 if srb else 0,
+                "mri": {"rc": mri}}
+    run = {"p": {"ok": variant(ok, 0, ()), "bug": variant(bug, bug_mri, srb_bug)}}
+    if extra:
+        run["q"] = {"ok": variant((), 0, ())}
+    return run
+
+
+def parity_step_checks(c: dict, rnd) -> None:
+    """Step 2 of bar_steps: a parity run that got worse refuses the round and
+    leaves the record as it was; one that only got better is re-recorded."""
+    import bar_steps
+
+    check = REPO_ROOT / "scripts/sorbet-parity/check.py"
+    base = parity_raw(ok=(("E0101", 7),))
+
+    def judge(run, recorded=base, checker=check):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "base.json").write_text(json.dumps(recorded))
+            exp = t / "expected.json"
+            subprocess.run([sys.executable, str(check), "--results", str(t / "base.json"),
+                            "--expected", str(exp), "--record"], capture_output=True, check=True)
+            old = exp.read_text()
+            (t / "run.json").write_text(json.dumps(run))
+            ok, why = rnd.judge_parity(t / "run.json", exp, checker)
+            return ok, why, old, exp.read_text()
+
+    ok, why, old, new = judge(base)
+    c["parity-match-keeps-record"] = ok and why == "parity: MATCH" and new == old
+    ok, why, old, new = judge(parity_raw())
+    c["parity-fixed-fp-rerecorded"] = ok and why.endswith("re-recorded") and json.loads(new)["p"]["ok"]["ita"] == []
+    ok, why, old, new = judge(parity_raw(ok=(("E0101", 7),), bug=(("E0103", 10), ("E0101", 4))))
+    c["parity-proven-gain-rerecorded"] = ok and ["E0101", 4] in json.loads(new)["p"]["bug"]["ita"]
+    for name, run, rule in [("new-fp", parity_raw(ok=(("E0101", 7), ("E0102", 3))), "new-fp"),
+                            ("lost-recall", parity_raw(ok=(("E0101", 7),), bug=()), "lost-recall"),
+                            ("unproved-gain", parity_raw(ok=(("E0101", 7),), bug=(("E0103", 10), ("E0101", 4)), bug_mri=0),
+                             "mri-bug-truth"),
+                            ("srb-drift", parity_raw(ok=(("E0101", 7),), srb_bug=("7003",)), "srb-drift"),
+                            ("new-probe", parity_raw(ok=(("E0101", 7),), extra=True), "unrecorded")]:
+        ok, why, old, new = judge(run)
+        c[f"parity-worse-refused-{name}"] = not ok and rule in why and new == old
+    # A checker that blesses a regression: the orchestrator's own reading of
+    # the new record still refuses it, restores the old one, and never asks
+    # for --accept-unproved.
+    with tempfile.TemporaryDirectory() as t:
+        log = Path(t) / "argv.log"
+        bad_record = json.dumps({"p": {"ok": {"ita": [["E0101", 7], ["E0102", 3]], "ita_cw": [["E0101", 7]],
+                                              "mri": "clean", "srb": []},
+                                       "bug": {"ita": [["E0103", 10]], "ita_cw": [["E0103", 10]],
+                                               "mri": "raises", "srb": ["7002"]}}})
+        fake = Path(t) / "check.py"
+        fake.write_text("import sys, pathlib\n"
+                        f"open({str(log)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+                        "a = sys.argv[1:]; exp = pathlib.Path(a[a.index('--expected') + 1])\n"
+                        f"if '--record' in a: exp.write_text({bad_record!r}); sys.exit(0)\n"
+                        f"sys.exit(0 if exp.read_text() == {bad_record!r} else 2)\n")
+        ok, why, old, new = judge(base, checker=fake)
+        c["parity-reads-the-new-record"] = not ok and "on correct code" in why
+        c["parity-refusal-restores-record"] = new == old
+        c["parity-never-accepts-unproved"] = log.exists() and "--accept-unproved" not in log.read_text()
+
+    rec = json.loads(json.dumps({"p": {"ok": {"ita": [["E0101", 7]], "ita_cw": [], "mri": "clean", "srb": []},
+                                       "bug": {"ita": [["E0103", 10]], "ita_cw": [], "mri": "raises", "srb": ["7002"]}}}))
+
+    def changed(edit):
+        new = json.loads(json.dumps(rec))
+        edit(new)
+        return bar_steps.record_violations(rec, new)
+    c["record-allows-gains"] = not changed(lambda n: (n["p"]["ok"]["ita"].clear(),
+                                                       n["p"]["bug"]["ita"].append(["E0101", 4])))
+    c["record-refuses-ok-gain"] = bool(changed(lambda n: n["p"]["ok"]["ita"].append(["E0102", 3])))
+    c["record-refuses-bug-loss"] = bool(changed(lambda n: n["p"]["bug"]["ita"].clear()))
+    clean = json.loads(json.dumps(rec))
+    clean["p"]["bug"]["mri"] = "clean"
+    gained = json.loads(json.dumps(clean))
+    gained["p"]["bug"]["ita"].append(["E0101", 4])
+    c["record-refuses-unproved"] = bool(bar_steps.record_violations(clean, gained))
+    c["record-refuses-truth-move"] = bool(changed(lambda n: n["p"]["bug"].update(srb=["7003"])))
+    c["record-refuses-new-probe"] = bool(changed(lambda n: n.update(q={"ok": {"ita": [], "mri": "clean"}})))
+    failed = json.loads(json.dumps(rec))
+    failed["p"]["ok"]["fail"] = ["ita"]
+    c["record-refuses-failed-leg"] = bool(bar_steps.record_violations(failed, failed))
 
 
 def git_tree_probes(c: dict, rnd) -> None:
@@ -551,7 +716,7 @@ MUTANTS = [
     ("append-only-allows-removal", "policy.py", "if append_only(rel) and old not in new:", "if False:",
      ["hook-denies-fixture-deletion"]),
     ("diff-ignores-deletions", "policy.py", "if c.status == \"D\" or c.deleted:", "if False:",
-     ["diff-refuses-fixture-line-deleted", "diff-refuses-mutant-file-deleted"]),
+     ["diff-refuses-fixture-line-deleted", "diff-refuses-mutant-file-deleted", "harness-line-still-locked"]),
     ("git-options-hide-subcommand", "policy.py", r'_GIT = r"\bgit(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+"',
      r'_GIT = r"\bgit\s+"',
      ["hook-denies-bash-git-C-push", "hook-denies-bash-git-c-push", "hook-denies-bash-git-dir-push",
@@ -650,8 +815,9 @@ MUTANTS = [
      ["merge-refuses-status-not-required"]),
     ("merge-first-page-only", "merge_guard.py", "        if not more:\n", "        if True:\n",
      ["merge-reads-every-thread-page"]),
-    ("merge-refuses-own-seal", "merge_guard.py", "if denied(f) and f not in ORCHESTRATOR_OWNED:", "if denied(f):",
-     ["merge-allows-seal-files"]),
+    ("merge-refuses-own-seal", "merge_guard.py", "if denied(f) and f not in ORCHESTRATOR_OWNED + ORCHESTRATOR_RECORDS:",
+     "if denied(f):",
+     ["merge-allows-seal-files", "merge-accepts-parity-record"]),
     ("budget-fails-open", "stops.py", 'limits.round_budget_usd if r.get("cost_usd") is None else float(r["cost_usd"])',
      'float(r.get("cost_usd") or 0)', ["stop-unknown-cost-counts-cap"]),
     ("queue-cuts-at-hash", "stops.py", 'if not line or line.startswith("#"):',
@@ -681,6 +847,45 @@ MUTANTS = [
       "push-refuses-agent/x:main", "push-refuses-lane/x"]),
     ("no-two-round-stop", "stops.py", 'all(r.get("outcome") != "merged" for r in rounds[-2:])', "False",
      ["stop-two-without-merge", "unsealed-counts-as-round"]),
+    ("suite-edit-any-line", "bar_steps.py", "if changed != [last]:", "if False:", ["suite-edit-refuses-other-line"]),
+    ("suite-edit-rewrites", "bar_steps.py", "if not (a[last].startswith(head) and a[last].endswith(sep + tail)):",
+     "if False:", ["suite-edit-refuses-rewrite"]),
+    ("suite-edit-any-insert", "bar_steps.py", "if not stems or inserted != ", "if not stems or False and inserted != ",
+     ["suite-edit-refuses-other-flag"]),
+    ("suite-edit-any-stem", "bar_steps.py", "if not STEM.match(s) or s not in known:", "if False:",
+     ["suite-edit-refuses-unknown-stem"]),
+    ("suite-edit-repeats", "bar_steps.py", "elif s in listed or stems.count(s) > 1:", "elif False:",
+     ["suite-edit-refuses-repeat"]),
+    ("suite-ambiguous-picked", "bar_steps.py", "if len(owners) > 1:", "if False:", ["suite-refuses-ambiguous"]),
+    ("suite-ignores-listed", "bar_steps.py", "if not owners or any(s in listed for s in owners):", "if not owners:",
+     ["suite-none-when-listed"]),
+    ("suite-edit-unchecked", "round.py", "bad = bar_steps.suite_edit_violations(text, new, set(suites))", "bad = []",
+     ["round-checks-its-own-suite-edit"]),
+    ("record-ok-gain", "bar_steps.py",
+     'out += [f"{where}/{leg}: +{d[0]} line {d[1]} on correct code" for d in sorted(gs - ws, key=str)]', "pass",
+     ["record-refuses-ok-gain", "parity-reads-the-new-record", "parity-refusal-restores-record"]),
+    ("record-bug-loss", "bar_steps.py",
+     'out += [f"{where}/{leg}: -{d[0]} line {d[1]} lost" for d in sorted(ws - gs, key=str)]', "pass",
+     ["record-refuses-bug-loss"]),
+    ("record-unproved", "bar_steps.py", 'if gs - ws and n.get("mri") != "raises":', "if False:",
+     ["record-refuses-unproved"]),
+    ("record-truth-moves", "bar_steps.py", "if k not in LEGS and o.get(k) != n.get(k):", "if False:",
+     ["record-refuses-truth-move"]),
+    ("record-new-probes", "bar_steps.py", "if set(old) != set(new):", "if False:", ["record-refuses-new-probe"]),
+    ("record-failed-leg", "bar_steps.py", 'if "fail" in n:', "if False:", ["record-refuses-failed-leg"]),
+    ("parity-record-unread", "round.py",
+     "bad = bar_steps.record_violations(json.loads(old), json.loads(expected.read_text(encoding=\"utf-8\")))",
+     "bad = []", ["parity-reads-the-new-record", "parity-refusal-restores-record"]),
+    ("parity-keeps-bad-record", "round.py", '        expected.write_text(old, encoding="utf-8")\n', "",
+     ["parity-refusal-restores-record"]),
+    ("parity-worse-to-record", "round.py", "if first.returncode != 2:", "if first.returncode not in (1, 2):",
+     ["parity-worse-refused-new-fp", "parity-worse-refused-lost-recall", "parity-worse-refused-unproved-gain",
+      "parity-worse-refused-srb-drift", "parity-worse-refused-new-probe"]),
+    ("parity-accepts-unproved", "round.py", 'if judge("--record").returncode != 0:',
+     'if judge("--record", "--accept-unproved", "p").returncode != 0:',
+     ["parity-never-accepts-unproved"]),
+    ("merge-refuses-parity-record", "merge_guard.py", "f not in ORCHESTRATOR_OWNED + ORCHESTRATOR_RECORDS:",
+     "f not in ORCHESTRATOR_OWNED:", ["merge-accepts-parity-record"]),
 ]
 
 

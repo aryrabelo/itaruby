@@ -119,6 +119,17 @@
 #   CO-X5 it loses its NAME key and answers any method the mixin defines
 #         -> core_reopening_mixin_typo_still_accuses must fail: the
 #            misspelling resolves to the mixin's one method
+#   CO-X6 the declared-`T::Sig` answer loses its NAME key and answers
+#         any name behind `T::Sig` (FP-MODTSIG, 2026-12-24)
+#         -> core_reopening_tsig_typo_still_accuses must fail: the
+#            misspelled `MttPlank.sigg` goes silent
+#   CO-X7 the core-reopening consult stops answering `sig` behind the
+#         declared `T::Sig` (the pre-FP-MODTSIG literal-only read)
+#         -> core_reopening_tsig_answers_sig_without_vendored_runtime must
+#            fail: `class Module; include T::Sig` leaves `sig` E0101
+#   CO-Z9 the call-form consult stops answering it
+#         -> core_call_tsig_answers_sig_without_vendored_runtime must fail:
+#            `Module.include(T::Sig)` leaves `sig` E0101
 #   CO-Y1 the INSTANCE track stops consulting the project's core
 #         reopenings (issue #6 FP-O, zammad's `module Kernel; def __`)
 #         -> project_kernel_reopening_resolves_on_the_instance_track must
@@ -310,7 +321,7 @@ run_suite() {
   CARGO_TARGET_DIR="$ROOT/target" cargo test -p itaruby_semantic --no-fail-fast \
     --test singleton_track --test singleton_lookup --test dark_singleton \
     --test extended_hook --test rebindable_guard --test gem_reopen_lockfile \
-    --test gem_kernel_dsl --test abstract_raise >"$LOG" 2>&1
+    --test gem_kernel_dsl --test abstract_raise --test module_include_tsig >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -639,6 +650,20 @@ mutant CO-X5 "$IDX" \
   core_reopening_mixin_typo_still_accuses \
   'the core-reopening consult loses its name key: a misspelling resolves to the mixin method'
 
+mutant CO-X6 "$IDX" \
+  '        (name == "sig" && self.ancestors(module).0.contains(&t_sig)).then_some(MethodLookup::Inconclusive)' \
+  '        self.ancestors(module).0.contains(&t_sig).then_some(MethodLookup::Inconclusive)' \
+  core_reopening_tsig_typo_still_accuses \
+  'the declared T::Sig answer loses its name key: a misspelled class-object call goes silent'
+
+mutant CO-X7 "$IDX" \
+  '            if let Some(answer) = self.sorbet_sig_mixin_answer(mid, name) {
+                return Some(answer);
+            }' \
+  '' \
+  core_reopening_tsig_answers_sig_without_vendored_runtime \
+  'the core-reopening consult stops answering sig behind T::Sig: class Module; include T::Sig leaves sig E0101'
+
 mutant CO-Y1 "$IDX" \
   '            if let Some(found) = self.core_chain_definition(&["Object", "Kernel", "BasicObject"], name) {
                 return found;
@@ -678,11 +703,19 @@ mutant CO-Z3 "$IDX" \
 
 mutant CO-Z4 "$IDX" \
   '                .find_map(|a| self.class(a).methods.get(name).map(|m| MethodLookup::Found(m, a)))
+                .or_else(|| self.sorbet_sig_mixin_answer(module, name))
         })' \
   '                .find_map(|a| self.class(a).methods.values().next().map(|m| MethodLookup::Found(m, a)))
+                .or_else(|| self.sorbet_sig_mixin_answer(module, name))
         })' \
   core_call_mixin_typo_still_accuses \
   'the call-form consult loses its name key: a misspelling resolves to the mixin method'
+
+mutant CO-Z9 "$IDX" \
+  '                .or_else(|| self.sorbet_sig_mixin_answer(module, name))' \
+  '' \
+  core_call_tsig_answers_sig_without_vendored_runtime \
+  'the call-form consult stops answering sig behind T::Sig: Module.include(T::Sig) leaves sig E0101'
 
 mutant CO-Z5 "$IDX" \
   '            b"include" => Some(false),

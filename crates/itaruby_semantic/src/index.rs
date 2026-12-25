@@ -564,6 +564,11 @@ pub struct FileDefs {
     /// measured different answer (`PollutionSource`,
     /// `resolve_keyed_pollution`, `Checker::core_ops_unpolluted`).
     pub keyed_pollution: Vec<(Option<String>, Vec<String>, PollutionSource)>,
+    /// Every `def X.m` this file's `DefWalker` walks whose receiver is a
+    /// constant path, as `(receiver as written, lexical nesting at the
+    /// def, the def)`. Filed on `X`'s singleton by
+    /// `apply_outside_singleton_defs` once every file has merged.
+    pub outside_singleton_defs: Vec<(String, Vec<String>, MethodDef)>,
     /// Bead ita-src: names this file defines as a class/module inside a
     /// STRING literal — generated Ruby source no parse of this file can
     /// see. See `OpenReason::StringSourceDefined`.
@@ -739,6 +744,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         const_aliases: Vec::new(),
         type_aliases: Vec::new(),
         pending_sorbet_sig: None,
+        outside_singleton_defs: Vec::new(),
     };
     w.walk_body("", &[], false, &parse.node());
     // ONE file-wide traversal answering both "does this shape appear
@@ -779,6 +785,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         eval_targets: scan.eval_targets,
         eval_unknown: scan.eval_unknown,
         keyed_pollution: scan.keyed_pollution,
+        outside_singleton_defs: w.outside_singleton_defs,
         string_source_consts: scan.string_source_consts,
         consts: w.consts,
         requires: w.requires,
@@ -2532,6 +2539,8 @@ struct DefWalker<'a> {
     type_aliases: Vec<(String, Vec<String>, String)>,
     /// See `PendingSig`. Only an immediately adjacent def consumes it.
     pending_sorbet_sig: Option<PendingSig>,
+    /// See `FileDefs::outside_singleton_defs`.
+    outside_singleton_defs: Vec<(String, Vec<String>, MethodDef)>,
 }
 
 impl DefWalker<'_> {
@@ -3426,6 +3435,12 @@ impl DefWalker<'_> {
                 let treated_as_singleton =
                     in_singleton || def.receiver().is_some_and(|r| r.as_self_node().is_some());
                 let name = md.name.clone();
+                // Issue #6, FP-C: `def X.m` defines `m` on whatever `X`
+                // names HERE, so the receiver is kept as written with this
+                // scope and resolved after the merge.
+                if let Some(target) = def.receiver().as_ref().and_then(const_path_str) {
+                    self.outside_singleton_defs.push((target, nesting.to_vec(), md.clone()));
+                }
                 if let Some(i) = frag_idx {
                     if name == "method_missing" || name == "respond_to_missing?" {
                         self.open_class(i, OpenReason::MethodMissing);
@@ -3579,7 +3594,7 @@ impl DefWalker<'_> {
                     // created for toplevel defs, so flag it globally.
                     self.core_mixin = true;
                 }
-                // def with a non-self receiver (`def obj.foo`) is ignored.
+                // `def obj.foo` on a non-constant receiver is ignored.
             }
             Node::ConstantWriteNode { .. } => {
                 let cw = node.as_constant_write_node().unwrap();
@@ -5772,6 +5787,9 @@ pub struct ProjectIndex {
     /// once every file has merged — see
     /// `ClassFragment::declared_owner_required`. Never read afterwards.
     singleton_patches: Vec<(SourceFile, ClassFragment)>,
+    /// Every file's `FileDefs::outside_singleton_defs` with its file,
+    /// drained by `apply_outside_singleton_defs`. Never read afterwards.
+    outside_singleton_raw: Vec<(SourceFile, String, Vec<String>, MethodDef)>,
     /// Bead ita-o8l.1: resolved, deduplicated modules the project mixes
     /// in through a dynamic (non-const, non-self) receiver, split by
     /// track (`MixinTrack`) exactly like `lookup_method`/
@@ -5990,6 +6008,11 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     // merge passes because it reads each module's FINAL surface — see
     // `apply_namespace_only_modules`.
     apply_namespace_only_modules(&mut index);
+    // Issue #6, FP-C: after every pass that reads a class's own surface
+    // (`apply_string_source_definitions`, `apply_namespace_only_modules`),
+    // so a method filed here only ever answers a lookup and never closes
+    // a class those passes left open.
+    apply_outside_singleton_defs(&mut index);
     if !merge_ignored {
         apply_ignored_openness(db, &mut index);
     }
@@ -6313,6 +6336,9 @@ fn merge_file_fragments(
     let defs = file_defs(db, file);
     merge_file_accumulators(index, defs);
     qualified_writes.extend(defs.qualified_writes.iter().cloned());
+    for (target, nesting, md) in &defs.outside_singleton_defs {
+        index.outside_singleton_raw.push((file, target.clone(), nesting.clone(), md.clone()));
+    }
     for frag in &defs.fragments {
         // A by-name singleton patch never interns its own path: see
         // `ClassFragment::declared_owner_required` for the TCPSocket
@@ -7508,6 +7534,34 @@ fn apply_singleton_patches(index: &mut ProjectIndex) {
             class.open = true;
             if let Some(r) = frag.open_reason.filter(|&r| open_reason_replaces(class.open_reason, r)) {
                 class.open_reason = Some(r);
+            }
+        }
+    }
+}
+
+/// Issue #6, FP-C: `def X.m` written outside `X`'s body (redmine's `def
+/// Diff.lcs` at top level) defines `m` on `X`'s singleton. The receiver
+/// resolves in the lexical scope where the def is written, through the
+/// same resolver a call site types `X` with
+/// (`resolve_const_through_aliases`), never by its spelling alone; an
+/// unresolved or ambiguous receiver files nothing, so its calls stay
+/// whatever they were. A name the class already answers, from its own
+/// body or from another outside def, has two bodies and no provable load
+/// order: it still answers the lookup, with no arity, return type or
+/// contract (`arity_unknown` also stops the Sorbet sig,
+/// `Checker::effective_sorbet`).
+fn apply_outside_singleton_defs(index: &mut ProjectIndex) {
+    for (file, target, nesting, md) in std::mem::take(&mut index.outside_singleton_raw) {
+        let Some(id) = index.resolve_const_through_aliases(&nesting, &target) else { continue };
+        let class = &mut index.classes[id.0 as usize];
+        match class.singleton_methods.entry(md.name.clone()) {
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                poison_contract(slot.insert(method_sig(&md, file, &nesting)));
+            }
+            std::collections::hash_map::Entry::Occupied(mut slot) => {
+                let method = slot.get_mut();
+                method.sig = None;
+                method.arity_unknown = true;
             }
         }
     }

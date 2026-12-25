@@ -249,6 +249,20 @@ fn outside_def_resolves_in_its_lexical_scope() {
     assert_eq!(recs, vec!["Fpl only_inner closed_notfound"]);
 }
 
+/// Issue #6, FP-C (CO-FC10): a receiver that resolves to no class files
+/// nothing. Inside `FpuHost`, `Fpu` holds a runtime value; the top-level
+/// `Fpu` never gets `only_inner`, and MRI raises `NoMethodError` there.
+#[test]
+fn outside_def_on_an_unresolved_receiver_files_nothing() {
+    let (diags, recs) = dark_fixture("outside_def_unresolved_receiver.rb");
+    assert_eq!(
+        diags,
+        vec!["16:5:E0101 undefined method `only_inner` for class `Fpu`".to_string()],
+        "the same-spelled top-level module does not answer"
+    );
+    assert!(recs.contains(&"Fpu only_inner closed_notfound".to_string()), "{recs:?}");
+}
+
 /// Issue #6, FP-C (CO-FC5): two outside definitions of one name leave no
 /// provable arity. MRI runs the second, two-argument body; keeping the
 /// first one's arity would be a false E0102.

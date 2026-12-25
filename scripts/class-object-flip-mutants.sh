@@ -310,6 +310,9 @@
 #   CO-FC9 an outside def leaves the `#:` signature it replaces in force
 #         -> outside_def_replacing_an_rbs_signed_def_drops_the_signature
 #            must fail: E0101 `upcase` on the replaced Fpg
+#   CO-FC10 an unresolved receiver falls back to its spelling
+#         -> outside_def_on_an_unresolved_receiver_files_nothing must fail:
+#            the top-level `Fpu` answers `only_inner`
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -1092,6 +1095,12 @@ mutant CO-FC9 "$IDX" \
   '                method.arity_unknown = true;' \
   outside_def_replacing_an_rbs_signed_def_drops_the_signature \
   'the replaced #: signature still types the caller: false E0101'
+
+mutant CO-FC10 "$IDX" \
+  '        let Some(id) = index.resolve_const_through_aliases(&nesting, &target) else { continue };' \
+  '        let Some(id) = index.resolve_const_through_aliases(&nesting, &target).or_else(|| index.by_path.get(target.trim_start_matches("::")).copied()) else { continue };' \
+  outside_def_on_an_unresolved_receiver_files_nothing \
+  'an unresolved receiver falls back to its spelling: the top-level Fpu gets only_inner'
 
 echo
 if (( fail )); then

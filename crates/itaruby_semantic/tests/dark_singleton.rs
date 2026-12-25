@@ -15,6 +15,9 @@
 //!   FP-B) stays silent and buckets `open(Project(NamespaceOnlyModule))`,
 //!   while every shape the rule leaves out (methods or mixins of its own,
 //!   a nested module, a constants-only module, a class) still accuses.
+//! * a `def X.m` written outside `X`'s body (issue #6, FP-C) answers on
+//!   the singleton of what `X` names in the def's lexical scope, while a
+//!   typo, or the same spelling elsewhere, still accuses.
 //!
 //! Diagnostics are checked alongside the census labels: an open receiver
 //! must stay silent, while a closed receiver with the same typo must accuse.
@@ -214,6 +217,66 @@ fn namespace_only_class_still_accuses() {
         vec!["11:7:E0101 undefined method `connect` for class `Relay`".to_string()]
     );
     assert_eq!(recs, vec!["Relay connect closed_notfound"]);
+}
+
+/// Issue #6, FP-C (CO-FC1): `def Fpc.lcs` at top level, and `def
+/// FpcAlias.via_alias` through a literal alias, define on `Fpc`'s
+/// singleton (redmine's `def Diff.lcs`). Both calls run on MRI and stay
+/// silent; the typo `lcz` raises `NoMethodError` and keeps its E0101.
+#[test]
+fn outside_def_on_constant_lands_on_its_singleton() {
+    let (diags, recs) = dark_fixture("outside_def_on_constant.rb");
+    assert_eq!(
+        diags,
+        vec!["15:7:E0101 undefined method `lcz` for class `Fpc`".to_string()],
+        "only the typo accuses"
+    );
+    assert_eq!(recs, vec!["Fpc lcz closed_notfound"]);
+}
+
+/// Issue #6, FP-C (CO-FC2/CO-FC3): the receiver resolves in the lexical
+/// scope where the def is written. Inside `module FplHost`, `Fpl` is
+/// `FplHost::Fpl`; the top-level `Fpl` sharing its spelling never gets
+/// `only_inner`, and MRI raises `NoMethodError` on that call.
+#[test]
+fn outside_def_resolves_in_its_lexical_scope() {
+    let (diags, recs) = dark_fixture("outside_def_lexical_scope.rb");
+    assert_eq!(
+        diags,
+        vec!["18:5:E0101 undefined method `only_inner` for class `Fpl`".to_string()],
+        "the inner module answers, the same-spelled top-level one does not"
+    );
+    assert_eq!(recs, vec!["Fpl only_inner closed_notfound"]);
+}
+
+/// Issue #6, FP-C (CO-FC5): two outside definitions of one name leave no
+/// provable arity. MRI runs the second, two-argument body; keeping the
+/// first one's arity would be a false E0102.
+#[test]
+fn outside_def_twice_has_no_provable_arity() {
+    let (diags, recs) = dark_fixture("outside_def_twice.rb");
+    assert!(diags.is_empty(), "no arity is provable: {diags:?}");
+    assert!(recs.is_empty(), "the call resolves: {recs:?}");
+}
+
+/// Issue #6, FP-C (CO-FC6): a method filed from outside never carries a
+/// Sorbet contract. The sig reaches `Fps` only through an alias, so the
+/// String argument stays silent.
+#[test]
+fn outside_def_never_carries_a_contract() {
+    let (diags, recs) = dark_fixture("outside_def_sig_inert.rb");
+    assert!(diags.is_empty(), "an outside def is no contract: {diags:?}");
+    assert!(!recs.iter().any(|r| r.starts_with("Fps twice")), "the call resolves: {recs:?}");
+}
+
+/// Issue #6, FP-C (CO-FC7): `def FprAlias.scale` replaces the in-body
+/// `def self.scale` and its sig through an alias, so the sig governs no
+/// body that runs. The body that does run takes the String.
+#[test]
+fn outside_def_redefinition_drops_the_contract() {
+    let (diags, recs) = dark_fixture("outside_def_redefines_contract.rb");
+    assert!(diags.is_empty(), "a redefined sig is no contract: {diags:?}");
+    assert!(!recs.iter().any(|r| r.starts_with("Fpr scale")), "the call resolves: {recs:?}");
 }
 
 /// Resolved calls never enter the residue bucket. (`Page.extend` itself

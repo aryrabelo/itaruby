@@ -283,6 +283,27 @@
 #            `message_bus` pairs with the project's `Message::Bus`
 #   CO-FI `Pathname` drops out of the Kernel private list (issue #6, FP-I)
 #         -> stdlib_pathname_conversion_function_stays_silent must fail
+#   CO-FC1 the outside-def pass (issue #6, FP-C, redmine's `def Diff.lcs`)
+#         is not run
+#         -> outside_def_on_constant_lands_on_its_singleton must fail:
+#            `Fpc.lcs` accuses at 13:7 on code MRI runs
+#   CO-FC2 its receiver resolves without following literal aliases
+#         -> outside_def_on_constant_lands_on_its_singleton must fail:
+#            `def FpcAlias.via_alias` files nothing, E0101 at 14:7
+#   CO-FC3 its receiver resolves by spelling alone
+#         -> outside_def_resolves_in_its_lexical_scope must fail: the
+#            top-level `Fpl` answers `only_inner`, `FplHost::Fpl` does not
+#   CO-FC4 the walker records the def without its lexical nesting
+#         -> outside_def_resolves_in_its_lexical_scope must fail, same way
+#   CO-FC5 a second outside def of one name keeps the first one's arity
+#         -> outside_def_twice_has_no_provable_arity must fail: E0102 on
+#            the two-argument call MRI runs
+#   CO-FC6 an outside def keeps its Sorbet sig as a contract
+#         -> outside_def_never_carries_a_contract must fail: E0103 on a
+#            sig reached only through an alias
+#   CO-FC7 an outside def leaves the in-body sig it replaces a contract
+#         -> outside_def_redefinition_drops_the_contract must fail: E0103
+#            on the String the replacing body takes
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -1005,6 +1026,50 @@ mutant CO-FI "$COR" \
   '    "URI", "pp",' \
   stdlib_pathname_conversion_function_stays_silent \
   'Pathname drops out of the Kernel private list'
+
+mutant CO-FC1 "$IDX" \
+  '    apply_outside_singleton_defs(&mut index);' \
+  '' \
+  outside_def_on_constant_lands_on_its_singleton \
+  'the outside-def pass never runs: def Fpc.lcs files nothing'
+
+mutant CO-FC2 "$IDX" \
+  '        let Some(id) = index.resolve_const_through_aliases(&nesting, &target) else { continue };' \
+  '        let Some(id) = index.resolve_const(&nesting, &target) else { continue };' \
+  outside_def_on_constant_lands_on_its_singleton \
+  'the receiver stops following literal aliases: def FpcAlias.via_alias files nothing'
+
+mutant CO-FC3 "$IDX" \
+  '        let Some(id) = index.resolve_const_through_aliases(&nesting, &target) else { continue };' \
+  '        let Some(id) = index.by_path.get(target.trim_start_matches("::")).copied() else { continue };' \
+  outside_def_resolves_in_its_lexical_scope \
+  'the receiver resolves by spelling alone: the top-level Fpl gets only_inner'
+
+mutant CO-FC4 "$IDX" \
+  '                    self.outside_singleton_defs.push((target, nesting.to_vec(), md.clone()));' \
+  '                    self.outside_singleton_defs.push((target, Vec::new(), md.clone()));' \
+  outside_def_resolves_in_its_lexical_scope \
+  'the walker drops the def site nesting: the top-level Fpl gets only_inner'
+
+mutant CO-FC5 "$IDX" \
+  '                    method.arity_unknown = true;' \
+  '' \
+  outside_def_twice_has_no_provable_arity \
+  'a second outside def keeps the first arity: false E0102'
+
+mutant CO-FC6 "$IDX" \
+  '                let method = slot.insert(method_sig(&md, file, &nesting));
+                poison_contract(method);' \
+  '                let _ = slot.insert(method_sig(&md, file, &nesting));' \
+  outside_def_never_carries_a_contract \
+  'an outside def keeps its sig as a contract: false E0103'
+
+mutant CO-FC7 "$IDX" \
+  '                let method = slot.get_mut();
+                poison_contract(method);' \
+  '                let method = slot.get_mut();' \
+  outside_def_redefinition_drops_the_contract \
+  'the replaced in-body sig stays a contract: false E0103'
 
 echo
 if (( fail )); then

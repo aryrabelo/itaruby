@@ -304,6 +304,12 @@
 #   CO-FC7 an outside def leaves the in-body sig it replaces a contract
 #         -> outside_def_redefinition_drops_the_contract must fail: E0103
 #            on the String the replacing body takes
+#   CO-FC8 only a second OUTSIDE def makes the arity unknown
+#         -> outside_def_replacing_an_in_body_def_proves_nothing must fail:
+#            E0102 and E0101 from the in-body def MRI replaced
+#   CO-FC9 an outside def leaves the `#:` signature it replaces in force
+#         -> outside_def_replacing_an_rbs_signed_def_drops_the_signature
+#            must fail: E0101 `upcase` on the replaced Fpg
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -1052,24 +1058,40 @@ mutant CO-FC4 "$IDX" \
   'the walker drops the def site nesting: the top-level Fpl gets only_inner'
 
 mutant CO-FC5 "$IDX" \
-  '                    method.arity_unknown = true;' \
-  '' \
+  '                method.sig = None;
+                method.arity_unknown = true;' \
+  '                method.sig = None;' \
   outside_def_twice_has_no_provable_arity \
   'a second outside def keeps the first arity: false E0102'
 
 mutant CO-FC6 "$IDX" \
-  '                let method = slot.insert(method_sig(&md, file, &nesting));
-                poison_contract(method);' \
+  '                poison_contract(slot.insert(method_sig(&md, file, &nesting)));' \
   '                let _ = slot.insert(method_sig(&md, file, &nesting));' \
   outside_def_never_carries_a_contract \
   'an outside def keeps its sig as a contract: false E0103'
 
 mutant CO-FC7 "$IDX" \
-  '                let method = slot.get_mut();
-                poison_contract(method);' \
-  '                let method = slot.get_mut();' \
+  '                method.sig = None;
+                method.arity_unknown = true;' \
+  '                method.sig = None;
+                method.arity_unknown = method.nesting == nesting;' \
   outside_def_redefinition_drops_the_contract \
   'the replaced in-body sig stays a contract: false E0103'
+
+mutant CO-FC8 "$IDX" \
+  '                method.sig = None;
+                method.arity_unknown = true;' \
+  '                method.sig = None;
+                method.arity_unknown = method.nesting == nesting;' \
+  outside_def_replacing_an_in_body_def_proves_nothing \
+  'the replaced in-body def keeps its arity and return type: false E0102 and E0101'
+
+mutant CO-FC9 "$IDX" \
+  '                method.sig = None;
+                method.arity_unknown = true;' \
+  '                method.arity_unknown = true;' \
+  outside_def_replacing_an_rbs_signed_def_drops_the_signature \
+  'the replaced #: signature still types the caller: false E0101'
 
 echo
 if (( fail )); then

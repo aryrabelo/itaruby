@@ -7545,26 +7545,23 @@ fn apply_singleton_patches(index: &mut ProjectIndex) {
 /// same resolver a call site types `X` with
 /// (`resolve_const_through_aliases`), never by its spelling alone; an
 /// unresolved or ambiguous receiver files nothing, so its calls stay
-/// whatever they were. A name the class already answers keeps its body
-/// and loses its contract, as in `apply_singleton_patches`; two outside
-/// definitions of one name leave no provable arity.
+/// whatever they were. A name the class already answers, from its own
+/// body or from another outside def, has two bodies and no provable load
+/// order: it still answers the lookup, with no arity, return type or
+/// contract (`arity_unknown` also stops the Sorbet sig,
+/// `Checker::effective_sorbet`).
 fn apply_outside_singleton_defs(index: &mut ProjectIndex) {
-    let mut filed: FxHashSet<(ClassId, String)> = FxHashSet::default();
     for (file, target, nesting, md) in std::mem::take(&mut index.outside_singleton_raw) {
         let Some(id) = index.resolve_const_through_aliases(&nesting, &target) else { continue };
         let class = &mut index.classes[id.0 as usize];
         match class.singleton_methods.entry(md.name.clone()) {
             std::collections::hash_map::Entry::Vacant(slot) => {
-                let method = slot.insert(method_sig(&md, file, &nesting));
-                poison_contract(method);
-                filed.insert((id, md.name.clone()));
+                poison_contract(slot.insert(method_sig(&md, file, &nesting)));
             }
             std::collections::hash_map::Entry::Occupied(mut slot) => {
                 let method = slot.get_mut();
-                poison_contract(method);
-                if filed.contains(&(id, md.name.clone())) {
-                    method.arity_unknown = true;
-                }
+                method.sig = None;
+                method.arity_unknown = true;
             }
         }
     }

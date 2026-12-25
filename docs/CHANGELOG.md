@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- `def X.m` written outside the body of `X` (redmine's `def Diff.lcs`)
+  now defines `m` on `X`, so calling it is no longer an undefined method
+  (issue #6, FP-C). When `X` already had an `m`, neither body's arity,
+  return type or signature is reported against.
 - `class Module; include T::Sig` (or `Module.include(T::Sig)`) in a
   project that does not vendor sorbet-runtime no longer reports every
   class-body `sig { ... }` as E0101 (FP-MODTSIG, sorbet-parity probe

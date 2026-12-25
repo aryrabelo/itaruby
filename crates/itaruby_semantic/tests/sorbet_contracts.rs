@@ -211,6 +211,8 @@ ContractNewTarget.new.take("literal")
         ("", "", "def self.new(*args)\n    super\n  end", ""),
         ("", "", "class << self\n    def new(*args)\n      super\n    end\n  end", ""),
         ("", "", "", "def ContractNewTarget.new(*args)\n  super\nend\n"),
+        // `def X.new` is also filed on the singleton; only `outside_new` sees this one.
+        ("", "", "", "ContractNewTarget.define_singleton_method(:new) { |*args| super(*args) }\n"),
         (base, "< ContractNewBase", "", ""),
         (open_base, "< ContractNewOpenBase", "", ""),
         (factory, "", "extend ContractNewFactory", ""),

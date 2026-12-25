@@ -259,6 +259,38 @@ fn outside_def_twice_has_no_provable_arity() {
     assert!(recs.is_empty(), "the call resolves: {recs:?}");
 }
 
+/// Issue #6, FP-C (CO-FC8): an outside def that replaces a `def self.m`
+/// from the class body leaves neither the first arity nor the first
+/// return type provable. A name nobody defined still accuses.
+#[test]
+fn outside_def_replacing_an_in_body_def_proves_nothing() {
+    let (diags, recs) = dark_fixture("outside_def_replaces_in_body.rb");
+    assert_eq!(
+        diags,
+        vec!["16:5:E0101 undefined method `trio` for class `Fpb`".to_string()],
+        "only the undefined name accuses"
+    );
+    assert_eq!(recs, vec!["Fpb trio closed_notfound"]);
+}
+
+/// Issue #6, FP-C (CO-FC9): the `#:` signature of a replaced body types no
+/// caller. MRI prints "S".
+#[test]
+fn outside_def_replacing_an_rbs_signed_def_drops_the_signature() {
+    let (diags, recs) = dark_fixture("outside_def_replaces_rbs_sig.rb");
+    assert!(diags.is_empty(), "the replaced signature types nothing: {diags:?}");
+    assert!(recs.is_empty(), "the call resolves: {recs:?}");
+}
+
+/// Issue #6, FP-C: one outside def, and nothing else under that name, is
+/// the body that runs. Its arity and its return type still accuse.
+#[test]
+fn single_outside_def_still_accuses() {
+    let (diags, _) = dark_fixture("outside_def_single.rb");
+    let codes: Vec<&str> = diags.iter().filter_map(|d| d.split_whitespace().next()).collect();
+    assert_eq!(codes, ["10:7:E0102", "11:12:E0101"], "{diags:?}");
+}
+
 /// Issue #6, FP-C (CO-FC6): a method filed from outside never carries a
 /// Sorbet contract. The sig reaches `Fps` only through an alias, so the
 /// String argument stays silent.

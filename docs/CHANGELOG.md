@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- More ways to define a class method from outside its class no longer make
+  the call an undefined method (issue #6): `def X.method_missing`, a
+  parenthesized receiver (`def (M::A).f`), `def X.m` inside a method body or
+  a block, and `X.define_singleton_method(:m)`. In the last two forms only
+  the name is known: arity and return type are not checked, and a `def X.m`
+  in a method nobody calls also silences `X.m`.
+- `attr_reader :x #: Integer` (also `attr_writer` and `attr_accessor`), the
+  RBS inline attribute form, no longer reports E0105. The comment used to be
+  read as the signature of the `def` on the next line. A malformed one
+  (`#: Array[`) still warns, and the type is not checked.
 - `def X.m` written outside the body of `X` (redmine's `def Diff.lcs`)
   now defines `m` on `X`, so calling it is no longer an undefined method
   (issue #6, FP-C). When `X` already had an `m`, neither body's arity,

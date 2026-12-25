@@ -72,6 +72,32 @@ fn doc_directive_on_def_line_is_silent() {
     assert!(e0105.is_empty(), "expected zero E0105, got: {e0105:?} (all diags: {diags:?})");
 }
 
+/// FP-RBSATTR (CO-RA1): the RBS inline attribute type at the end of an
+/// `attr_*` line is no malformed signature, and types nothing: `a = 1`
+/// against `Array[String]` is silent.
+#[test]
+fn trailing_attr_type_is_silent() {
+    let diags = check_fixture("attr_type_silent.rb");
+    assert!(diags.is_empty(), "{diags:?}");
+}
+
+/// Control (CO-RA2/CO-RA4): a trailing comment that is no type still
+/// warns, and a bare type above a `def` is still no signature.
+#[test]
+fn malformed_attr_type_and_bare_type_above_a_def_still_warn() {
+    let diags = check_fixture("attr_malformed_still_warns.rb");
+    assert_eq!(diags.len(), 3, "{diags:?}");
+    assert!(diags.iter().all(|d| d.starts_with("E0105")), "{diags:?}");
+}
+
+/// FP-RBSATTR (CO-RA3): a method-type comment on an `attr_*` line never
+/// becomes the signature of the `def` below.
+#[test]
+fn trailing_attr_method_type_never_signs_the_next_def() {
+    let diags = check_fixture("attr_method_form_stays_on_attr.rb");
+    assert!(diags.is_empty(), "{diags:?}");
+}
+
 /// Fixture 3 (control) — a real sig attempt with a space after `#:`
 /// (`#: String ->`) must keep accusing E0105 when malformed: the fix must
 /// never touch spaced comments, only glued ones.

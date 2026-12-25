@@ -13,7 +13,7 @@ use itaruby_syntax::ruby_prism::{self, Node, Visit};
 use itaruby_syntax::{LineIndex, SourceFile};
 
 use crate::core;
-use crate::rbs_comment::{parse_rbs_comment, RbsSig};
+use crate::rbs_comment::{check_rbs_type, parse_rbs_comment, RbsSig};
 use crate::types::{ClassId, Ty};
 use crate::ProjectFiles;
 
@@ -564,10 +564,12 @@ pub struct FileDefs {
     /// measured different answer (`PollutionSource`,
     /// `resolve_keyed_pollution`, `Checker::core_ops_unpolluted`).
     pub keyed_pollution: Vec<(Option<String>, Vec<String>, PollutionSource)>,
-    /// Every `def X.m` this file's `DefWalker` walks whose receiver is a
-    /// constant path, as `(receiver as written, lexical nesting at the
-    /// def, the def)`. Filed on `X`'s singleton by
-    /// `apply_outside_singleton_defs` once every file has merged.
+    /// Every definition this file writes on the singleton of a constant
+    /// path from outside, as `(receiver as written, lexical nesting at the
+    /// site, the def)`: each `def X.m` `DefWalker` walks, then, with an
+    /// unknown arity, every one it does not (`FileScan::unproven_singleton_defs`).
+    /// Filed on `X`'s singleton by `apply_outside_singleton_defs` once
+    /// every file has merged.
     pub outside_singleton_defs: Vec<(String, Vec<String>, MethodDef)>,
     /// Bead ita-src: names this file defines as a class/module inside a
     /// STRING literal — generated Ruby source no parse of this file can
@@ -697,17 +699,22 @@ pub fn file_defs(db: &dyn salsa::Database, file: SourceFile) -> FileDefs {
     parse_defs_text(file.text(db))
 }
 
-/// Pure parse, independent of salsa/`SourceFile` (mirrors `schema.rs`'s
-/// `parse_schema_text`) — lets `declarations.rs` extract fragments from
-/// embedded RBI text (bead ita-3gs) without needing a fake `SourceFile`
-/// salsa input just to reuse this walk.
-pub fn parse_defs_text(text: &str) -> FileDefs {
-    let parse = ruby_prism::parse(text.as_bytes());
-    let line_index = LineIndex::new(text);
+/// A `#:` comment that may be a signature.
+struct SigComment {
+    start: usize,
+    end: usize,
+    /// It ends the line of an `attr_reader`/`attr_writer`/`attr_accessor`
+    /// call, so it types that attribute and never the `def` below it.
+    on_attr: bool,
+}
 
-    // `#:` comments by the 0-based line they END on, so a def on line L+1
-    // picks up the sig comment on line L.
-    let mut sig_comments: HashMap<u32, (usize, usize)> = HashMap::new();
+/// `#:` comments by the 0-based line they END on, so a def on line L+1
+/// picks up the sig comment on line L.
+type SigComments = HashMap<u32, SigComment>;
+
+fn collect_sig_comments(text: &str, parse: &ruby_prism::ParseResult<'_>, line_index: &LineIndex) -> SigComments {
+    let mut sig_comments = SigComments::new();
+    let mut trailing = false;
     for comment in parse.comments() {
         let loc = comment.location();
         let ctext = text[loc.start_offset()..loc.end_offset()].trim_end();
@@ -724,11 +731,48 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
             // RDoc directives, not sigs (bead ita-ekg).
             let glued_word = after_marker.starts_with(|c: char| c.is_alphanumeric() || c == '_');
             if !glued_word {
-                let (line, _) = line_index.line_col(text, loc.start_offset());
-                sig_comments.insert(line, (loc.start_offset(), loc.start_offset() + ctext.len()));
+                let start = loc.start_offset();
+                let (line, _) = line_index.line_col(text, start);
+                trailing |= !text[line_index.line_start(line)..start].trim().is_empty();
+                sig_comments.insert(line, SigComment { start, end: start + ctext.len(), on_attr: false });
             }
         }
     }
+    if trailing {
+        let mut attrs = AttrCallEnds(Vec::new());
+        attrs.visit(&parse.node());
+        for end in attrs.0 {
+            if let Some(c) = sig_comments.get_mut(&line_index.line_col(text, end).0) {
+                c.on_attr = true;
+            }
+        }
+    }
+    sig_comments
+}
+
+/// Where each receiverless `attr_*` call ends.
+struct AttrCallEnds(Vec<usize>);
+
+impl<'pr> Visit<'pr> for AttrCallEnds {
+    fn visit_call_node(&mut self, node: &ruby_prism::CallNode<'pr>) {
+        if node.receiver().is_none()
+            && matches!(node.name().as_slice(), b"attr_reader" | b"attr_writer" | b"attr_accessor")
+        {
+            self.0.push(node.location().end_offset());
+        }
+        ruby_prism::visit_call_node(self, node);
+    }
+}
+
+/// Pure parse, independent of salsa/`SourceFile` (mirrors `schema.rs`'s
+/// `parse_schema_text`) — lets `declarations.rs` extract fragments from
+/// embedded RBI text (bead ita-3gs) without needing a fake `SourceFile`
+/// salsa input just to reuse this walk.
+pub fn parse_defs_text(text: &str) -> FileDefs {
+    let parse = ruby_prism::parse(text.as_bytes());
+    let line_index = LineIndex::new(text);
+
+    let sig_comments = collect_sig_comments(text, &parse, &line_index);
 
     let mut w = DefWalker {
         text,
@@ -774,8 +818,12 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         hook_installs: Vec::new(),
         hook_frames: Vec::new(),
         self_singleton_depths: Vec::new(),
+        unproven_singleton_defs: Vec::new(),
     };
     scan.visit(&parse.node());
+    let walked: FxHashSet<(usize, usize)> = w.outside_singleton_defs.iter().map(|(_, _, md)| md.def_span).collect();
+    w.outside_singleton_defs
+        .extend(scan.unproven_singleton_defs.into_iter().filter(|(_, _, md)| !walked.contains(&md.def_span)));
     FileDefs {
         fragments: w.fragments,
         sig_errors: w.sig_errors,
@@ -1064,6 +1112,13 @@ struct FileScan {
     /// mixin hook (`def self.included(base)`) and how many block scopes
     /// deep the walk is inside it — see `FileScan::hidden_receiver`.
     hook_frames: Vec<(Option<String>, u32)>,
+    /// Every `def X.m` and `X.define_singleton_method(:m)` on a constant
+    /// path, at any depth, with an unknown arity. Those `DefWalker` walks
+    /// too are dropped; for the rest (issue #6: a method body, a block)
+    /// nothing proves the code ran, or when, so only the NAME answers.
+    /// Accepted false negative: a `def X.m` in a method nobody calls
+    /// silences `X.m`, which raises on MRI.
+    unproven_singleton_defs: Vec<(String, Vec<String>, MethodDef)>,
 }
 
 /// Whose instance variable an `@x` write at this point of `FileScan`'s
@@ -1194,6 +1249,10 @@ impl<'pr> Visit<'pr> for FileScan {
             let source = PollutionSource::Names(vec![name]);
             self.push_keyed(Some(target.trim_start_matches("::")), vec![PollutionSource::Singleton(Box::new(source))]);
         }
+        if let Some(target) = node.receiver().as_ref().and_then(def_receiver_path) {
+            let name = String::from_utf8_lossy(node.name().as_slice()).into_owned();
+            self.note_unproven_singleton_def(target, name, span_of(&node.as_node()));
+        }
         self.note_hidden_def(node);
         self.note_const_returning_body(node);
         let in_body = self.ivar_scopes.last() == Some(&IvarScope::Body);
@@ -1267,6 +1326,7 @@ impl<'pr> Visit<'pr> for FileScan {
         self.note_refinement(node);
         self.note_opaque_eval(node);
         self.note_injection(node);
+        self.note_define_singleton(node);
         self.note_hidden_call(node);
         self.note_load_hook_base(node);
         self.note_sorbet_runtime_hazard(node);
@@ -1935,6 +1995,24 @@ impl FileScan {
         }
     }
 
+    /// `X.define_singleton_method(:m)` with a literal name.
+    fn note_define_singleton(&mut self, node: &ruby_prism::CallNode<'_>) {
+        if node.name().as_slice() != b"define_singleton_method" {
+            return;
+        }
+        let Some(target) = node.receiver().as_ref().and_then(const_path_str) else { return };
+        let name = node.arguments().and_then(|a| a.arguments().iter().next()).and_then(|a| literal_method_name(&a));
+        if let Some(name) = name {
+            self.note_unproven_singleton_def(target, name, span_of(&node.as_node()));
+        }
+    }
+
+    fn note_unproven_singleton_def(&mut self, target: String, name: String, span: (usize, usize)) {
+        let mut md = MethodDef::synthetic(name, 0, span);
+        md.arity_unknown = true;
+        self.unproven_singleton_defs.push((target, self.nesting.clone(), md));
+    }
+
     /// `def obj.m` on a receiver nobody can name.
     fn note_hidden_def(&mut self, node: &ruby_prism::DefNode<'_>) {
         if node.receiver().is_some_and(|recv| self.hidden_receiver(&recv)) {
@@ -2514,7 +2592,7 @@ fn delegate_sources(args: &[Node<'_>]) -> Vec<PollutionSource> {
 struct DefWalker<'a> {
     text: &'a str,
     line_index: &'a LineIndex,
-    sig_comments: &'a HashMap<u32, (usize, usize)>,
+    sig_comments: &'a SigComments,
     fragments: Vec<ClassFragment>,
     sig_errors: Vec<(usize, usize, String)>,
     /// Set when this file monkeypatches a core class without creating a
@@ -3438,7 +3516,7 @@ impl DefWalker<'_> {
                 // Issue #6, FP-C: `def X.m` defines `m` on whatever `X`
                 // names HERE, so the receiver is kept as written with this
                 // scope and resolved after the merge.
-                if let Some(target) = def.receiver().as_ref().and_then(const_path_str) {
+                if let Some(target) = def.receiver().as_ref().and_then(def_receiver_path) {
                     self.outside_singleton_defs.push((target, nesting.to_vec(), md.clone()));
                 }
                 if let Some(i) = frag_idx {
@@ -4697,7 +4775,7 @@ fn build_method_def(
     def: &ruby_prism::DefNode<'_>,
     text: &str,
     line_index: &LineIndex,
-    sig_comments: &HashMap<u32, (usize, usize)>,
+    sig_comments: &SigComments,
     sig_errors: &mut Vec<(usize, usize, String)>,
     pending_sorbet_sig: Option<PendingSig>,
 ) -> MethodDef {
@@ -4745,16 +4823,28 @@ fn build_method_def(
         // `#:` sig on the line right above the def.
         let (def_line, _) = line_index.line_col(text, def_loc.start_offset());
         if def_line > 0 {
-            if let Some(&(cstart, cend)) = sig_comments.get(&(def_line - 1)) {
-                let body = text[cstart..cend].trim_start_matches("#:").trim();
-                match parse_rbs_comment(body) {
-                    Ok(sig) => md.sig = Some(sig),
-                    Err(e) => sig_errors.push((cstart, cend, e)),
-                }
+            if let Some(c) = sig_comments.get(&(def_line - 1)) {
+                md.sig = rbs_sig_of(c, text, sig_errors);
             }
         }
         md
     }
+
+/// The signature a `#:` comment gives the def below it. One that ends an
+/// `attr_*` line is the attribute's own type (issue #6, FP-RBSATTR): silent
+/// when it is a type or a signature, and never this def's.
+fn rbs_sig_of(c: &SigComment, text: &str, sig_errors: &mut Vec<(usize, usize, String)>) -> Option<RbsSig> {
+    let body = text[c.start..c.end].trim_start_matches("#:").trim();
+    match parse_rbs_comment(body) {
+        Ok(_) if c.on_attr => None,
+        Err(_) if c.on_attr && check_rbs_type(body).is_ok() => None,
+        Ok(sig) => Some(sig),
+        Err(e) => {
+            sig_errors.push((c.start, c.end, e));
+            None
+        }
+    }
+}
 
 /// The parameters block of `build_method_def` (bead ita-nst split for the
 /// complexity ceiling): counts, rest/forwarding, keywords, block.
@@ -4928,13 +5018,13 @@ fn dynamic_defs_in_body(
     def: &ruby_prism::DefNode<'_>,
     text: &str,
     line_index: &LineIndex,
-    sig_comments: &HashMap<u32, (usize, usize)>,
+    sig_comments: &SigComments,
 ) -> BodyDefs {
     struct Scan<'pr> {
         found: BodyDefs,
         text: &'pr str,
         line_index: &'pr LineIndex,
-        sig_comments: &'pr HashMap<u32, (usize, usize)>,
+        sig_comments: &'pr SigComments,
     }
     impl Scan<'_> {
         fn note(&mut self, target: DefTarget, reason: OpenReason) {
@@ -5322,6 +5412,15 @@ pub fn const_path_str(node: &Node<'_>) -> Option<String> {
     None
 }
 
+/// The constant path a `def X.m` receiver names, parenthesized or not
+/// (`def (M::A).f`). Prism wraps the inner expression in a statement list
+/// only for a nested pair of parentheses.
+fn def_receiver_path(node: &Node<'_>) -> Option<String> {
+    let Some(parens) = node.as_parentheses_node() else { return const_path_str(node) };
+    let body = parens.body()?;
+    def_receiver_path(&sole_statement(&body).unwrap_or(body))
+}
+
 /// The method-lookup track a mixin call feeds, or `None` for a call that
 /// is not a mixin at all.
 fn mixin_track(name: &[u8]) -> Option<MixinTrack> {
@@ -5587,8 +5686,9 @@ pub struct ClassDef {
     pub hook_installs_opaque: bool,
     /// See `ClassFragment::hook_base_singleton`, merged across fragments.
     pub hook_base_singleton: Vec<BaseSingletonInstall>,
-    /// Issue #6, FP-G: an `included`/`prepended` hook this class triggered
-    /// put something on its class object that no read here enumerates.
+    /// Issue #6: an `included`/`prepended` hook this class triggered put
+    /// something on its class object that no read here enumerates (FP-G),
+    /// or a `def X.method_missing` outside its body answers every name.
     /// Only the singleton track is unknown (`lookup_singleton`); the
     /// instance track stays checkable.
     pub singleton_unreadable: bool,
@@ -7549,11 +7649,17 @@ fn apply_singleton_patches(index: &mut ProjectIndex) {
 /// body or from another outside def, has two bodies and no provable load
 /// order: it still answers the lookup, with no arity, return type or
 /// contract (`arity_unknown` also stops the Sorbet sig,
-/// `Checker::effective_sorbet`).
+/// `Checker::effective_sorbet`). A `method_missing` answers every name on
+/// the class object and none on an instance, so it only makes the
+/// singleton surface unknown.
 fn apply_outside_singleton_defs(index: &mut ProjectIndex) {
     for (file, target, nesting, md) in std::mem::take(&mut index.outside_singleton_raw) {
         let Some(id) = index.resolve_const_through_aliases(&nesting, &target) else { continue };
         let class = &mut index.classes[id.0 as usize];
+        if md.name == "method_missing" {
+            class.singleton_unreadable = true;
+            continue;
+        }
         match class.singleton_methods.entry(md.name.clone()) {
             std::collections::hash_map::Entry::Vacant(slot) => {
                 poison_contract(slot.insert(method_sig(&md, file, &nesting)));

@@ -313,6 +313,43 @@
 #   CO-FC10 an unresolved receiver falls back to its spelling
 #         -> outside_def_on_an_unresolved_receiver_files_nothing must fail:
 #            the top-level `Fpu` answers `only_inner`
+#   CO-FC11 `def X.method_missing` is filed as one more method
+#         -> outside_method_missing_silences_only_the_class_object must
+#            fail: `Fqm.anything` accuses on code MRI runs
+#   CO-FC12 it opens the whole class instead of the class object
+#         -> outside_method_missing_silences_only_the_class_object must
+#            fail: `Fqm.new.anything` stops accusing
+#   CO-FC13 a parenthesized receiver is not read
+#         -> outside_def_reads_a_parenthesized_receiver must fail
+#   CO-FC14 a nested pair of parentheses is not read
+#         -> outside_def_reads_a_parenthesized_receiver must fail on `two`
+#   CO-FC15 a def the walker does not reach (method body, block) is not
+#         recorded
+#         -> outside_def_in_a_method_body_answers_only_its_name must fail
+#   CO-FC16 such a def claims an arity
+#         -> outside_def_in_a_block_answers_only_its_name must fail: E0102
+#   CO-FC17 a def the walker did reach is recorded twice
+#         -> single_outside_def_still_accuses must fail: its arity and
+#            return type stop accusing
+#   CO-FC18 `X.define_singleton_method(:m)` is not recorded
+#         -> outside_define_singleton_method_answers_only_its_name must fail
+#   CO-FC19 the unreached def loses its lexical nesting
+#         -> outside_def_in_a_method_body_answers_only_its_name must fail:
+#            the top-level `Fqi` answers `inner`, `FqiHost::Fqi` does not
+#   CO-RA1 a trailing `#:` type on an `attr_*` line is a malformed sig
+#         (sorbet-parity probe `rbs_attr`)
+#         -> trailing_attr_type_is_silent must fail: E0105
+#   CO-RA2 any trailing comment on an `attr_*` line is accepted
+#         -> malformed_attr_type_and_bare_type_above_a_def_still_warn must
+#            fail: `#: Array[` goes silent
+#   CO-RA3 a trailing method type on an `attr_*` line signs the next def
+#         -> trailing_attr_method_type_never_signs_the_next_def must fail
+#   CO-RA4 a bare type counts as an attribute's anywhere
+#         -> malformed_attr_type_and_bare_type_above_a_def_still_warn must
+#            fail: `#: Integer` above a `def` goes silent
+#   CO-RA5 a dangling `Process::` is an attribute type
+#         -> malformed_attr_type_and_bare_type_above_a_def_still_warn must
+#            fail
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -333,10 +370,12 @@ IDX=crates/itaruby_semantic/src/index.rs
 DIS=crates/itaruby_semantic/src/discovery.rs
 CHK=crates/itaruby_semantic/src/check.rs
 COR=crates/itaruby_semantic/src/core.rs
+RBS=crates/itaruby_semantic/src/rbs_comment.rs
 BAK_IDX=$ROOT/target/flip-index.rs.orig
 BAK_DIS=$ROOT/target/flip-discovery.rs.orig
 BAK_CHK=$ROOT/target/flip-check.rs.orig
 BAK_COR=$ROOT/target/flip-core.rs.orig
+BAK_RBS=$ROOT/target/flip-rbs_comment.rs.orig
 LOG=$ROOT/target/class-object-flip-mutants-test.txt
 
 fail=0
@@ -348,11 +387,13 @@ cp "$IDX" "$BAK_IDX"
 cp "$DIS" "$BAK_DIS"
 cp "$CHK" "$BAK_CHK"
 cp "$COR" "$BAK_COR"
+cp "$RBS" "$BAK_RBS"
 restore() {
   cp "$BAK_IDX" "$IDX"
   cp "$BAK_DIS" "$DIS"
   cp "$BAK_CHK" "$CHK"
   cp "$BAK_COR" "$COR"
+  cp "$BAK_RBS" "$RBS"
 }
 trap restore EXIT
 
@@ -369,7 +410,8 @@ run_suite() {
   CARGO_TARGET_DIR="$ROOT/target" cargo test -p itaruby_semantic --no-fail-fast \
     --test singleton_track --test singleton_lookup --test dark_singleton \
     --test extended_hook --test rebindable_guard --test gem_reopen_lockfile \
-    --test gem_kernel_dsl --test abstract_raise --test module_include_tsig >"$LOG" 2>&1
+    --test gem_kernel_dsl --test abstract_raise --test module_include_tsig \
+    --test rdoc_directives >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -415,6 +457,7 @@ mutant() {
   restore
   cmp -s "$IDX" "$BAK_IDX" && cmp -s "$DIS" "$BAK_DIS" \
     && cmp -s "$CHK" "$BAK_CHK" && cmp -s "$COR" "$BAK_COR" \
+    && cmp -s "$RBS" "$BAK_RBS" \
     || bad "$label source NOT restored byte-identical"
 }
 
@@ -1101,6 +1144,109 @@ mutant CO-FC10 "$IDX" \
   '        let Some(id) = index.resolve_const_through_aliases(&nesting, &target).or_else(|| index.by_path.get(target.trim_start_matches("::")).copied()) else { continue };' \
   outside_def_on_an_unresolved_receiver_files_nothing \
   'an unresolved receiver falls back to its spelling: the top-level Fpu gets only_inner'
+
+mutant CO-FC11 "$IDX" \
+  '        if md.name == "method_missing" {
+            class.singleton_unreadable = true;
+            continue;
+        }
+' \
+  '' \
+  outside_method_missing_silences_only_the_class_object \
+  'method_missing is filed as an ordinary method: false E0101'
+
+mutant CO-FC12 "$IDX" \
+  '        if md.name == "method_missing" {
+            class.singleton_unreadable = true;' \
+  '        if md.name == "method_missing" {
+            class.open = true;' \
+  outside_method_missing_silences_only_the_class_object \
+  'method_missing opens the instance track too'
+
+mutant CO-FC13 "$IDX" \
+  '    let Some(parens) = node.as_parentheses_node() else { return const_path_str(node) };
+    let body = parens.body()?;
+    def_receiver_path(&sole_statement(&body).unwrap_or(body))' \
+  '    const_path_str(node)' \
+  outside_def_reads_a_parenthesized_receiver \
+  'a parenthesized receiver files nothing: false E0101'
+
+mutant CO-FC14 "$IDX" \
+  '    def_receiver_path(&sole_statement(&body).unwrap_or(body))' \
+  '    def_receiver_path(&body)' \
+  outside_def_reads_a_parenthesized_receiver \
+  'a doubly parenthesized receiver files nothing'
+
+mutant CO-FC15 "$IDX" \
+  '            self.note_unproven_singleton_def(target, name, span_of(&node.as_node()));
+        }
+        self.note_hidden_def(node);' \
+  '            let _ = (target, name);
+        }
+        self.note_hidden_def(node);' \
+  outside_def_in_a_method_body_answers_only_its_name \
+  'an outside def in a method body files nothing: false E0101'
+
+mutant CO-FC16 "$IDX" \
+  '        let mut md = MethodDef::synthetic(name, 0, span);
+        md.arity_unknown = true;
+        self.unproven_singleton_defs' \
+  '        let md = MethodDef::synthetic(name, 0, span);
+        self.unproven_singleton_defs' \
+  outside_def_in_a_block_answers_only_its_name \
+  'an unproven def claims arity 0: false E0102'
+
+mutant CO-FC17 "$IDX" \
+  'filter(|(_, _, md)| !walked.contains(&md.def_span))' \
+  'filter(|(_, _, md)| walked.is_empty() || !md.name.is_empty())' \
+  single_outside_def_still_accuses \
+  'every walked def is recorded twice and loses its arity'
+
+mutant CO-FC18 "$IDX" \
+  '        self.note_define_singleton(node);
+' \
+  '' \
+  outside_define_singleton_method_answers_only_its_name \
+  'X.define_singleton_method(:m) files nothing: false E0101'
+
+mutant CO-FC19 "$IDX" \
+  '        self.unproven_singleton_defs.push((target, self.nesting.clone(), md));' \
+  '        self.unproven_singleton_defs.push((target, Vec::new(), md));' \
+  outside_def_in_a_method_body_answers_only_its_name \
+  'the unproven def drops its nesting: the top-level Fqi gets inner'
+
+mutant CO-RA1 "$IDX" \
+  '        Err(_) if c.on_attr && check_rbs_type(body).is_ok() => None,
+' \
+  '' \
+  trailing_attr_type_is_silent \
+  'the attribute type is a malformed signature: false E0105'
+
+mutant CO-RA2 "$IDX" \
+  '        Err(_) if c.on_attr && check_rbs_type(body).is_ok() => None,' \
+  '        Err(_) if c.on_attr => None,' \
+  malformed_attr_type_and_bare_type_above_a_def_still_warn \
+  'a malformed trailing comment goes silent'
+
+mutant CO-RA3 "$IDX" \
+  '        Ok(_) if c.on_attr => None,
+' \
+  '' \
+  trailing_attr_method_type_never_signs_the_next_def \
+  'the attribute signature types the next def: false E0101'
+
+mutant CO-RA4 "$IDX" \
+  '        Err(_) if c.on_attr && check_rbs_type(body).is_ok() => None,' \
+  '        Err(_) if check_rbs_type(body).is_ok() => None,' \
+  malformed_attr_type_and_bare_type_above_a_def_still_warn \
+  'a bare type above a def goes silent'
+
+mutant CO-RA5 "$RBS" \
+  '        return Err("expected a name after `::`".to_string());
+' \
+  '' \
+  malformed_attr_type_and_bare_type_above_a_def_still_warn \
+  'a dangling Process:: goes silent'
 
 echo
 if (( fail )); then

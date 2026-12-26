@@ -115,6 +115,30 @@ pub fn parse_rbs_comment(input: &str) -> Result<RbsSig, String> {
     Ok(RbsSig { params, ret, type_params })
 }
 
+/// Validate the text after a trailing `#:` that is a bare type, e.g.
+/// `Integer` or `Array[String]` — the RBS inline attribute form
+/// (`attr_reader :x #: Integer`, github.com/ruby/rbs `docs/inline.md`).
+/// The type itself is dropped: a comment proves nothing at runtime.
+///
+/// # Errors
+///
+/// Returns `Err` with a human-readable message when `input` is not a type
+/// this parser accepts.
+pub fn check_rbs_type(input: &str) -> Result<(), String> {
+    // The shared `ident` takes a dangling `Foo::`. Refused here and not
+    // there, so that no `def` signature gains a warning.
+    if input.split("::").skip(1).any(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')) {
+        return Err("expected a name after `::`".to_string());
+    }
+    let mut p = Parser { s: input.as_bytes(), pos: 0 };
+    p.ty()?;
+    p.skip_ws();
+    if p.pos != p.s.len() {
+        return Err(format!("trailing input at offset {}", p.pos));
+    }
+    Ok(())
+}
+
 struct Parser<'a> {
     s: &'a [u8],
     pos: usize,

@@ -325,6 +325,75 @@ fn outside_def_redefinition_drops_the_contract() {
     assert!(!recs.iter().any(|r| r.starts_with("Fpr scale")), "the call resolves: {recs:?}");
 }
 
+/// Issue #6 (CO-FC11/CO-FC12): `def Fqm.method_missing` outside the class
+/// makes only the class object unreadable, its subclasses' included. The
+/// instance answers nothing new and keeps its E0101.
+#[test]
+fn outside_method_missing_silences_only_the_class_object() {
+    let (diags, _) = dark_fixture("outside_def_method_missing.rb");
+    assert_eq!(diags, ["15:9:E0101 undefined method `anything` for `Fqm`"]);
+}
+
+/// Issue #6 (CO-FC13/CO-FC14): parentheses around a constant path name the
+/// same receiver, whose arity stays proven. Any other expression in them
+/// files nothing.
+#[test]
+fn outside_def_reads_a_parenthesized_receiver() {
+    let (diags, _) = dark_fixture("outside_def_paren_receiver.rb");
+    assert_eq!(
+        diags,
+        [
+            "17:14:E0102 `one` expects 1 argument, got 0",
+            "18:14:E0101 undefined method `three` for class `FqpHost::Fqp`",
+            "19:14:E0101 undefined method `four` for class `FqpHost::Fqp`",
+            "20:18:E0101 undefined method `two` for `FqpHost::Fqp`",
+        ]
+    );
+}
+
+/// Issue #6 (CO-FC15/CO-FC16/CO-FC19): an outside def in a method body
+/// answers its name with no arity or return type, on the class its
+/// receiver names there. Other names, other classes and instances accuse.
+#[test]
+fn outside_def_in_a_method_body_answers_only_its_name() {
+    let (diags, _) = dark_fixture("outside_def_in_method.rb");
+    assert_eq!(
+        diags,
+        [
+            "30:5:E0101 undefined method `lote` for class `Fqi`",
+            "31:5:E0101 undefined method `inner` for class `Fqi`",
+            "32:9:E0101 undefined method `late` for `Fqi`",
+        ]
+    );
+}
+
+/// Issue #6: the same for an outside def in a block.
+#[test]
+fn outside_def_in_a_block_answers_only_its_name() {
+    let (diags, _) = dark_fixture("outside_def_in_block.rb");
+    assert_eq!(
+        diags,
+        [
+            "15:5:E0101 undefined method `lote` for class `Fqb`",
+            "16:9:E0101 undefined method `late` for `Fqb`",
+        ]
+    );
+}
+
+/// Issue #6 (CO-FC18): `Fqd.define_singleton_method(:m)` defines `m` on
+/// `Fqd`, alone or replacing an outside def.
+#[test]
+fn outside_define_singleton_method_answers_only_its_name() {
+    let (diags, _) = dark_fixture("outside_define_singleton_method.rb");
+    assert_eq!(
+        diags,
+        [
+            "16:5:E0101 undefined method `lote` for class `Fqd`",
+            "17:9:E0101 undefined method `late` for `Fqd`",
+        ]
+    );
+}
+
 /// Resolved calls never enter the residue bucket. (`Page.extend` itself
 /// buckets `open(inconclusive_no_blocker)` — the missing tail, as in the
 /// gap fixtures; the RESOLVED `find_by_slug` records nothing.)

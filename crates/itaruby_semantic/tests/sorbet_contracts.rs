@@ -211,8 +211,9 @@ ContractNewTarget.new.take("literal")
         ("", "", "def self.new(*args)\n    super\n  end", ""),
         ("", "", "class << self\n    def new(*args)\n      super\n    end\n  end", ""),
         ("", "", "", "def ContractNewTarget.new(*args)\n  super\nend\n"),
-        // `def X.new` is also filed on the singleton; only `outside_new` sees this one.
         ("", "", "", "ContractNewTarget.define_singleton_method(:new) { |*args| super(*args) }\n"),
+        // The two above are also filed on the singleton; only `outside_new` sees this one.
+        ("", "", "", "ContractNewTarget.send(:define_singleton_method, :new) { |*args| super(*args) }\n"),
         (base, "< ContractNewBase", "", ""),
         (open_base, "< ContractNewOpenBase", "", ""),
         (factory, "", "extend ContractNewFactory", ""),
@@ -2608,6 +2609,16 @@ fn def_on_a_constant_redefines_its_singleton_contract() {
         let diags = check_files(&format!("def-on-const-{i}"), &sources);
         assert_eq!(scaled_accusations(&diags, &sources), ["ContractScaleCfg.new.grow(\"text\")"], "{redef}: {diags:?}");
     }
+    // The defs above are also filed on the singleton, which takes the
+    // contract off by itself. One in a `sorbet/config`-ignored file runs too
+    // but is never filed: only the name-keyed record sees it.
+    let db = Db::default();
+    let file = SourceFile::new(&db, "/p/base.rb".into(), base.clone());
+    ProjectFiles::new(&db, vec![file]);
+    ClosedWorld::new(&db, true);
+    itaruby_semantic::IgnoredFiles::new(&db, vec![SourceFile::new(&db, "/p/ignored.rb".into(), redefs[0].to_owned())]);
+    let diags = check_file(&db, file);
+    assert_eq!(scaled_accusations(diags, &[base.as_str()]), ["ContractScaleCfg.new.grow(\"text\")"], "ignored file: {diags:?}");
 
     let sources = [base.as_str(), "class ContractScaleOther; end\ndef ContractScaleOther.scale(x)\n  x.to_s\nend\n"];
     let control = check_files("def-on-const-control", &sources);

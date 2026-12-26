@@ -167,7 +167,7 @@ ROWS += [
  ("RBS `#:` return literal", ["rbs_return"], "7005", "SILENT-SAFE", "rbs", ""),
  ("RBS `#:` types consumer", ["rbs_types_consumer"], "7003", "PARTIAL", "cw", "closed world only"),
  ("RBS `#: Integer` above `attr_reader` (Sorbet's accepted form)", ["rbs_attr_above"], "7003", "SILENT-SAFE", "rbsparse", "attr type not read"),
- ("RBS trailing `attr_reader :x #: Integer`", ["rbs_attr"], "7007 on ok too", "PARITY", "rbsparse", "Sorbet 0.6.13437 reads it as an assertion on the args (7007); ita E0105 warning: both reject"),
+ ("RBS trailing `attr_reader :x #: Integer`", ["rbs_attr"], "7003 + 7007 on ok too", "SILENT-SAFE", "rbsparse", "RBS inline form (ruby/rbs docs/inline.md); Sorbet 0.6.13437 reads it as `T.let(attr_reader(:x), Integer)` and rejects ok too; ita silent since 2026-12-25, attr type not read: the old E0105 was a false positive on both variants"),
  ("RBS method form `#: -> Integer` above `attr_reader`", ["rbs_attr_sig_style"], "3550 on ok too", "SILENT-SAFE", "rbsparse",
   "both sides carry the form Sorbet rejects (3550) on purpose; they differ by the call. ita reads no attr type: the Integer#upcase MRI raises on is missed"),
  ("RBS param of an RBI-only superclass", ["rbs_rbi_superclass_compat"], "7002", "PARITY", "rbs", "TRIAGE shape no longer FPs here"),

@@ -960,7 +960,13 @@ NAME, never receiver-blind:
   already answers, from its own body or from another outside def, still
   resolves but leaves no provable arity, return type or contract. Known
   false negative: like every lookup here, the receiver ignores the def
-  site's cref ancestors.
+  site's cref ancestors. A `def X.m` the walker does not reach (a method
+  body, a block) and `X.define_singleton_method(:m)` prove neither that
+  they ran nor when, so only the name answers
+  (`FileScan::unproven_singleton_defs`, 2026-12-25); accepted false
+  negative: a `def X.m` in a method nobody calls silences `X.m`, which
+  raises on MRI. `def X.method_missing` makes only the class object
+  unreadable; instances keep accusing.
 
 The emission's second `inconclusive_reason` guard was redundant (learned
 2026-09-22, binding): CO-R removed it and the suite stayed green because

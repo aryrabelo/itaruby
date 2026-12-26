@@ -125,6 +125,11 @@ pub fn parse_rbs_comment(input: &str) -> Result<RbsSig, String> {
 /// Returns `Err` with a human-readable message when `input` is not a type
 /// this parser accepts.
 pub fn check_rbs_type(input: &str) -> Result<(), String> {
+    // The shared `ident` takes a dangling `Foo::`. Refused here and not
+    // there, so that no `def` signature gains a warning.
+    if input.split("::").skip(1).any(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')) {
+        return Err("expected a name after `::`".to_string());
+    }
     let mut p = Parser { s: input.as_bytes(), pos: 0 };
     p.ty()?;
     p.skip_ws();

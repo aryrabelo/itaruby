@@ -81,12 +81,12 @@ fn trailing_attr_type_is_silent() {
     assert!(diags.is_empty(), "{diags:?}");
 }
 
-/// Control (CO-RA2/CO-RA4): a trailing comment that is no type still
+/// Control (CO-RA2/CO-RA4/CO-RA5): a trailing comment that is no type still
 /// warns, and a bare type above a `def` is still no signature.
 #[test]
 fn malformed_attr_type_and_bare_type_above_a_def_still_warn() {
     let diags = check_fixture("attr_malformed_still_warns.rb");
-    assert_eq!(diags.len(), 3, "{diags:?}");
+    assert_eq!(diags.len(), 4, "{diags:?}");
     assert!(diags.iter().all(|d| d.starts_with("E0105")), "{diags:?}");
 }
 

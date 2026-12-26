@@ -19,6 +19,12 @@ class RdocDirAttr
   attr_reader :d,
               :e #: Hash[Symbol, Integer]
   def five(v) = v
+
+  attr_reader :f #: ::Integer | Array[::Process::Status]
+  def six(v) = v
+
+  attr_reader :g #: 1 | 2
+  def seven(v) = v
 end
 
 attr = RdocDirAttr.new

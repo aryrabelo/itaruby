@@ -347,6 +347,9 @@
 #   CO-RA4 a bare type counts as an attribute's anywhere
 #         -> malformed_attr_type_and_bare_type_above_a_def_still_warn must
 #            fail: `#: Integer` above a `def` goes silent
+#   CO-RA5 a dangling `Process::` is an attribute type
+#         -> malformed_attr_type_and_bare_type_above_a_def_still_warn must
+#            fail
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -367,10 +370,12 @@ IDX=crates/itaruby_semantic/src/index.rs
 DIS=crates/itaruby_semantic/src/discovery.rs
 CHK=crates/itaruby_semantic/src/check.rs
 COR=crates/itaruby_semantic/src/core.rs
+RBS=crates/itaruby_semantic/src/rbs_comment.rs
 BAK_IDX=$ROOT/target/flip-index.rs.orig
 BAK_DIS=$ROOT/target/flip-discovery.rs.orig
 BAK_CHK=$ROOT/target/flip-check.rs.orig
 BAK_COR=$ROOT/target/flip-core.rs.orig
+BAK_RBS=$ROOT/target/flip-rbs_comment.rs.orig
 LOG=$ROOT/target/class-object-flip-mutants-test.txt
 
 fail=0
@@ -382,11 +387,13 @@ cp "$IDX" "$BAK_IDX"
 cp "$DIS" "$BAK_DIS"
 cp "$CHK" "$BAK_CHK"
 cp "$COR" "$BAK_COR"
+cp "$RBS" "$BAK_RBS"
 restore() {
   cp "$BAK_IDX" "$IDX"
   cp "$BAK_DIS" "$DIS"
   cp "$BAK_CHK" "$CHK"
   cp "$BAK_COR" "$COR"
+  cp "$BAK_RBS" "$RBS"
 }
 trap restore EXIT
 
@@ -450,6 +457,7 @@ mutant() {
   restore
   cmp -s "$IDX" "$BAK_IDX" && cmp -s "$DIS" "$BAK_DIS" \
     && cmp -s "$CHK" "$BAK_CHK" && cmp -s "$COR" "$BAK_COR" \
+    && cmp -s "$RBS" "$BAK_RBS" \
     || bad "$label source NOT restored byte-identical"
 }
 
@@ -1232,6 +1240,13 @@ mutant CO-RA4 "$IDX" \
   '        Err(_) if check_rbs_type(body).is_ok() => None,' \
   malformed_attr_type_and_bare_type_above_a_def_still_warn \
   'a bare type above a def goes silent'
+
+mutant CO-RA5 "$RBS" \
+  '        return Err("expected a name after `::`".to_string());
+' \
+  '' \
+  malformed_attr_type_and_bare_type_above_a_def_still_warn \
+  'a dangling Process:: goes silent'
 
 echo
 if (( fail )); then

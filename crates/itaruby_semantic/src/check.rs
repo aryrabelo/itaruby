@@ -1263,8 +1263,8 @@ struct Checker<'db> {
     /// same contract as `defined_guards` beside it (invariant #1).
     respond_to_guards: Vec<String>,
     /// `begin`/`rescue` bodies around the current expression: a raise in
-    /// one may be the code's own way to ask, so `typed_class_call` accuses
-    /// nothing there.
+    /// one may be the code's own way to ask, so `typed_class_call` neither
+    /// accuses nor types anything there.
     rescued: u32,
     /// Bead ita-w2c: names whose reads are `Ty::Unknown` for the
     /// sub-expression currently being walked, because a `&&` operand to
@@ -5315,7 +5315,8 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
     ) -> Option<Ty> {
         let (Ty::Class(c) | Ty::Instance(c)) = *recv_ty else { return None };
         let index = self.index;
-        let body = index.typed_classes.get(&c).filter(|_| !index.sorbet_runtime_unchecked)?;
+        let judged = !index.sorbet_runtime_unchecked && self.rescued == 0;
+        let body = index.typed_classes.get(&c).filter(|_| judged)?;
         match (recv_ty, body.kind) {
             (Ty::Class(_), TypedKind::Enum) => {
                 let bare = call.arguments().is_none() && call.block().is_none();
@@ -5324,7 +5325,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
             (Ty::Class(_), TypedKind::Struct { subclassable }) => {
                 // `new` on `self` in an inexact struct may build a subclass.
                 let exact = !subclassable || call.receiver().is_some_and(|r| const_path_str(&r).is_some());
-                if name == "new" && exact && self.rescued == 0 {
+                if name == "new" && exact {
                     self.check_struct_new(c, body, args, msg_loc);
                 }
                 None
@@ -5381,8 +5382,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         let prop = name.strip_suffix('=').and_then(|n| body.prop(n)).filter(|p| p.accessors)?;
         // A subclass may override the prop with another type.
         let exact = body.kind != TypedKind::Struct { subclassable: true } || !self.index.subclasses.contains_key(&c);
-        let judged = exact && self.rescued == 0;
-        if !judged || self.writer_defined_elsewhere(c, name) {
+        if !exact || self.writer_defined_elsewhere(c, name) {
             return None;
         }
         if prop.writable {

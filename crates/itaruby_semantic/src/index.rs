@@ -5789,7 +5789,7 @@ pub struct ProjectIndex {
     /// `refine_raw` uses: module references and constant aliases can
     /// only be chased once every file is merged
     /// (`resolve_keyed_pollution`).
-    keyed_raw: Vec<(Option<String>, Vec<String>, PollutionSource)>,
+    pub(crate) keyed_raw: Vec<(Option<String>, Vec<String>, PollutionSource)>,
     /// Direct subclasses, keyed by parent. Built once at the end of
     /// `project_index`, after every merge, so any `superclass` name that
     /// can resolve does. Exists because a self-send dispatches on the
@@ -6112,6 +6112,7 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     resolve_refined_core(&mut index);
     // Before `resolve_keyed_pollution` consumes the raw name-keyed sources.
     poison_injected_contracts(&mut index);
+    crate::props::note_runtime_injection(&mut index);
     // Name-keyed pollution resolves LAST of the three: it is the only
     // one that reads other classes' method sets (`Module(...)`), so
     // every fragment, declaration and gem-reopening pass must already
@@ -6421,9 +6422,6 @@ fn merge_file_accumulators(index: &mut ProjectIndex, defs: &FileDefs) {
     index.refined_unknown |= defs.refined_unknown;
     index.eval_polluted_unknown |= defs.eval_unknown;
     index.keyed_raw.extend(defs.keyed_pollution.iter().cloned());
-    index.props_runtime_injected |= defs.keyed_pollution.iter()
-        .filter_map(|(target, _, _)| target.as_deref())
-        .any(crate::props::is_runtime_path);
     index.dynamic_mixin_raw.extend(defs.dynamic_mixin_targets.iter().cloned());
     index.attributed_mixin_raw.extend(defs.attributed_mixin_edges.iter().cloned());
     index.core_call_mixins.extend(defs.core_call_mixins.iter().cloned());
@@ -10864,7 +10862,7 @@ impl ProjectIndex {
     /// rather than resurrecting an outer/global alias for a name Ruby would
     /// resolve to that dynamic value. Only after no lexical level declares
     /// the name at all does the conflict barrier, then a global alias, apply.
-    fn find_const_alias(&self, nesting: &[String], name: &str) -> Option<&(Vec<String>, String)> {
+    pub(crate) fn find_const_alias(&self, nesting: &[String], name: &str) -> Option<&(Vec<String>, String)> {
         if let Some(rest) = name.strip_prefix("::") {
             return self.const_aliases.get(rest);
         }

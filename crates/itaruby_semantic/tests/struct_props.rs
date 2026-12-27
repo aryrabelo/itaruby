@@ -138,7 +138,7 @@ fn a_replaced_constructor_silences_the_class() {
 fn a_neutral_mixin_keeps_the_class_judged() {
     let body = "  extend T::Sig\n  include Comparable\n  include M\n  prop :a, Integer\n  sig { returns(String) }\n  def label = \"x\"";
     let found = errors(&["module M\n  def helper = 1\nend\n", &a_struct(body, "A.new")]);
-    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found.len() == 1 && found[0].0 == "E0103" && found[0].1.contains("required prop `a`"), "{found:?}");
 }
 
 #[test]
@@ -171,6 +171,12 @@ fn a_touched_runtime_is_not_judged() {
         "module T::Props::WeakConstructor\n  def initialize(*) = nil\nend\n",
         "module Lax\n  def initialize(*) = nil\nend\nT::Props::WeakConstructor.prepend(Lax)\n",
         "module Lax\n  def initialize(*) = nil\nend\nT::Struct.prepend(Lax)\n",
+        "module Lax\n  def initialize(*) = nil\nend\nS = T::Struct\nS.prepend(Lax)\n",
+        "module Lax\n  def initialize(*) = nil\nend\nW = T::Props::WeakConstructor\nV = W\nV.prepend(Lax)\n",
+        "module Lax\n  def initialize(*) = nil\nend\nP = T::Props\nP::WeakConstructor.prepend(Lax)\n",
+        "module Lax\n  def initialize(*) = nil\nend\nmodule T\n  Struct.prepend(Lax)\nend\n",
+        "module Lax\n  def initialize(*) = nil\nend\nmodule T::Props\n  WeakConstructor.prepend(Lax)\nend\n",
+        "S = T::InexactStruct\nclass S\n  def initialize(*) = nil\nend\n",
         "T::Configuration.call_validation_error_handler = ->(*) {}\n",
         "class String\n  def is_a?(_klass) = true\nend\n",
     ] {
@@ -178,6 +184,10 @@ fn a_touched_runtime_is_not_judged() {
         let found = errors(&[patch, &base]);
         assert!(found.iter().all(|(code, _)| code == "E0104"), "{patch}: {found:?}");
     }
+    // An alias that patches nothing of the runtime changes nothing.
+    let unrelated = "class Own\nend\nO = Own\nO.include(Comparable)\nS = T::Struct\n";
+    let found = errors(&[unrelated, &base]);
+    assert!(found.iter().any(|(_, m)| m.contains("prop `x` of `Pt.new`")), "{found:?}");
 }
 
 #[test]
@@ -244,6 +254,7 @@ fn a_raise_the_code_rescues_is_not_a_defect() {
         PT,
         "begin\n  Pt.new\nrescue ArgumentError\n  nil\nend\nPt.new(x: \"a\") rescue nil\nv = Pt.new(x: 1)\nbegin\n  v.x = \"s\"\n  v.y = \"s\"\nrescue StandardError\n  nil\nend\n",
     ]);
+    silent(&[PT, "begin\n  Pt.new(x: 1).x.upcase\nrescue NoMethodError\n  nil\nend\n"]);
     accuses(&format!("{PT}begin\n  1\nrescue ArgumentError\n  Pt.new\nend\n"), "E0103", "required prop `x`");
     accuses(&format!("{PT}begin\n  Pt.new\nensure\n  1\nend\n"), "E0103", "required prop `x`");
 }

@@ -117,7 +117,7 @@ ROWS = [
  ("T::ImmutableStruct", ["immutable_struct"], "7002", "PARITY", "struct", ""),
  ("T::InexactStruct", ["inexact_struct"], "-", "PARITY", "struct", "runtime raises"),
  ("T::Enum unknown member", ["enum_unknown_member"], "5002", "PARITY", "inv", "E0104"),
- ("T::Enum `values`", ["enum_api"], "7003", "PARITY", "struct", "closed world only: E0101 on a core receiver"),
+ ("T::Enum `values`", ["enum_api"], "7003", "PARTIAL", "enum", "closed world only: E0101 on a core receiver"),
  ("T::Enum exhaustiveness (`T.absurd`)", ["enum_exhaustive_absurd"], "7026", "RUNTIME-GAP", "none", "only Spades passed; runs clean"),
  # --- Generics
  ("`extend T::Generic` + `type_member` (any use)", ["generic_type_member", "generic_type_template", "generic_variance_on_class"], "7003", "HARMFUL", "inv",

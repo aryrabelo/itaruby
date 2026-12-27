@@ -95,8 +95,8 @@ const NEUTRAL_OPTIONS: [&[u8]; 11] = [
     b"DEPRECATED_underspecified_type",
 ];
 
-/// Receiverless class-body calls that define no prop and replace no part of
-/// the constructor. What they define is read by `DefWalker` as in any class.
+/// Receiverless class-body calls that never build an instance of the class
+/// (`runs_code`).
 const NEUTRAL_CALLS: [&[u8]; 14] = [
     b"sig",
     b"private",
@@ -165,10 +165,6 @@ fn read_call(call: &CallNode<'_>, out: &mut TypedBody, late: bool) -> Option<()>
     }
     let name = call.name();
     let name = name.as_slice();
-    if NEUTRAL_CALLS.contains(&name) {
-        let inline = call.arguments().is_some_and(|args| args.arguments().iter().any(|arg| defines_inline(&arg)));
-        return (!inline).then_some(());
-    }
     match (out.kind, name) {
         (TypedKind::Struct { .. }, b"prop" | b"const") => {
             let prop = read_prop(call, out.base)?;
@@ -178,7 +174,10 @@ fn read_call(call: &CallNode<'_>, out: &mut TypedBody, late: bool) -> Option<()>
             out.props.push(Prop { late, ..prop });
         }
         (TypedKind::Enum, b"enums") => enum_members_only(call).then_some(())?,
-        _ => return Some(()),
+        _ => {
+            let inline = call.arguments().is_some_and(|args| args.arguments().iter().any(|arg| defines_inline(&arg)));
+            return (!inline).then_some(());
+        }
     }
     out.calls.push(call.location().start_offset());
     Some(())
@@ -467,9 +466,38 @@ pub(crate) fn apply_typed_bodies(index: &mut ProjectIndex) {
 }
 
 /// A class or module whose code runs in a struct's constructor or accessors.
-pub(crate) fn is_runtime_path(path: &str) -> bool {
+fn is_runtime_path(path: &str) -> bool {
     let path = path.trim_start_matches("::");
     BASES.iter().any(|(base, _)| *base == path) || path == "T::Props" || path.starts_with("T::Props::")
+}
+
+/// Alias chains longer than this are read as reaching the runtime.
+const ALIAS_DEPTH: usize = 8;
+
+/// Does `target`, written in `nesting`, name a class of the props runtime?
+/// Each leading part is followed through aliases and lexical scope, because
+/// most of the runtime (`T::Props::WeakConstructor`) is declared nowhere
+/// the index could resolve it whole.
+fn names_runtime(index: &ProjectIndex, nesting: &[String], target: &str, depth: usize) -> bool {
+    if depth == 0 || is_runtime_path(target) {
+        return true;
+    }
+    let ends = target.match_indices("::").map(|(at, _)| at).filter(|&at| at > 0).chain([target.len()]);
+    ends.into_iter().any(|end| {
+        let (head, rest) = target.split_at(end);
+        index.resolve_const(nesting, head).is_some_and(|id| is_runtime_path(&format!("{}{rest}", index.class(id).path)))
+            || index.find_const_alias(nesting, head)
+                .is_some_and(|(scope, to)| names_runtime(index, scope, &format!("{to}{rest}"), depth - 1))
+    })
+}
+
+/// Record whether some file defines or mixes something into the props
+/// runtime from outside, while the raw targets still exist.
+pub(crate) fn note_runtime_injection(index: &mut ProjectIndex) {
+    index.props_runtime_injected = !index.typed_raw.is_empty()
+        && index.keyed_raw.iter().any(|(target, nesting, _)| {
+            target.as_deref().is_some_and(|target| names_runtime(index, nesting, target, ALIAS_DEPTH))
+        });
 }
 
 /// Is every class of the props runtime the gem's own, and `Class#new`
@@ -479,7 +507,11 @@ fn runtime_untouched(index: &ProjectIndex) -> bool {
         let class = index.class(id);
         class.open_reason == Some(OpenReason::DeclaredExternal) && class.singleton_methods.is_empty()
     });
+    let reopened_by_alias = index.const_aliases.iter().any(|(alias, (nesting, target))| {
+        index.by_path.contains_key(alias) && names_runtime(index, nesting, target, ALIAS_DEPTH)
+    });
     declared
+        && !reopened_by_alias
         && !index.props_runtime_injected
         && !index.polluted_opaque.contains("Class")
         && !index.polluted_methods.get("Class").is_some_and(|names| names.contains("new"))

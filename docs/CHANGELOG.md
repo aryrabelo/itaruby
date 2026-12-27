@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is not typed, because `from_hash` and `with` validate nothing. A class
   stays unchecked when its props or constructor cannot be fully read (a
   conditional or computed prop, its own `initialize` or `new`, a reopening,
-  a prop added from outside), and so does a call inside a `begin`/`rescue`.
+  a prop added from outside). None of these checks looks at the protected
+  body of a `begin`/`rescue`.
 - `values` on a `T::Enum` is an Array, so an unknown method on it reports
   E0101 where core receivers are checked.
 

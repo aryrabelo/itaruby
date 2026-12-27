@@ -210,13 +210,17 @@ fn a_touched_runtime_is_not_judged() {
 fn new_among_the_props_may_run_before_the_later_ones() {
     silent(&["class A < T::Struct\n  prop :a, Integer\n  FIRST = new(a: 1)\n  prop :b, Integer\nend\n"]);
     silent(&["class A < T::Struct\n  prop :a, Integer\n  def self.mk = new(a: 1)\n  FIRST = mk\n  prop :b, Integer\nend\n"]);
-    let helper = "def mk_a = A.new(a: 1)\n";
+    let helper = "def mk_a = (A.new(a: 1); -> {})\n";
+    let makers = "module T::Maker\n  def self.build = A.new(a: 1)\nend\nmodule Maker\n  def self.freeze = A.new(a: 1)\nend\n";
     for runs in [
         "prop :c, T.untyped, default: mk_a",
         "class In\n    X = Object.new\n  end",
         "attr_reader(*[(mk_a; :q)])",
+        "P = proc(&mk_a)",
+        "T::Maker.build",
+        "Maker.freeze",
     ] {
-        let source = format!("{helper}class A < T::Struct\n  prop :a, Integer\n  {runs}\n  prop :b, Integer\nend\n");
+        let source = format!("{helper}{makers}class A < T::Struct\n  prop :a, Integer\n  {runs}\n  prop :b, Integer\nend\n");
         let found = errors(&[&source]);
         assert!(found.iter().all(|(code, _)| code != "E0103"), "{runs}: {found:?}");
     }
@@ -238,6 +242,10 @@ fn a_prop_declared_outside_the_body_silences_the_class() {
     for widens in [
         "A.prop :b, Integer\n",
         "A.send(:prop, :b, Integer)\n",
+        "A.send(*[:prop, :b, Integer])\n",
+        "A.prop\t:b, Integer\n",
+        "A.prop\\\n  :b, Integer\n",
+        "A.prop:b, Integer\n",
         "[A].each { |k| k.const :b, Integer }\n",
         "def widen(k) = k.prop(:b, Integer)\nwiden(A)\n",
         "B = A\nB.prop :b, Integer\n",

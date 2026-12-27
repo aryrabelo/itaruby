@@ -115,8 +115,9 @@ fn a_def_the_file_search_does_not_reach_has_no_inferred_return() {
     assert!(accused("class Factory\n  if true\n    def make\n      Widget.new\n    end\n  end\nend\n"));
 }
 
-/// `private def x` is searched through its call, and the def alone starts
-/// mid-line: it must read as it does behind the macro.
+/// A `def` passed to a visibility macro is searched through the call
+/// (`public`, so the consumer may call it), and alone it starts mid-line:
+/// it must read as it does behind the macro.
 #[test]
 fn a_def_behind_a_visibility_macro_is_read_alone() {
     assert!(accused("class Factory\n  public def make\n    Widget.new\n  end\nend\n"));

@@ -253,9 +253,21 @@ fn source(node: &Node<'_>) -> Option<String> {
     Some(std::str::from_utf8(node.location().as_slice()).ok()?.to_owned())
 }
 
+/// A literal whose `freeze` is a core class's own.
+fn is_core_literal(node: &Node<'_>) -> bool {
+    matches!(
+        node,
+        Node::ArrayNode { .. }
+            | Node::HashNode { .. }
+            | Node::StringNode { .. }
+            | Node::InterpolatedStringNode { .. }
+            | Node::RegularExpressionNode { .. }
+    )
+}
+
 /// Can running this class-body statement build an instance of the class?
-/// Any call may, except the declarations read here, `freeze` and `T`'s own
-/// functions. A method body or a proc runs later.
+/// Any call may, except the declarations read here, `freeze` on a literal and
+/// `T`'s own functions. A method body or a proc runs later.
 fn runs_code(statement: &Node<'_>) -> bool {
     struct Calls(bool);
     impl<'pr> Visit<'pr> for Calls {
@@ -266,12 +278,20 @@ fn runs_code(statement: &Node<'_>) -> bool {
             let name = name.as_slice();
             let bare = node.receiver().is_none();
             if bare && matches!(name, b"sig" | b"proc" | b"lambda") {
+                // The block runs later; `proc(&build)` evaluates `build` now.
+                if let Some(passed) = node.block().and_then(|b| b.as_block_argument_node()) {
+                    self.visit_block_argument_node(&passed);
+                }
                 return;
             }
-            let on_t = node.receiver().and_then(|r| const_path_str(&r))
-                .is_some_and(|path| path.trim_start_matches("::").split("::").next() == Some("T"));
+            // `T.let(...)` and `T::Array[...]`; a project may define `T::Factory.build`.
+            let on_t = node.receiver().and_then(|r| const_path_str(&r)).is_some_and(|path| {
+                let path = path.trim_start_matches("::");
+                path == "T" || name == b"[]" && path.starts_with("T::")
+            });
+            let freezes_literal = name == b"freeze" && node.receiver().is_some_and(|r| is_core_literal(&r));
             let declares = bare && (NEUTRAL_CALLS.contains(&name) || matches!(name, b"prop" | b"const" | b"enums"));
-            self.0 |= !(on_t || declares || name == b"freeze");
+            self.0 |= !(on_t || declares || freezes_literal);
             ruby_prism::visit_call_node(self, node);
         }
     }
@@ -297,8 +317,11 @@ const DECLARERS: [&str; 5] = ["prop", "const", "prop_defined", "add_prop_definit
 /// `prop` inside a method or a block: each adds a prop the class body does
 /// not show.
 pub(crate) fn loose_props(text: &str, root: &Node<'_>, typed: &[TypedBody]) -> LooseProps {
+    // Any whitespace, `\` or `:` may follow the name, so only a longer
+    // identifier is ruled out.
     let word = |name: &str| {
-        text.match_indices(name).any(|(at, _)| text[at + name.len()..].starts_with([' ', '(', ',', ')']))
+        text.match_indices(name)
+            .any(|(at, _)| !text[at + name.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'))
     };
     if !DECLARERS.into_iter().any(word) && !word("respond_to?") {
         return LooseProps::default();
@@ -382,6 +405,11 @@ fn first_argument<'pr>(call: &CallNode<'pr>) -> Option<Node<'pr>> {
     call.arguments()?.arguments().iter().next()
 }
 
+/// The `:prop` of `send(*[:prop, :b, Integer])`.
+fn first_of_splatted_array<'pr>(node: &Node<'pr>) -> Option<Node<'pr>> {
+    node.as_splat_node()?.expression()?.as_array_node()?.elements().iter().next()
+}
+
 /// `prop(name, type, ...)` in any spelling that reaches it. One plain
 /// argument is some other library's `prop`.
 fn declares_a_prop(call: &CallNode<'_>) -> bool {
@@ -389,7 +417,8 @@ fn declares_a_prop(call: &CallNode<'_>) -> bool {
     let name = name.as_slice();
     let Some(first) = first_argument(call) else { return false };
     if matches!(name, b"send" | b"public_send" | b"__send__" | b"method") {
-        return literal_method_name(&first).is_some_and(|sent| DECLARERS.contains(&sent.as_str()));
+        let sent = first_of_splatted_array(&first).unwrap_or(first);
+        return literal_method_name(&sent).is_some_and(|sent| DECLARERS.contains(&sent.as_str()));
     }
     let several = call.arguments().is_some_and(|a| a.arguments().iter().count() > 1);
     let forwarded = first.as_splat_node().is_some() || first.as_forwarding_arguments_node().is_some();

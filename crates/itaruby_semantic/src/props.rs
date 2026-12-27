@@ -253,15 +253,31 @@ fn source(node: &Node<'_>) -> Option<String> {
     Some(std::str::from_utf8(node.location().as_slice()).ok()?.to_owned())
 }
 
-/// A literal whose `freeze` is a core class's own.
+/// A literal, parenthesized or not, whose `freeze` is a core class's own.
+/// What it interpolates or holds is visited on its own.
 fn is_core_literal(node: &Node<'_>) -> bool {
+    if let Some(inner) = node.as_parentheses_node() {
+        let Some(body) = inner.body().and_then(|b| b.as_statements_node()) else { return false };
+        return body.body().iter().last().is_some_and(|last| is_core_literal(&last));
+    }
     matches!(
         node,
         Node::ArrayNode { .. }
             | Node::HashNode { .. }
             | Node::StringNode { .. }
             | Node::InterpolatedStringNode { .. }
+            | Node::SymbolNode { .. }
+            | Node::InterpolatedSymbolNode { .. }
             | Node::RegularExpressionNode { .. }
+            | Node::InterpolatedRegularExpressionNode { .. }
+            | Node::RangeNode { .. }
+            | Node::IntegerNode { .. }
+            | Node::FloatNode { .. }
+            | Node::RationalNode { .. }
+            | Node::ImaginaryNode { .. }
+            | Node::NilNode { .. }
+            | Node::TrueNode { .. }
+            | Node::FalseNode { .. }
     )
 }
 
@@ -405,11 +421,6 @@ fn first_argument<'pr>(call: &CallNode<'pr>) -> Option<Node<'pr>> {
     call.arguments()?.arguments().iter().next()
 }
 
-/// The `:prop` of `send(*[:prop, :b, Integer])`.
-fn first_of_splatted_array<'pr>(node: &Node<'pr>) -> Option<Node<'pr>> {
-    node.as_splat_node()?.expression()?.as_array_node()?.elements().iter().next()
-}
-
 /// `prop(name, type, ...)` in any spelling that reaches it. One plain
 /// argument is some other library's `prop`.
 fn declares_a_prop(call: &CallNode<'_>) -> bool {
@@ -417,8 +428,7 @@ fn declares_a_prop(call: &CallNode<'_>) -> bool {
     let name = name.as_slice();
     let Some(first) = first_argument(call) else { return false };
     if matches!(name, b"send" | b"public_send" | b"__send__" | b"method") {
-        let sent = first_of_splatted_array(&first).unwrap_or(first);
-        return literal_method_name(&sent).is_some_and(|sent| DECLARERS.contains(&sent.as_str()));
+        return literal_method_name(&first).is_some_and(|sent| DECLARERS.contains(&sent.as_str()));
     }
     let several = call.arguments().is_some_and(|a| a.arguments().iter().count() > 1);
     let forwarded = first.as_splat_node().is_some() || first.as_forwarding_arguments_node().is_some();

@@ -219,6 +219,7 @@ fn new_among_the_props_may_run_before_the_later_ones() {
         "P = proc(&mk_a)",
         "K = T::Maker.build",
         "K = Maker.freeze",
+        "K = \"#{mk_a}\".freeze",
     ] {
         let source = format!("{helper}{makers}class A < T::Struct\n  prop :a, Integer\n  {runs}\n  prop :b, Integer\nend\n");
         let found = errors(&[&source]);
@@ -227,6 +228,7 @@ fn new_among_the_props_may_run_before_the_later_ones() {
     for inert in [
         "def self.zero = 0",
         "K = [1, {b: \"c\"}].freeze",
+        "K = [1.freeze, :a.freeze, (1..2).freeze, /a#{1}/.freeze]",
         "J = T.let([], T::Array[Integer])",
         "prop :c, T.untyped, factory: -> { mk_a }",
         "extend T::Sig\n  sig { returns(Integer) }\n  def m = 1",

@@ -473,5 +473,15 @@ fn unvisited_wave_gem_names_resolve_and_stay_silent() {
 fn unvisited_wave_undeclared_siblings_still_warn_e0104() {
     let diags = check_fixture("unvisited_wave_control.rb");
     assert_eq!(diags.len(), 4, "expected exactly 4 diagnostics, got: {diags:?}");
-    assert!(diags.iter().all(|d| d.contains("E0104")), "expected only E0104, got: {diags:?}");
+    for name in [
+        "Builder::NoSuchMarkup",
+        "DidYouMean::NoSuchChecker",
+        "DiscourseAi::Tokenizer::NoSuchTokenizer",
+        "Mysql2::Client::NO_SUCH_ROWS",
+    ] {
+        assert!(
+            diags.iter().any(|d| d.contains("E0104") && d.contains(name)),
+            "expected an E0104 naming {name}, got: {diags:?}"
+        );
+    }
 }

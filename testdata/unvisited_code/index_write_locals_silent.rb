@@ -22,6 +22,12 @@ class UvcIndexLocals
     a.upcase
   end
 
+  def uvc_only_in_the_value
+    h = { k: 1 }
+    h[:k] ||= (a = 1)
+    a.to_a
+  end
+
   def uvc_argument
     h = {}
     i = nil

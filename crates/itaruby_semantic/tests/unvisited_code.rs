@@ -57,6 +57,11 @@ fn definitions_and_writes_behind_a_prefix_are_seen() {
 }
 
 #[test]
+fn def_on_another_object_has_an_unknown_self() {
+    assert_eq!(check_fixture("other_receiver_silent.rb"), Vec::<String>::new());
+}
+
+#[test]
 fn def_behind_a_visibility_macro_keeps_its_return_type() {
     assert_eq!(check_fixture("private_return_accuses.rb"), ["5:26:E0101"]);
 }

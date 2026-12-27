@@ -1642,8 +1642,7 @@ impl Checker<'_> {
             }
             Node::DefNode { .. } => {
                 let def = node.as_def_node().unwrap();
-                let singleton =
-                    in_singleton || def.receiver().is_some_and(|r| r.as_self_node().is_some());
+                let (class, singleton) = def_track(class, in_singleton, &def);
                 let sig = self.sig_of(class, &def, singleton);
                 self.check_method_body(&def, scope, class, singleton, sig.as_ref());
             }
@@ -1680,7 +1679,7 @@ impl Checker<'_> {
         let Some(args) = call.arguments() else { return };
         for arg in &args.arguments() {
             if let Some(def) = arg.as_def_node() {
-                let singleton = in_singleton || def.receiver().is_some_and(|r| r.as_self_node().is_some());
+                let (class, singleton) = def_track(class, in_singleton, &def);
                 let sig = if kept { self.sig_of(class, &def, singleton) } else { None };
                 self.check_method_body(&def, scope, class, singleton, sig.as_ref());
             } else if let Some(inner) = arg.as_call_node() {
@@ -1709,11 +1708,15 @@ impl Checker<'_> {
                 self.infer_expr(&a, env, self_ty, scope);
             }
         }
-        let skipped = env.clone();
-        self.infer_expr(&value, env, self_ty, scope);
         if conditional {
-            let ran = env.clone();
+            // `env` stays the merge base, so a local only the value writes
+            // is still nil when it did not run.
+            let mut ran = env.clone();
+            self.infer_expr(&value, &mut ran, self_ty, scope);
+            let skipped = env.clone();
             join_envs(env, &[skipped, ran]);
+        } else {
+            self.infer_expr(&value, env, self_ty, scope);
         }
         Ty::Unknown
     }
@@ -5974,6 +5977,17 @@ fn intersection_outcome(
         });
     }
     None
+}
+
+/// The class and track whose `self` a `def` written in `class`'s body runs
+/// on. `def X.m` runs on whatever object `X` is, not on this class: no
+/// class, so an unknown `self`.
+fn def_track(class: Option<ClassId>, in_singleton: bool, def: &DefNode<'_>) -> (Option<ClassId>, bool) {
+    match def.receiver() {
+        None => (class, in_singleton),
+        Some(r) if r.as_self_node().is_some() => (class, true),
+        Some(_) => (None, false),
+    }
 }
 
 fn self_ty_of(class: Option<ClassId>, singleton: bool) -> SelfTy {

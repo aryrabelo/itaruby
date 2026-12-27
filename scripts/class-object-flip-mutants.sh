@@ -385,6 +385,10 @@
 #         -> definitions_and_writes_behind_a_prefix_are_seen must fail
 #   CO-PD15 a visibility macro counts as one that may replace the method
 #         -> def_behind_a_visibility_macro_keeps_its_return_type must fail
+#   CO-PD16 `def X.m` is checked on the class it is written in
+#         -> def_on_another_object_has_an_unknown_self must fail
+#   CO-PD17 a local only a skipped `||=` value writes is taken as set
+#         -> index_write_value_may_not_run must fail: E0101 `to_a`
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -1296,9 +1300,8 @@ mutant CO-PD2 "$CHK" \
   'a replaced body takes the signature filed under its name: false E0101'
 
 mutant CO-PD3 "$CHK" \
-  '                let sig = if kept { self.sig_of' \
-  '                let singleton = in_singleton && singleton;
-                let sig = if kept { self.sig_of' \
+  '        Some(r) if r.as_self_node().is_some() => (class, true),' \
+  '        Some(r) if r.as_self_node().is_some() => (class, in_singleton),' \
   def_behind_a_visibility_macro_is_checked_on_its_own_track \
   '`private_class_method def self.x` is checked on the instance track'
 
@@ -1319,7 +1322,8 @@ mutant CO-PD5 "$CHK" \
 
 mutant CO-PD6 "$CHK" \
   '            join_envs(env, &[skipped, ran]);' \
-  '            let _ = (skipped, ran);' \
+  '            let _ = skipped;
+            *env = ran;' \
   index_write_value_may_not_run \
   'a conditional value always runs: false E0101'
 
@@ -1382,6 +1386,19 @@ mutant CO-PD15 "$IDX" \
         for arg' \
   def_behind_a_visibility_macro_keeps_its_return_type \
   '`private def x` proves nothing'
+
+mutant CO-PD16 "$CHK" \
+  '        Some(_) => (None, false),' \
+  '        Some(_) => (class, in_singleton),' \
+  def_on_another_object_has_an_unknown_self \
+  '`def X.m` runs on the class it is written in: false E0101'
+
+mutant CO-PD17 "$CHK" \
+  '            join_envs(env, &[skipped, ran]);' \
+  '            *env = ran.clone();
+            join_envs(env, &[skipped, ran]);' \
+  index_write_value_may_not_run \
+  'a local only the value writes is always set: false E0101'
 
 echo
 if (( fail )); then

@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   call to a method defined by `private attr_reader :x`, `private memoize
   def x` or `Registry.add def x`, an instance variable that only a
   `private def` fills, and a local written inside `h[k] ||= (a = v)`.
+- The body of `def X.m` written inside another class no longer reads `self`
+  as that class: calling a class method of `X` there was a false E0101.
 - `Builder::XmlMarkup`, `DidYouMean::SpellChecker`,
   `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer` and three
   `Mysql2::Client` constants no longer warn as unresolved.

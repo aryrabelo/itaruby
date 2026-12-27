@@ -458,3 +458,20 @@ fn h1_sorbet_runtime_t_inventory_stays_open() {
         );
     }
 }
+
+/// Names first reached when bodies behind `private def` and
+/// `private_class_method def self.x` started being checked. Each was read
+/// in the gem's own source before entering `gems.rbi`.
+#[test]
+fn unvisited_wave_gem_names_resolve_and_stay_silent() {
+    let diags = check_fixture("unvisited_wave.rb");
+    assert!(diags.is_empty(), "curated names: no E0104, got: {diags:?}");
+}
+
+/// Control: exact paths, never the namespace around them.
+#[test]
+fn unvisited_wave_undeclared_siblings_still_warn_e0104() {
+    let diags = check_fixture("unvisited_wave_control.rb");
+    assert_eq!(diags.len(), 4, "expected exactly 4 diagnostics, got: {diags:?}");
+    assert!(diags.iter().all(|d| d.contains("E0104")), "expected only E0104, got: {diags:?}");
+}

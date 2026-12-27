@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- The body of a `def` passed to a class-body call is now checked:
+  `private def x`, `private_class_method def self.x`, `memoize def x`,
+  `private memoize def x`. A visibility macro keeps the method's arity,
+  signature and return type. Any other call may replace the method, so
+  only its name is known.
+- `h[k] ||= v`, `h[k] &&= v` and `h[k] += v` are now checked: receiver,
+  arguments and value.
+- Correct code those two gaps made look wrong no longer reports E0101: a
+  call to a method defined by `private attr_reader :x`, `private memoize
+  def x` or `Registry.add def x`, an instance variable that only a
+  `private def` fills, and a local written inside `h[k] ||= (a = v)`.
+- `Builder::XmlMarkup`, `DidYouMean::SpellChecker`,
+  `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer` and three
+  `Mysql2::Client` constants no longer warn as unresolved.
 - More ways to define a class method from outside its class no longer make
   the call an undefined method (issue #6): `def X.method_missing`, a
   parenthesized receiver (`def (M::A).f`), `def X.m` inside a method body or

@@ -1654,8 +1654,68 @@ impl Checker<'_> {
                     _ => SelfTy::Unknown,
                 };
                 self.infer_expr(node, env, self_ty, scope);
+                if let Some(call) = node.as_call_node() {
+                    self.check_prefixed_defs(scope, class, in_singleton, &call, true);
+                }
             }
         }
+    }
+
+    /// The bodies of the `def`s passed to a class-body call (`private def
+    /// x`, `memoize def x`, `private memoize def x`). The `def` runs in the
+    /// class body whatever the call is, so its body has the `self` and the
+    /// track it has without the prefix. `kept` is false once any enclosing
+    /// call is not a visibility macro: that call may have replaced the
+    /// method, so its `#:` signature types nothing (`index.rs` already
+    /// filed it without arity or contract).
+    fn check_prefixed_defs(
+        &mut self,
+        scope: &[String],
+        class: Option<ClassId>,
+        in_singleton: bool,
+        call: &CallNode<'_>,
+        kept: bool,
+    ) {
+        let kept = kept && crate::index::is_visibility_macro(call);
+        let Some(args) = call.arguments() else { return };
+        for arg in &args.arguments() {
+            if let Some(def) = arg.as_def_node() {
+                let singleton = in_singleton || def.receiver().is_some_and(|r| r.as_self_node().is_some());
+                let sig = if kept { self.sig_of(class, &def, singleton) } else { None };
+                self.check_method_body(&def, scope, class, singleton, sig.as_ref());
+            } else if let Some(inner) = arg.as_call_node() {
+                self.check_prefixed_defs(scope, class, in_singleton, &inner, kept);
+            }
+        }
+    }
+
+    /// `recv[args] op= value`. Receiver and arguments always run; under
+    /// `||=`/`&&=` (`conditional`) the value may not, so a local it writes
+    /// keeps its earlier type as a possibility.
+    fn infer_index_write(
+        &mut self,
+        parts: (Option<Node<'_>>, Option<ruby_prism::ArgumentsNode<'_>>, Node<'_>),
+        conditional: bool,
+        env: &mut Env,
+        self_ty: SelfTy,
+        scope: &[String],
+    ) -> Ty {
+        let (receiver, args, value) = parts;
+        if let Some(r) = receiver {
+            self.infer_expr(&r, env, self_ty, scope);
+        }
+        if let Some(args) = args {
+            for a in &args.arguments() {
+                self.infer_expr(&a, env, self_ty, scope);
+            }
+        }
+        let skipped = env.clone();
+        self.infer_expr(&value, env, self_ty, scope);
+        if conditional {
+            let ran = env.clone();
+            join_envs(env, &[skipped, ran]);
+        }
+        Ty::Unknown
     }
 
     fn sig_of(&self, class: Option<ClassId>, def: &DefNode<'_>, singleton: bool) -> Option<RbsSig> {
@@ -2751,9 +2811,18 @@ impl Checker<'_> {
                 self.infer_expr(&n.value(), env, self_ty, scope);
                 Ty::Unknown
             }
-            Node::IndexOrWriteNode { .. }
-            | Node::IndexAndWriteNode { .. }
-            | Node::IndexOperatorWriteNode { .. } => Ty::Unknown,
+            Node::IndexOrWriteNode { .. } => {
+                let Some(n) = node.as_index_or_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), true, env, self_ty, scope)
+            }
+            Node::IndexAndWriteNode { .. } => {
+                let Some(n) = node.as_index_and_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), true, env, self_ty, scope)
+            }
+            Node::IndexOperatorWriteNode { .. } => {
+                let Some(n) = node.as_index_operator_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), false, env, self_ty, scope)
+            }
             Node::SuperNode { .. } => {
                 let n = node.as_super_node().unwrap();
                 if let Some(args) = n.arguments() {
@@ -7419,6 +7488,9 @@ fn find_def_at<'pr>(node: &Node<'pr>, span: (usize, usize)) -> Option<DefNode<'p
         m.body().into_iter().collect()
     } else if let Some(sc) = node.as_singleton_class_node() {
         sc.body().into_iter().collect()
+    } else if let Some(call) = node.as_call_node() {
+        // `private def x`: the index files the argument's own span.
+        call.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default()
     } else if let Some(i) = node.as_if_node() {
         i.statements()
             .map(|s| s.as_node())

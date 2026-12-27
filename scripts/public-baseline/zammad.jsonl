@@ -11,14 +11,6 @@
 {"code":"E0104","column":19,"line":47,"message":"unresolved constant `Doorkeeper::Application`","path":"zammad/app/controllers/applications_controller.rb","severity":"warning"}
 {"code":"E0104","column":19,"line":53,"message":"unresolved constant `Doorkeeper::Application`","path":"zammad/app/controllers/applications_controller.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":88,"message":"unresolved constant `Autodiscover::Client`","path":"zammad/app/controllers/integration/exchange_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":66,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/placetel_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":87,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/placetel_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":96,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/placetel_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":105,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/placetel_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":70,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/sipgate_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":96,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/sipgate_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":105,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/sipgate_controller.rb","severity":"warning"}
-{"code":"E0104","column":11,"line":114,"message":"unresolved constant `Builder::XmlMarkup`","path":"zammad/app/controllers/integration/sipgate_controller.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":76,"message":"unresolved constant `ERB::Util`","path":"zammad/app/controllers/knowledge_base/search_controller.rb","severity":"warning"}
 {"code":"E0104","column":44,"line":9,"message":"unresolved constant `ViteRuby`","path":"zammad/app/controllers/mobile_controller.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":400,"message":"unresolved constant `OneLogin::RubySaml::Settings`","path":"zammad/app/controllers/sessions_controller.rb","severity":"warning"}

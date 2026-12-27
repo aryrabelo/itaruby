@@ -3766,6 +3766,7 @@ impl DefWalker<'_> {
             }
             Node::CallNode { .. } => {
                 let call = node.as_call_node().unwrap();
+                self.walk_argument_defs(scope, nesting, frag_idx, in_singleton, &call);
                 // A method-injection call on a constant naming a core
                 // class/mixin (`String.prepend(M)`, `Kernel.class_eval { }`,
                 // `Hash.send(:define_method, x)`) no longer sets the blanket
@@ -4567,8 +4568,8 @@ impl DefWalker<'_> {
                         }
                         self.open_class(i, OpenReason::UnknownClassBodyCall);
                     }
-                    // Visibility modifiers: harmless, but `private def foo`
-                    // wraps the def as an argument — index it.
+                    // Visibility modifiers: harmless; the def in `private
+                    // def foo` was filed by `walk_argument_defs` above.
                     //
                     // `module_function` is not harmless (singleton-track
                     // family (b)): it ALSO copies the module's instance
@@ -4598,7 +4599,9 @@ impl DefWalker<'_> {
                         }
                         if let Some(args) = call.arguments() {
                             for arg in &args.arguments() {
-                                if arg.as_def_node().is_some() {
+                                // `private attr_reader :x`: the inner call
+                                // runs as a statement would.
+                                if is_attr_macro(&arg) {
                                     self.walk_stmt(scope, nesting, frag_idx, in_singleton, &arg);
                                 }
                             }
@@ -4689,6 +4692,41 @@ impl DefWalker<'_> {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// Files the `def`s passed to a class-body call, at any depth. After a
+    /// visibility macro the method is the one written. Any other call
+    /// (`memoize def x`, `Registry.add def x`) may replace it before anyone
+    /// calls it, so what it files answers its name and
+    /// proves no arity or signature (a `sig` above the call already reached
+    /// no `def`: `walk_stmts` drops it). A `def X.m` stays with
+    /// `FileScan::unproven_singleton_defs`, which says the same of it.
+    fn walk_argument_defs(
+        &mut self,
+        scope: &str,
+        nesting: &[String],
+        frag_idx: Option<usize>,
+        in_singleton: bool,
+        call: &ruby_prism::CallNode<'_>,
+    ) {
+        let (Some(i), Some(args)) = (frag_idx, call.arguments()) else { return };
+        let kept = is_visibility_macro(call);
+        for arg in args.arguments().iter().filter(holds_def) {
+            let outside = self.outside_singleton_defs.len();
+            let methods = self.fragments[i].methods.len();
+            let singleton_methods = self.fragments[i].singleton_methods.len();
+            self.walk_stmt(scope, nesting, frag_idx, in_singleton, &arg);
+            if kept {
+                continue;
+            }
+            self.outside_singleton_defs.truncate(outside);
+            let fragment = &mut self.fragments[i];
+            let filed = fragment.methods[methods..].iter_mut().chain(&mut fragment.singleton_methods[singleton_methods..]);
+            for md in filed {
+                md.arity_unknown = true;
+                md.sig = None;
+            }
         }
     }
 
@@ -4917,6 +4955,30 @@ fn is_sig_call_or_def(node: &Node<'_>) -> bool {
         || node.as_call_node().is_some_and(|c| {
             c.name().as_slice() == b"sig" && c.receiver().is_none() && c.block().is_some()
         })
+}
+
+/// A receiverless call that changes who may call a method and nothing
+/// about the method: a `def` passed to it is the method that runs.
+pub(crate) fn is_visibility_macro(call: &ruby_prism::CallNode<'_>) -> bool {
+    call.receiver().is_none()
+        && matches!(
+            call.name().as_slice(),
+            b"private"
+                | b"public"
+                | b"protected"
+                | b"module_function"
+                | b"private_class_method"
+                | b"public_class_method"
+        )
+}
+
+/// A `def`, or a call with one among its arguments at any depth.
+fn holds_def(node: &Node<'_>) -> bool {
+    node.as_def_node().is_some()
+        || node
+            .as_call_node()
+            .and_then(|call| call.arguments())
+            .is_some_and(|args| args.arguments().iter().any(|arg| holds_def(&arg)))
 }
 
 /// A receiverless `attr_reader`/`attr_writer`/`attr_accessor` call.

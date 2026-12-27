@@ -350,6 +350,41 @@
 #   CO-RA5 a dangling `Process::` is an attribute type
 #         -> malformed_attr_type_and_bare_type_above_a_def_still_warn must
 #            fail
+#   CO-PD1 the body of a `def` passed to a class-body call is not checked
+#         -> def_behind_a_visibility_macro_is_checked_on_its_own_track must
+#            fail
+#   CO-PD2 a macro that may replace the method lends its body the
+#         signature filed under the name
+#         -> def_behind_an_unknown_macro_proves_no_arity_or_type must fail:
+#            E0101 `upcase` on the later def's Integer
+#   CO-PD3 `private_class_method def self.x` is checked as an instance
+#         -> def_behind_a_visibility_macro_is_checked_on_its_own_track must
+#            fail
+#   CO-PD4 a `def` two calls deep is not checked
+#         -> def_behind_an_unknown_macro_is_checked must fail
+#   CO-PD5 a filed `def` is not found behind its macro
+#         -> def_behind_a_visibility_macro_keeps_its_return_type must fail
+#   CO-PD6 a value under `||=`/`&&=` is taken to always run
+#         -> index_write_value_may_not_run must fail
+#   CO-PD7 the receiver of an index write is not checked
+#         -> index_write_is_checked must fail at 19:7
+#   CO-PD8 its arguments are not checked
+#         -> index_write_is_checked must fail at 24:9
+#   CO-PD9 a `def` passed to any other call is not filed
+#         -> def_behind_an_unknown_macro_proves_no_arity_or_type must fail:
+#            the closed class does not answer it, E0101
+#   CO-PD10 it is filed with its written arity
+#         -> same test must fail: E0102 on the replacement's call
+#   CO-PD11 it is filed with its written signature
+#         -> same test must fail: E0101 on the replacement's String
+#   CO-PD12 `memoize def X.m` keeps its written arity
+#         -> same test must fail: E0102 on `uvc_out(1, 2)`
+#   CO-PD13 `private memoize def x` is not filed
+#         -> definitions_and_writes_behind_a_prefix_are_seen must fail
+#   CO-PD14 `private attr_reader :x` is not filed
+#         -> definitions_and_writes_behind_a_prefix_are_seen must fail
+#   CO-PD15 a visibility macro counts as one that may replace the method
+#         -> def_behind_a_visibility_macro_keeps_its_return_type must fail
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown
 # class-body call sets `open`, so lookup_singleton returns Inconclusive
@@ -411,7 +446,7 @@ run_suite() {
     --test singleton_track --test singleton_lookup --test dark_singleton \
     --test extended_hook --test rebindable_guard --test gem_reopen_lockfile \
     --test gem_kernel_dsl --test abstract_raise --test module_include_tsig \
-    --test rdoc_directives >"$LOG" 2>&1
+    --test rdoc_directives --test unvisited_code >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -1247,6 +1282,106 @@ mutant CO-RA5 "$RBS" \
   '' \
   malformed_attr_type_and_bare_type_above_a_def_still_warn \
   'a dangling Process:: goes silent'
+
+mutant CO-PD1 "$CHK" \
+  '                    self.check_prefixed_defs(scope, class, in_singleton, &call, true);' \
+  '                    let _ = &call;' \
+  def_behind_a_visibility_macro_is_checked_on_its_own_track \
+  'a prefixed body is not checked'
+
+mutant CO-PD2 "$CHK" \
+  '        let kept = kept && crate::index::is_visibility_macro(call);' \
+  '' \
+  def_behind_an_unknown_macro_proves_no_arity_or_type \
+  'a replaced body takes the signature filed under its name: false E0101'
+
+mutant CO-PD3 "$CHK" \
+  '                let sig = if kept { self.sig_of' \
+  '                let singleton = in_singleton && singleton;
+                let sig = if kept { self.sig_of' \
+  def_behind_a_visibility_macro_is_checked_on_its_own_track \
+  '`private_class_method def self.x` is checked on the instance track'
+
+mutant CO-PD4 "$CHK" \
+  '                self.check_prefixed_defs(scope, class, in_singleton, &inner, kept);' \
+  '                let _ = &inner;' \
+  def_behind_an_unknown_macro_is_checked \
+  'a def two calls deep is not checked'
+
+mutant CO-PD5 "$CHK" \
+  '        call.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default()
+    } else if let Some(i)' \
+  '        let _ = call;
+        Vec::new()
+    } else if let Some(i)' \
+  def_behind_a_visibility_macro_keeps_its_return_type \
+  'a filed def is not found behind its macro'
+
+mutant CO-PD6 "$CHK" \
+  '            join_envs(env, &[skipped, ran]);' \
+  '            let _ = (skipped, ran);' \
+  index_write_value_may_not_run \
+  'a conditional value always runs: false E0101'
+
+mutant CO-PD7 "$CHK" \
+  '        let (receiver, args, value) = parts;' \
+  '        let (_, args, value) = parts;
+        let receiver: Option<Node<'"'"'_>> = None;' \
+  index_write_is_checked \
+  'the receiver of an index write is not checked'
+
+mutant CO-PD8 "$CHK" \
+  '        let (receiver, args, value) = parts;' \
+  '        let (receiver, _, value) = parts;
+        let args: Option<ruby_prism::ArgumentsNode<'"'"'_>> = None;' \
+  index_write_is_checked \
+  'the arguments of an index write are not checked'
+
+mutant CO-PD9 "$IDX" \
+  '                self.walk_argument_defs(scope, nesting, frag_idx, in_singleton, &call);' \
+  '' \
+  def_behind_an_unknown_macro_proves_no_arity_or_type \
+  'a def passed to a call is not filed: false E0101'
+
+mutant CO-PD10 "$IDX" \
+  '                md.arity_unknown = true;
+                md.sig = None;' \
+  '                md.sig = None;' \
+  def_behind_an_unknown_macro_proves_no_arity_or_type \
+  'a replaceable def proves its arity: false E0102'
+
+mutant CO-PD11 "$IDX" \
+  '                md.arity_unknown = true;
+                md.sig = None;' \
+  '                md.arity_unknown = true;' \
+  def_behind_an_unknown_macro_proves_no_arity_or_type \
+  'a replaceable def proves its signature: false E0101'
+
+mutant CO-PD12 "$IDX" \
+  '            self.outside_singleton_defs.truncate(outside);' \
+  '            let _ = outside;' \
+  def_behind_an_unknown_macro_proves_no_arity_or_type \
+  'a replaceable `def X.m` proves its arity: false E0102'
+
+mutant CO-PD13 "$IDX" \
+  '.filter(holds_def)' \
+  '.filter(|arg| arg.as_def_node().is_some())' \
+  definitions_and_writes_behind_a_prefix_are_seen \
+  '`private memoize def x` is not filed: false E0101'
+
+mutant CO-PD14 "$IDX" \
+  '                                if is_attr_macro(&arg) {' \
+  '                                if false {' \
+  definitions_and_writes_behind_a_prefix_are_seen \
+  '`private attr_reader :x` is not filed: false E0101'
+
+mutant CO-PD15 "$IDX" \
+  '        let kept = is_visibility_macro(call);
+        for arg' \
+  '        let kept = false;
+        for arg' \
+  def_behind_a_visibility_macro_keeps_its_return_type \
+  '`private def x` proves nothing'
 
 echo
 if (( fail )); then

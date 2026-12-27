@@ -330,7 +330,6 @@
 {"code":"E0104","column":21,"line":224,"message":"unresolved constant `Google::Apis::IamcredentialsV1::SignBlobRequest`","path":"rails/activestorage/lib/active_storage/service/gcs_service.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":233,"message":"unresolved constant `INFO`","path":"rails/activerecord/test/cases/log_subscriber_test.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":239,"message":"unresolved constant `INFO`","path":"rails/activerecord/test/cases/log_subscriber_test.rb","severity":"warning"}
-{"code":"E0104","column":21,"line":257,"message":"unresolved constant `DidYouMean::SpellChecker`","path":"rails/guides/rails_guides/generator.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":289,"message":"unresolved constant `UserJob`","path":"rails/railties/test/application/query_logs_test.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":31,"message":"unresolved constant `::MessagePack::Bigint`","path":"rails/activesupport/lib/active_support/message_pack/extensions.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":34,"message":"unresolved constant `Rouge::Formatters::HTMLLineHighlighter`","path":"rails/guides/rails_guides/markdown/renderer.rb","severity":"warning"}
@@ -491,7 +490,6 @@
 {"code":"E0104","column":29,"line":39,"message":"unresolved constant `::Trilogy::SSL_VERIFY_CA`","path":"rails/activerecord/lib/active_record/connection_adapters/trilogy_adapter.rb","severity":"warning"}
 {"code":"E0104","column":29,"line":43,"message":"unresolved constant `StringReader`","path":"rails/activesupport/lib/active_support/xml_mini/jdom.rb","severity":"warning"}
 {"code":"E0104","column":29,"line":68,"message":"unresolved constant `::Selenium::WebDriver::DriverFinder`","path":"rails/actionpack/lib/action_dispatch/system_testing/browser.rb","severity":"warning"}
-{"code":"E0104","column":29,"line":74,"message":"unresolved constant `DidYouMean::SpellChecker`","path":"rails/railties/lib/rails/test_unit/runner.rb","severity":"warning"}
 {"code":"E0104","column":29,"line":76,"message":"unresolved constant `Trackable`","path":"rails/railties/test/application/loading_test.rb","severity":"warning"}
 {"code":"E0104","column":29,"line":77,"message":"unresolved constant `EmailLoggable`","path":"rails/railties/test/application/loading_test.rb","severity":"warning"}
 {"code":"E0104","column":29,"line":78,"message":"unresolved constant `Orderable`","path":"rails/railties/test/application/loading_test.rb","severity":"warning"}
@@ -669,12 +667,10 @@
 {"code":"E0104","column":47,"line":76,"message":"unresolved constant `Rack::Utils::InvalidParameterError`","path":"rails/actionpack/lib/action_dispatch/http/parameters.rb","severity":"warning"}
 {"code":"E0104","column":47,"line":772,"message":"unresolved constant `OID::Bit`","path":"rails/activerecord/lib/active_record/connection_adapters/postgresql_adapter.rb","severity":"warning"}
 {"code":"E0104","column":47,"line":953,"message":"unresolved constant `Bukkits::Engine`","path":"rails/railties/test/railties/engine_test.rb","severity":"warning"}
-{"code":"E0104","column":48,"line":114,"message":"unresolved constant `::Mysql2::Client::OPTION_MULTI_STATEMENTS_OFF`","path":"rails/activerecord/lib/active_record/connection_adapters/mysql2/database_statements.rb","severity":"warning"}
 {"code":"E0104","column":48,"line":141,"message":"unresolved constant `Thor::Util`","path":"rails/railties/test/generators/shared_generator_tests.rb","severity":"warning"}
 {"code":"E0104","column":48,"line":1449,"message":"unresolved constant `OID::DateTime`","path":"rails/activerecord/lib/active_record/connection_adapters/postgresql_adapter.rb","severity":"warning"}
 {"code":"E0104","column":48,"line":1454,"message":"unresolved constant `OID::Interval`","path":"rails/activerecord/lib/active_record/connection_adapters/postgresql_adapter.rb","severity":"warning"}
 {"code":"E0104","column":48,"line":23,"message":"unresolved constant `::Trilogy::SET_SERVER_MULTI_STATEMENTS_ON`","path":"rails/activerecord/lib/active_record/connection_adapters/trilogy/database_statements.rb","severity":"warning"}
-{"code":"E0104","column":48,"line":37,"message":"unresolved constant `::Mysql2::Client::OPTION_MULTI_STATEMENTS_ON`","path":"rails/activerecord/lib/active_record/connection_adapters/mysql2/database_statements.rb","severity":"warning"}
 {"code":"E0104","column":48,"line":403,"message":"unresolved constant `Thor::Util`","path":"rails/railties/lib/rails/generators/base.rb","severity":"warning"}
 {"code":"E0104","column":48,"line":46,"message":"unresolved constant `::Trilogy::SET_SERVER_MULTI_STATEMENTS_OFF`","path":"rails/activerecord/lib/active_record/connection_adapters/trilogy/database_statements.rb","severity":"warning"}
 {"code":"E0104","column":48,"line":64,"message":"unresolved constant `Dalli::Client`","path":"rails/activesupport/lib/active_support/cache/mem_cache_store.rb","severity":"warning"}
@@ -718,7 +714,6 @@
 {"code":"E0104","column":50,"line":17,"message":"unresolved constant `Resque`","path":"rails/activejob/test/support/integration/adapters/resque.rb","severity":"warning"}
 {"code":"E0104","column":50,"line":405,"message":"unresolved constant `Bukkits::Engine`","path":"rails/railties/test/railties/engine_test.rb","severity":"warning"}
 {"code":"E0104","column":50,"line":47,"message":"unresolved constant `SERVICE_CONFIGURATIONS`","path":"rails/activestorage/test/dummy/config/environments/test.rb","severity":"warning"}
-{"code":"E0104","column":50,"line":70,"message":"unresolved constant `Builder::XmlMarkup`","path":"rails/activesupport/test/xml_mini_test.rb","severity":"warning"}
 {"code":"E0104","column":50,"line":773,"message":"unresolved constant `OID::BitVarying`","path":"rails/activerecord/lib/active_record/connection_adapters/postgresql_adapter.rb","severity":"warning"}
 {"code":"E0104","column":51,"line":1066,"message":"unresolved constant `LibXML::XML::Error`","path":"rails/activesupport/test/core_ext/hash_ext_test.rb","severity":"warning"}
 {"code":"E0104","column":51,"line":1067,"message":"unresolved constant `LibXML::XML::Error`","path":"rails/activesupport/test/core_ext/hash_ext_test.rb","severity":"warning"}

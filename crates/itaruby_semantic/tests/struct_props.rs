@@ -303,6 +303,8 @@ fn a_writer_defined_elsewhere_answers() {
     let call = "v = A.new(a: 1)\nv.a = 2";
     silent(&[&a_struct("  const :a, Integer\n  attr_writer :a", call)]);
     silent(&[&a_struct("  const :a, Integer\n  private attr_writer :a\n  def go\n    self.a = 2\n  end", "A.new(a: 1).go")]);
+    // The index files `private attr_writer :a` itself; only `defines_inline` sees this one.
+    silent(&[&a_struct("  const :a, Integer\n  private define_method(:a=) { |v| @a = v }\n  def go\n    self.a = 2\n  end", "A.new(a: 1).go")]);
     silent(&[&a_struct("  const :a, Integer\n  def method_missing(name, *args) = args.first\n  def respond_to_missing?(*) = true", call)]);
     silent(&["module W\n  def a=(v)\n    @a = v\n  end\nend\n", &a_struct("  include W\n  const :a, Integer", call)]);
     silent(&["class Object\n  def a=(v)\n    v\n  end\nend\n", &a_struct("  const :a, Integer", call)]);

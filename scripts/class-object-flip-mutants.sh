@@ -387,7 +387,7 @@
 #         -> def_behind_a_visibility_macro_keeps_its_return_type must fail
 #   CO-PD16 `def X.m` is checked on the class it is written in
 #         -> def_on_another_object_has_an_unknown_self must fail
-#   CO-PD17 a local only a skipped `||=` value writes is taken as set
+#   CO-PD17 a local written only by a skipped `||=` value is taken as set
 #         -> index_write_value_may_not_run must fail: E0101 `to_a`
 #
 # CO-R's former emission-blocker mutation was BLIND: Widget's unknown

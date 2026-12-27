@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- `ita check` is about 3.7 times faster on Homebrew/brew (1.00 s to 0.27 s
+  on an M5) and 1.7 to 2.6 times faster on rails, mastodon, discourse and
+  zammad, with the same diagnostics.
+  Inferring what a method returns parses that method instead of its whole
+  file, Sorbet RBI files are shared instead of copied on each lookup, files
+  are read and indexed on every core, and a slow file no longer holds up a
+  fixed slice of the project.
+
 ### Fixed
 - More ways to define a class method from outside its class no longer make
   the call an undefined method (issue #6): `def X.method_missing`, a

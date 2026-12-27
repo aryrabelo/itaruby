@@ -4,7 +4,7 @@
 //! inside another block in a `.rbi` file (`module Origem; module Coisa;
 //! ...; end; end`) registers `rbi_map` under its BARE last simple name
 //! ("Coisa") — never the fully qualified path (`Origem::Coisa`) phase 2's
-//! real prism parse (`index.rs::rbi_file_fragments`, tracking genuine
+//! real prism parse (`index.rs::rbi_file_defs`, tracking genuine
 //! nesting) computes for that same fragment. `rbi_declares`'s and
 //! `rbi_qualified_const_declares`'s owner lookup both did a plain
 //! `rbi_map.get(name)` — an exact-key miss on the full qualified name

@@ -521,6 +521,10 @@ impl ClassFragment {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileDefs {
     pub fragments: Vec<ClassFragment>,
+    /// Lets `check.rs` infer one method's return without parsing this
+    /// whole file again. No index pass reads it. Only `file_defs` fills
+    /// it: no body of an RBI or of the declarations is ever walked.
+    pub body_walk: crate::check::BodyWalk,
     /// Malformed `#:` comments: (start, end, message) -> E0105.
     pub sig_errors: Vec<(usize, usize, String)>,
     /// This file monkeypatches a core class in a shape no fragment
@@ -696,7 +700,11 @@ pub struct FileDefs {
 /// Extract definitions from one file. Depends only on this file's text.
 #[salsa::tracked]
 pub fn file_defs(db: &dyn salsa::Database, file: SourceFile) -> FileDefs {
-    parse_defs_text(file.text(db))
+    let text = file.text(db);
+    let parse = ruby_prism::parse(text.as_bytes());
+    let mut defs = defs_of(text, &parse);
+    defs.body_walk = crate::check::BodyWalk::new(text, &parse);
+    defs
 }
 
 /// A `#:` comment that may be a signature.
@@ -769,10 +777,13 @@ impl<'pr> Visit<'pr> for AttrCallEnds {
 /// embedded RBI text (bead ita-3gs) without needing a fake `SourceFile`
 /// salsa input just to reuse this walk.
 pub fn parse_defs_text(text: &str) -> FileDefs {
-    let parse = ruby_prism::parse(text.as_bytes());
+    defs_of(text, &ruby_prism::parse(text.as_bytes()))
+}
+
+fn defs_of(text: &str, parse: &ruby_prism::ParseResult<'_>) -> FileDefs {
     let line_index = LineIndex::new(text);
 
-    let sig_comments = collect_sig_comments(text, &parse, &line_index);
+    let sig_comments = collect_sig_comments(text, parse, &line_index);
 
     let mut w = DefWalker {
         text,
@@ -825,6 +836,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
     w.outside_singleton_defs
         .extend(scan.unproven_singleton_defs.into_iter().filter(|(_, _, md)| !walked.contains(&md.def_span)));
     FileDefs {
+        body_walk: crate::check::BodyWalk::default(),
         fragments: w.fragments,
         sig_errors: w.sig_errors,
         core_mixin: w.core_mixin,
@@ -7957,7 +7969,7 @@ fn module_method_names(
 /// as `check.rs`'s existing walk discovers each one — never a separate
 /// pre-pass over the whole project. Parses, via the same `parse_defs_text`
 /// every project file already uses, only the one file phase 1 pointed at
-/// for this name; `rbi_file_fragments` memoizes that read+parse process-
+/// for this name; `rbi_file_defs` memoizes that read+parse process-
 /// wide, so the same file is never re-read whether many project files
 /// reference the same constant or the same file declares several distinct
 /// ones a project references separately.
@@ -7994,7 +8006,7 @@ pub fn rbi_declares<S: std::hash::BuildHasher>(name: &str, rbi_map: &HashMap<Str
     };
     paths
         .iter()
-        .any(|path| rbi_file_fragments(path).iter().any(|f| f.path == name))
+        .any(|path| rbi_file_defs(path).fragments.iter().any(|f| f.path == name))
 }
 
 /// Bead ita-y0s: phase 1's line scanner (`rbi.rs::scan_class_name`) trims
@@ -8002,7 +8014,7 @@ pub fn rbi_declares<S: std::hash::BuildHasher>(name: &str, rbi_map: &HashMap<Str
 /// block in a `.rbi` file (`module Origem; module Coisa; ...; end; end`)
 /// registers `rbi_map` under its BARE last simple name ("Coisa"), never
 /// the fully qualified path ("`Origem::Coisa`") phase 2's real prism parse
-/// (`rbi_file_fragments`) computes for that same fragment via genuine
+/// (`rbi_file_defs`) computes for that same fragment via genuine
 /// nesting tracking. An exact-key lookup on the full qualified name then
 /// dies before phase 2 is ever consulted, even though phase 2 would have
 /// answered correctly — measured against a real corpus: `Coisa` reopened
@@ -8258,7 +8270,9 @@ pub fn rbi_files_parsed_count() -> usize {
     rbi_cache()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .len()
+        .values()
+        .filter(|cell| cell.get().is_some())
+        .count()
 }
 
 /// Process-wide memo of `path -> parsed fragments`, so the same `.rbi`
@@ -8270,28 +8284,34 @@ pub fn rbi_files_parsed_count() -> usize {
 /// bead's scope — see `AGENTS.md`), so there is nothing here for salsa's
 /// revision tracking to buy; a hand-rolled cache is the plain, correct
 /// choice.
-fn rbi_cache() -> &'static std::sync::Mutex<HashMap<PathBuf, FileDefs>> {
+fn rbi_cache() -> &'static std::sync::Mutex<HashMap<PathBuf, RbiCell>> {
     use std::sync::{LazyLock, Mutex};
-    static CACHE: LazyLock<Mutex<HashMap<PathBuf, FileDefs>>> =
+    static CACHE: LazyLock<Mutex<HashMap<PathBuf, RbiCell>>> =
         LazyLock::new(|| Mutex::new(HashMap::new()));
     &CACHE
 }
 
-fn rbi_file_defs(path: &Path) -> FileDefs {
-    let mut guard = rbi_cache()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(defs) = guard.get(path) {
-        return defs.clone();
-    }
-    let text = std::fs::read_to_string(path).unwrap_or_default();
-    let defs = parse_defs_text(&text);
-    guard.insert(path.to_path_buf(), defs.clone());
-    defs
-}
+/// One `.rbi` file's parse: made once, then only read. The cell is what
+/// lets the read and the parse run outside `rbi_cache`'s lock and still
+/// happen once per file.
+type RbiCell = std::sync::Arc<std::sync::OnceLock<std::sync::Arc<FileDefs>>>;
 
-fn rbi_file_fragments(path: &Path) -> Vec<ClassFragment> {
-    rbi_file_defs(path).fragments
+fn rbi_file_defs(path: &Path) -> std::sync::Arc<FileDefs> {
+    let cell = {
+        let mut cache = rbi_cache()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(cell) = cache.get(path) {
+            cell.clone()
+        } else {
+            cache.entry(path.to_path_buf()).or_default().clone()
+        }
+    };
+    cell.get_or_init(|| {
+        let text = std::fs::read_to_string(path).unwrap_or_default();
+        std::sync::Arc::new(parse_defs_text(&text))
+    })
+    .clone()
 }
 
 // -- W3 require/autoload: external (RBI) ancestry for constant lookup ----
@@ -8928,7 +8948,7 @@ pub fn rbi_core_methods(
     };
     for files in reopenings.map(db).values() {
         for file in files {
-            for (ns, methods) in core_methods_of(&rbi_file_fragments(file)) {
+            for (ns, methods) in core_methods_of(&rbi_file_defs(file).fragments) {
                 out.entry(ns).or_default().extend(methods);
             }
         }
@@ -8964,9 +8984,9 @@ pub fn rbi_chain_surface(
         let mut visited = std::collections::HashSet::new();
         let mut readable = true;
         for file in files {
-            for frag in rbi_file_fragments(file) {
+            for frag in &rbi_file_defs(file).fragments {
                 if frag.path.trim_start_matches("::") == ns {
-                    readable &= absorb_rbi_fragment(&frag, rbi_map, &mut acc, &mut visited);
+                    readable &= absorb_rbi_fragment(frag, rbi_map, &mut acc, &mut visited);
                 }
             }
         }
@@ -9022,10 +9042,10 @@ fn absorb_rbi_module(
     };
     let mut found = false;
     for file in files {
-        for frag in rbi_file_fragments(file) {
+        for frag in &rbi_file_defs(file).fragments {
             if frag.path.trim_start_matches("::") == key {
                 found = true;
-                if !absorb_rbi_fragment(&frag, rbi_map, acc, visited) {
+                if !absorb_rbi_fragment(frag, rbi_map, acc, visited) {
                     return false;
                 }
             }

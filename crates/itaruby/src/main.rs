@@ -1,10 +1,11 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use itaruby_semantic::open_world;
 use itaruby_semantic::{
-    call_stats, check_file, check_file_dark, constraint_report, definition_at, find_upward_dir,
+    call_stats, check_file, check_file_dark, constraint_report, definition_at, file_defs, find_upward_dir,
     hover_at, path_is_ignored, sorbet_ignore_entries, wire_declaration_sources, CallStats, ConstraintCall, ConstraintOutcome,
     ConstraintProof, DarkSingleton, DarkVerdict, Db, Diagnostic, DiscoveredSources, LineIndex,
     IgnoredFiles, ProjectFiles, Severity, SourceFile,
@@ -218,9 +219,10 @@ fn run_hover(arg: &str) -> ExitCode {
 /// when clean, and only here: `ita server`/LSP never wire it, so they keep
 /// v0's exact behavior (see `ClosedWorld`).
 fn wire_closed_world(db: &Db, paths: &[String], loaded: &[PathBuf]) {
-    let gem_scoped = gem_scoped_files(paths, loaded);
+    let resolved = map_ordered(loaded, || (), |(), p| std::fs::canonicalize(p).ok());
+    let gem_scoped = gem_scoped_files(paths, loaded, &resolved);
     let loaded: std::collections::HashSet<PathBuf> =
-        loaded.iter().flat_map(|p| [Some(p.clone()), std::fs::canonicalize(p).ok()]).flatten().collect();
+        loaded.iter().cloned().chain(resolved.into_iter().flatten()).collect();
     let mut projects: Vec<(PathBuf, open_world::LockEvidence)> = Vec::new();
     for p in paths {
         let root = Path::new(p);
@@ -506,39 +508,28 @@ fn run_check(args: &[String]) -> ExitCode {
     let format_agent = flags.format_agent;
     let format_json = flags.format_json;
     let dark = flags.dark.is_some();
-    let jobs = check_worker_count(to_check.len());
-    let chunk_size = to_check.len().div_ceil(jobs).max(1);
+    // The index needs every file's definitions and one worker builds it
+    // while the others wait, so they are read here, on all of them.
+    let mut indexed = sources.clone();
+    indexed.extend(IgnoredFiles::try_get(&db).into_iter().flat_map(|ignored| ignored.files(&db)));
+    map_ordered(&indexed, || db.clone(), |db, file| {
+        file_defs(db, *file);
+    });
     // bead ita-6dh: compute every file's diagnostics on a worker-thread
     // pool (salsa's `db.clone()`-per-thread idiom — every clone shares
     // the same underlying storage, see salsa's own `tests/parallel/*`),
     // buffer each file's rendered text instead of printing it inline,
     // then print the buffers back in `to_check`'s already-sorted order
     // (ita-uo4) on this thread only. Parallelizes the COMPUTATION;
-    // the PRINTED byte stream is exactly what the old sequential loop
-    // produced, chunk boundaries are invisible to it.
-    let outputs: Vec<(bool, usize, String, Vec<serde_json::Value>)> = std::thread::scope(|scope| {
-        let handles: Vec<_> = to_check
-            .chunks(chunk_size)
-            .map(|chunk| {
-                let db = db.clone();
-                scope.spawn(move || {
-                    chunk
-                        .iter()
-                        .map(|file| {
-                            let mut out = String::new();
-                            let (err, blocks, dark_lines) =
-                                check_and_print(&db, *file, format_agent, format_json, dark, &mut out);
-                            (err, blocks, out, dark_lines)
-                        })
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("check worker panicked"))
-            .collect()
-    });
+    // the PRINTED byte stream is exactly what a sequential loop
+    // produces, which worker took which file is invisible to it.
+    let outputs: Vec<(bool, usize, String, Vec<serde_json::Value>)> =
+        map_ordered(&to_check, || db.clone(), |db, file| {
+            let mut out = String::new();
+            let (err, blocks, dark_lines) =
+                check_and_print(db, *file, format_agent, format_json, dark, &mut out);
+            (err, blocks, out, dark_lines)
+        });
     let mut had_error = false;
     let mut agent_blocks = 0usize;
     let mut dark_out: Vec<serde_json::Value> = Vec::new();
@@ -573,6 +564,46 @@ fn run_check(args: &[String]) -> ExitCode {
     } else {
         ExitCode::from(0)
     }
+}
+
+/// `work` over every item on `check_worker_count` threads, answers in
+/// `items`' order. Each worker takes the next item nobody took, so one
+/// slow file holds up one worker and not a fixed slice of the project
+/// behind it. `state` makes what a worker owns (its database handle).
+fn map_ordered<I: Sync, S: Send, T: Send>(
+    items: &[I],
+    state: impl Fn() -> S,
+    work: impl Fn(&S, &I) -> T + Sync,
+) -> Vec<T> {
+    let next = AtomicUsize::new(0);
+    let mut done: Vec<(usize, T)> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..check_worker_count(items.len()))
+            .map(|_| {
+                let mine = state();
+                let (next, work) = (&next, &work);
+                scope.spawn(move || {
+                    let mut answers = Vec::new();
+                    loop {
+                        let at = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(item) = items.get(at) else {
+                            return answers;
+                        };
+                        answers.push((at, work(&mine, item)));
+                    }
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().expect("check worker panicked"))
+            .collect()
+    });
+    done.sort_unstable_by_key(|(at, _)| *at);
+    done.into_iter().map(|(_, answer)| answer).collect()
+}
+
+fn read_files(paths: &[PathBuf]) -> Vec<std::io::Result<String>> {
+    map_ordered(paths, || (), |(), path| std::fs::read_to_string(path))
 }
 
 /// Worker count for `run_check`'s parallel per-file diagnostic
@@ -643,8 +674,8 @@ fn build_project(paths: &[String]) -> (Db, Vec<SourceFile>, DiscoveredSources) {
     }
 
     let mut sources = Vec::with_capacity(rb_files.len());
-    for path in &rb_files {
-        let text = match std::fs::read_to_string(path) {
+    for (path, read) in rb_files.iter().zip(read_files(&rb_files)) {
+        let text = match read {
             Ok(text) => text,
             Err(err) => {
                 eprintln!("itaruby check: cannot read {}: {err}", path.display());
@@ -657,10 +688,12 @@ fn build_project(paths: &[String]) -> (Db, Vec<SourceFile>, DiscoveredSources) {
     // H4: `--ignore`d files are read, never checked — suppression-only
     // evidence (see `IgnoredFiles`). Absent when nothing matched, so a
     // project without `sorbet/config` takes the exact old code path.
+    let checked: std::collections::HashSet<&PathBuf> = rb_files.iter().collect();
+    ignored_files.retain(|p| !checked.contains(p));
     let ignored: Vec<SourceFile> = ignored_files
         .iter()
-        .filter(|p| !rb_files.contains(p))
-        .filter_map(|p| std::fs::read_to_string(p).ok().map(|t| SourceFile::new(&db, p.clone(), t)))
+        .zip(read_files(&ignored_files))
+        .filter_map(|(p, read)| read.ok().map(|t| SourceFile::new(&db, p.clone(), t)))
         .collect();
     if !ignored.is_empty() {
         IgnoredFiles::new(&db, ignored);
@@ -1402,8 +1435,12 @@ fn has_gem_marker(dir: &Path) -> bool {
 /// the lexical path (as walked) and the resolved one, so a symlink cannot
 /// hide a nested `Gemfile`. A file that cannot be resolved, or whose
 /// resolved path leaves every checked root, counts as scoped (fail closed:
-/// silence).
-fn gem_scoped_files(paths: &[String], loaded: &[PathBuf]) -> std::collections::HashSet<PathBuf> {
+/// silence). `resolved` answers for the file at the same place in `loaded`.
+fn gem_scoped_files(
+    paths: &[String],
+    loaded: &[PathBuf],
+    resolved: &[Option<PathBuf>],
+) -> std::collections::HashSet<PathBuf> {
     let roots: Vec<PathBuf> = paths
         .iter()
         .filter_map(|p| itaruby_semantic::upward_start(Path::new(p)))
@@ -1421,14 +1458,14 @@ fn gem_scoped_files(paths: &[String], loaded: &[PathBuf]) -> std::collections::H
             .any(|dir| *marker.entry(dir.to_path_buf()).or_insert_with(|| has_gem_marker(dir)))
     };
     let mut out = std::collections::HashSet::new();
-    for file in loaded {
-        let Ok(real) = std::fs::canonicalize(file) else {
+    for (file, real) in loaded.iter().zip(resolved) {
+        let Some(real) = real else {
             out.insert(file.clone());
             continue;
         };
         let under: Vec<&PathBuf> = roots.iter().filter(|root| real.starts_with(root)).collect();
         let scoped = under.is_empty()
-            || under.iter().any(|root| nested(&real, root))
+            || under.iter().any(|root| nested(real, root))
             || lexical_roots.iter().filter(|root| file.starts_with(root)).any(|root| nested(file, root));
         if scoped {
             out.insert(file.clone());

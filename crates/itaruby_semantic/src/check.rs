@@ -159,6 +159,63 @@ fn collect_cast_comments(
     out
 }
 
+/// What inferring one method's return needs to know about the whole file
+/// its body lives in, computed once per file by `file_defs` (so salsa
+/// drops it with the text it came from): with it, `method_return` parses
+/// the one `def` instead of the whole file again.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BodyWalk {
+    /// Every def span `find_def_at` finds in the whole-file parse, sorted.
+    /// A def it does not find (`private def m`, one inside a block) has
+    /// no inferred return, and parsing it alone must not give it one.
+    reachable: Vec<(usize, usize)>,
+    cast_comments: Vec<((usize, usize), CastTarget)>,
+    /// An `encoding` magic comment may head the file: it changes how every
+    /// later byte is read, so no def is parsed without it.
+    declares_encoding: bool,
+}
+
+impl BodyWalk {
+    pub(crate) fn new(text: &str, parse: &ruby_prism::ParseResult<'_>) -> Self {
+        let mut reachable = Vec::new();
+        collect_reachable_defs(&parse.node(), (0, text.len()), &mut reachable);
+        reachable.sort_unstable();
+        let cast_comments = collect_cast_comments(
+            text,
+            parse.comments().map(|c| {
+                let loc = c.location();
+                (loc.start_offset(), loc.end_offset())
+            }),
+        );
+        let declares_encoding = text.lines().take(2).any(|l| l.to_ascii_lowercase().contains("coding"));
+        Self { reachable, cast_comments, declares_encoding }
+    }
+
+    /// The def at `span` alone, at its own offsets: blanks stand for all
+    /// that precedes it, nothing follows it. `None` when text before the
+    /// span changes how the def reads and the def alone could still parse
+    /// clean: a declared encoding, or a heredoc opened earlier on the
+    /// def's first line, whose body lies inside the span. A heredoc whose
+    /// body lies after the span is a syntax error in the def alone, which
+    /// `parse_reachable_def` answers with the whole file.
+    fn isolated_def(&self, text: &str, span: (usize, usize)) -> Option<Vec<u8>> {
+        let line_start = text[..span.0].rfind('\n').map_or(0, |i| i + 1);
+        if self.declares_encoding || may_open_heredoc(&text[line_start..span.0]) {
+            return None;
+        }
+        let mut source = vec![b' '; span.0];
+        source.extend_from_slice(&text.as_bytes()[span.0..span.1]);
+        Some(source)
+    }
+}
+
+/// `<<` with no blank or `=` after it. Over-inclusive (`class <<self`, a
+/// string holding one): a hit only costs a whole-file parse.
+fn may_open_heredoc(line: &str) -> bool {
+    line.match_indices("<<")
+        .any(|(at, _)| line.as_bytes().get(at + 2).is_none_or(|b| !b.is_ascii_whitespace() && *b != b'='))
+}
+
 /// Bead ita-k9j, entrega 2: mechanically harvested `ActiveRecord::Base`
 /// API surface (`declarations/activerecord_api.txt`, generator versioned
 /// at `scripts/gen-activerecord-inventory.rs`) — a THIRD escalation
@@ -5421,9 +5478,10 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
             self.set_ret_cause(None);
             return Ty::Unknown;
         }
-        let text = m.file.text(self.db);
-        let parse = ruby_prism::parse(text.as_bytes());
-        let mut ty = if let Some(def) = find_def_at(&parse.node(), m.def_span) {
+        let body_walk = &crate::index::file_defs(self.db, m.file).body_walk;
+        let mut isolated = None;
+        let parse = parse_reachable_def(m.file.text(self.db), body_walk, m.def_span, &mut isolated);
+        let mut ty = if let Some(def) = parse.as_ref().and_then(|p| find_def_at(&p.node(), m.def_span)) {
             let was_silent = self.silent;
             self.silent = true;
             // This walks another method's body — byte offsets there
@@ -5446,21 +5504,13 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
             self.dark = false;
             // Bead ita-qst: same file-mismatch guard — `cast_comments`
             // is keyed by BYTE OFFSETS, which are only meaningful
-            // against the file they were collected from. Recompute
-            // for `m.file`, never reuse the cursor file's ranges here
+            // against the file they were collected from. Take
+            // `m.file`'s, never reuse the cursor file's ranges here
             // (a coincidental offset overlap across two unrelated
             // files could otherwise mis-cast an argument in this
             // nested walk and corrupt the return type it feeds back).
-            let saved_cast_comments = std::mem::replace(
-                &mut self.cast_comments,
-                collect_cast_comments(
-                    text,
-                    parse.comments().map(|c| {
-                        let loc = c.location();
-                        (loc.start_offset(), loc.end_offset())
-                    }),
-                ),
-            );
+            let saved_cast_comments =
+                std::mem::replace(&mut self.cast_comments, body_walk.cast_comments.clone());
             let owner_scope = m.nesting.clone();
             let t = self.check_method_body(
                 &def,
@@ -7407,35 +7457,7 @@ fn find_def_at<'pr>(node: &Node<'pr>, span: (usize, usize)) -> Option<DefNode<'p
         }
         return None;
     }
-    let children: Vec<Node<'pr>> = if let Some(p) = node.as_program_node() {
-        vec![p.statements().as_node()]
-    } else if let Some(s) = node.as_statements_node() {
-        s.body().iter().collect()
-    } else if let Some(b) = node.as_begin_node() {
-        b.statements().map(|s| s.as_node()).into_iter().collect()
-    } else if let Some(c) = node.as_class_node() {
-        c.body().into_iter().collect()
-    } else if let Some(m) = node.as_module_node() {
-        m.body().into_iter().collect()
-    } else if let Some(sc) = node.as_singleton_class_node() {
-        sc.body().into_iter().collect()
-    } else if let Some(i) = node.as_if_node() {
-        i.statements()
-            .map(|s| s.as_node())
-            .into_iter()
-            .chain(i.subsequent())
-            .collect()
-    } else if let Some(u) = node.as_unless_node() {
-        u.statements()
-            .map(|s| s.as_node())
-            .into_iter()
-            .chain(u.else_clause().map(|e| e.as_node()))
-            .collect()
-    } else {
-        let e = node.as_else_node()?;
-        e.statements().map(|s| s.as_node()).into_iter().collect()
-    };
-    for child in children {
+    for child in def_search_children(node) {
         let loc = child.location();
         if loc.start_offset() <= span.0 && span.1 <= loc.end_offset() {
             if let Some(found) = find_def_at(&child, span) {
@@ -7444,6 +7466,83 @@ fn find_def_at<'pr>(node: &Node<'pr>, span: (usize, usize)) -> Option<DefNode<'p
         }
     }
     None
+}
+
+/// Every span `find_def_at` answers under `node`: the same descent, with
+/// `within` the part of the file every node on the way down covers.
+fn collect_reachable_defs(node: &Node<'_>, within: (usize, usize), out: &mut Vec<(usize, usize)>) {
+    if let Some(def) = node.as_def_node() {
+        let loc = def.location();
+        if within.0 <= loc.start_offset() && loc.end_offset() <= within.1 {
+            out.push((loc.start_offset(), loc.end_offset()));
+        }
+        return;
+    }
+    for child in def_search_children(node) {
+        let loc = child.location();
+        let within = (within.0.max(loc.start_offset()), within.1.min(loc.end_offset()));
+        collect_reachable_defs(&child, within, out);
+    }
+}
+
+/// A parse in which `find_def_at(span)` answers what it answers in the
+/// whole file's: `None` when it finds nothing there, else the def parsed
+/// alone (`isolated` holds its source), or the whole file when the def
+/// cannot be read alone.
+fn parse_reachable_def<'s>(
+    text: &'s str,
+    walk: &BodyWalk,
+    span: (usize, usize),
+    isolated: &'s mut Option<Vec<u8>>,
+) -> Option<ruby_prism::ParseResult<'s>> {
+    walk.reachable.binary_search(&span).ok()?;
+    *isolated = walk.isolated_def(text, span);
+    if let Some(source) = isolated {
+        let alone = ruby_prism::parse(source);
+        if alone.errors().next().is_none() && find_def_at(&alone.node(), span).is_some() {
+            return Some(alone);
+        }
+    }
+    Some(ruby_prism::parse(text.as_bytes()))
+}
+
+/// The nodes `find_def_at` descends into.
+fn def_search_children<'pr>(node: &Node<'pr>) -> Vec<Node<'pr>> {
+    if let Some(p) = node.as_program_node() {
+        vec![p.statements().as_node()]
+    } else if let Some(s) = node.as_statements_node() {
+        s.body().iter().collect()
+    } else if let Some(b) = node.as_begin_node() {
+        b.statements().map(|s| s.as_node()).into_iter().collect()
+    } else if let Some(body) = namespace_body(node) {
+        vec![body]
+    } else {
+        conditional_children(node)
+    }
+}
+
+/// The body of a `class`, `module` or `class <<`.
+fn namespace_body<'pr>(node: &Node<'pr>) -> Option<Node<'pr>> {
+    if let Some(c) = node.as_class_node() {
+        c.body()
+    } else if let Some(m) = node.as_module_node() {
+        m.body()
+    } else {
+        node.as_singleton_class_node()?.body()
+    }
+}
+
+/// `def_search_children` for a conditional: every branch, never the
+/// predicate.
+fn conditional_children<'pr>(node: &Node<'pr>) -> Vec<Node<'pr>> {
+    let (statements, next) = if let Some(i) = node.as_if_node() {
+        (i.statements(), i.subsequent())
+    } else if let Some(u) = node.as_unless_node() {
+        (u.statements(), u.else_clause().map(|e| e.as_node()))
+    } else {
+        (node.as_else_node().and_then(|e| e.statements()), None)
+    };
+    statements.map(|s| s.as_node()).into_iter().chain(next).collect()
 }
 
 fn join_path(scope: &str, name: &str) -> String {

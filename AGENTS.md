@@ -212,6 +212,15 @@ winning on both.
   lexical or `::`-rooted top-level name resolves). Claim only what the suites prove, never
   Sorbet parity. Focused proof: `sorbet_contracts`, `sorbet_contract_parser`,
   `project_sigs`, and `scripts/sorbet-contracts-mutants.py` (gate c1 and CI).
+- Speed never shares a TYPE between files (2026-12-27, binding): what
+  `method_return` answers inside a recursion depends on where the walk
+  entered (`in_progress`), so a return memo wider than one `Checker` would
+  make output depend on worker order. Only parses are shared or avoided:
+  `BodyWalk` (in `FileDefs`, so salsa drops it with the text) lets
+  `method_return` parse one `def` at its own offsets. It reads the def as
+  the whole file does or falls back to the whole file, and never infers a
+  return for a def `find_def_at` does not reach (`private def m`). Proof:
+  suite `isolated_def`.
 - `sorbet/config` `--ignore` means "don't typecheck", never "doesn't exist"
   (learned 2026-10-20, binding). An ignored `.rb` is read into
   `IgnoredFiles`, never `ProjectFiles`, by `ita check` AND `ita server`

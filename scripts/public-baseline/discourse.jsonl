@@ -1686,7 +1686,6 @@
 {"code":"E0104","column":7,"line":252,"message":"unresolved constant `CustomFieldsTestItem`","path":"discourse/spec/lib/concern/has_custom_fields_spec.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":253,"message":"unresolved constant `CustomFieldsTestItem`","path":"discourse/spec/lib/concern/has_custom_fields_spec.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":254,"message":"unresolved constant `CustomFieldsTestItem`","path":"discourse/spec/lib/concern/has_custom_fields_spec.rb","severity":"warning"}
-{"code":"E0104","column":7,"line":27,"message":"unresolved constant `REXML::Document`","path":"discourse/lib/feed_element_installer.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":279,"message":"unresolved constant `Excon`","path":"discourse/lib/final_destination.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":28,"message":"unresolved constant `DependenciesTestModule::Posts`","path":"discourse/migrations/core/spec/lib/common/step_dependencies_spec.rb","severity":"warning"}
 {"code":"E0104","column":7,"line":28,"message":"unresolved constant `Selenium::WebDriver`","path":"discourse/script/import_scripts/google_groups.rb","severity":"warning"}

@@ -95,6 +95,21 @@ pub struct RbiProject {
     pub map: std::collections::HashMap<String, Vec<std::path::PathBuf>>,
 }
 
+/// Singleton input: constant name -> `.rbi` files, wider than `RbiProject`
+/// and read ONLY to keep E0104 silent (`check.rs::const_proven_elsewhere`).
+/// On top of `RbiProject`'s names it carries every `.rbi` the project keeps
+/// outside `sorbet/rbi` (Sorbet reads those too: brew's `extend/ENV.rbi`)
+/// and every name a qualified value write proves
+/// (`rbi::RbiIndex::written_names`). Apart from `RbiProject` on purpose:
+/// that map also softens E0101 by key presence (`gem_reopens`), which a
+/// wider key set would do to project classes. Absent when it would add
+/// nothing.
+#[salsa::input(singleton)]
+pub struct RbiConstProofs {
+    #[returns(ref)]
+    pub map: std::collections::HashMap<String, Vec<std::path::PathBuf>>,
+}
+
 /// Singleton input: core namespace name -> EVERY `.rbi` file that reopens
 /// it (w12 closure, Tapioca closed world). The second map `rbi::build_rbi_index`
 /// harvests in the same phase-1 line scan as `RbiProject`'s constants —

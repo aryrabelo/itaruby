@@ -349,6 +349,11 @@ fn check_file_inner(
     checker.operand_locals = checker.scope_operand_locals(None, Some(&parse.node()));
     checker.trusted_collections = trusted_collection_locals(None, Some(&parse.node()));
     checker.opaque_locals = opaque_local_scope(None, Some(&parse.node()));
+    // A `stub_const("X", ...)` proves `X` for its whole file, in either
+    // spelling, the way a `defined?(X)` guard does for its branch.
+    for name in &defs.stubbed_consts {
+        checker.defined_guards.extend([name.clone(), format!("::{name}")]);
+    }
     checker.dark = dark;
     checker.walk_scope(&[], None, false, &parse.node(), &mut env);
     let dark_recs = std::mem::take(&mut checker.dark_recs);
@@ -3012,6 +3017,38 @@ impl Checker<'_> {
             || self.rbi_alias_edge_declares(path, map)
     }
 
+    /// The channels only `RbiConstProofs` can answer: `rbi_fallback_declares`
+    /// over its wider map, then a qualified value write below `path` at one
+    /// of Ruby's lexical spellings.
+    fn rbi_proofs_declare(&self, scope: &[String], path: &str) -> bool {
+        let Some(proofs) = crate::RbiConstProofs::try_get(self.db) else {
+            return false;
+        };
+        let map = proofs.map(self.db);
+        self.rbi_fallback_declares(scope, path, map)
+            || crate::index::rbi_write_proves(path, map)
+            || (!path.starts_with("::")
+                && scope.iter().any(|level| crate::index::rbi_write_proves(&format!("{level}::{path}"), map)))
+    }
+
+    /// The project namespace Ruby looks `path`'s last segment up in: the
+    /// written parent, or the innermost cref for a bare name. Both the
+    /// `const_missing` and the unreadable-eval channels ask about it.
+    fn const_ref_owner(&self, scope: &[String], path: &str) -> Option<ClassId> {
+        let cbase = path.starts_with("::");
+        let trimmed = path.trim_start_matches("::");
+        match trimmed.rfind("::") {
+            Some(idx) => {
+                let parent = &trimmed[..idx];
+                let scope: &[String] = if cbase { &[] } else { scope };
+                self.index.resolve_const(scope, parent)
+            }
+            None if cbase => None,
+            // The cref: innermost lexical namespace, already a full path.
+            None => scope.last().and_then(|inner| self.index.resolve_const(&[], inner)),
+        }
+    }
+
     /// Suppression-only: does a `self.const_missing` hook govern `path`?
     /// Such a namespace autovivifies constants at runtime — the reference
     /// resolves through the hook and the program runs clean — so its
@@ -3045,19 +3082,7 @@ impl Checker<'_> {
     /// `Found` here exactly when project code wrote `def self.const_missing`,
     /// never for the inherited default.
     fn const_missing_namespace(&self, scope: &[String], path: &str) -> bool {
-        let cbase = path.starts_with("::");
-        let trimmed = path.trim_start_matches("::");
-        let owner = match trimmed.rfind("::") {
-            Some(idx) => {
-                let parent = &trimmed[..idx];
-                let scope: &[String] = if cbase { &[] } else { scope };
-                self.index.resolve_const(scope, parent)
-            }
-            None if cbase => None,
-            // The cref: innermost lexical namespace, already a full path.
-            None => scope.last().and_then(|inner| self.index.resolve_const(&[], inner)),
-        };
-        let Some(pid) = owner else {
+        let Some(pid) = self.const_ref_owner(scope, path) else {
             return false;
         };
         matches!(
@@ -3082,10 +3107,16 @@ impl Checker<'_> {
         if self.const_missing_namespace(scope, path) {
             return true;
         }
+        if self.const_ref_owner(scope, path).is_some_and(|id| self.index.is_opaque_eval_namespace(id)) {
+            return true;
+        }
         if let Some(map) = self.rbi_map {
             if self.rbi_fallback_declares(scope, path, map) {
                 return true;
             }
+        }
+        if self.rbi_proofs_declare(scope, path) {
+            return true;
         }
         // H4: a definition living only in a `sorbet/config`-`--ignore`d
         // file is real at runtime. The wider index is asked "does it

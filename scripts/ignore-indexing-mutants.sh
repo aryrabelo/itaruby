@@ -30,6 +30,11 @@
 #            ignoring bar/foo/baz.rb and its planted
 #            `unresolved constant `H4bNestedFoo`` comes back
 #
+# The CE-* family (2026-12-27) covers the other suppression-only channels
+# E0104 consults last: RSpec `stub_const`, bundled REXML, RBI value writes,
+# the project's own `.rbi` files and unreadable eval bodies. Same terms,
+# tests in crates/itaruby/tests/const_evidence.rs.
+#
 # Builds/tests go to $ROOT/target (AGENTS.md: the 2026-09-17 stale-binary
 # and cross-worktree rmeta defects).
 set -uo pipefail
@@ -41,6 +46,7 @@ IDX=crates/itaruby_semantic/src/index.rs
 CHK=crates/itaruby_semantic/src/check.rs
 SRV=crates/itaruby_server/src/main_loop.rs
 DIS=crates/itaruby_semantic/src/discovery.rs
+RBI=crates/itaruby_semantic/src/rbi.rs
 BAK=$ROOT/target/ignore-indexing-mutants.orig
 LOG=$ROOT/target/ignore-indexing-mutants-test.txt
 
@@ -49,9 +55,9 @@ ok()  { printf 'PASS %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; fail=1; }
 
 mkdir -p "$BAK"
-for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS"; do cp "$f" "$BAK/$(basename "$f")"; done
+for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do cp "$f" "$BAK/$(basename "$f")"; done
 restore() {
-  for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS"; do cp "$BAK/$(basename "$f")" "$f"; done
+  for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do cp "$BAK/$(basename "$f")" "$f"; done
 }
 trap restore EXIT
 
@@ -62,7 +68,8 @@ failing=
 # from silently not running.
 run_suite() {
   CARGO_TARGET_DIR="$ROOT/target" cargo test -p itaruby --no-fail-fast \
-    --test sorbet_ignore_indexing --test sorbet_ignore_cli --test sorbet_ignore_matching >"$LOG" 2>&1
+    --test sorbet_ignore_indexing --test sorbet_ignore_cli --test sorbet_ignore_matching \
+    --test const_evidence >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -161,10 +168,107 @@ mutant IG-G "$DIS" \
   unanchored_entry_matches_anywhere \
   'the matcher reverts to whole components from the root (pre-H4b)'
 
+mutant CE-A "$CHK" \
+  '    for name in &defs.stubbed_consts {' \
+  '    for name in defs.stubbed_consts.iter().take(0) {' \
+  stub_const_proves_the_exact_literal_path_in_its_file \
+  'a stub_const name is not read'
+
+mutant CE-B "$CHK" \
+  '    for name in &defs.stubbed_consts {' \
+  '    for name in crate::ProjectFiles::get(db).files(db).iter().flat_map(|f| &file_defs(db, *f).stubbed_consts) {' \
+  stub_const_never_leaves_its_file \
+  'one stub silences the name in every file'
+
+mutant CE-C "$IDX" \
+  '        if node.name().as_slice() != b"stub_const" || node.receiver().is_some_and(|r| r.as_self_node().is_none()) {' \
+  '        if node.name().as_slice() != b"stub_const" {' \
+  stub_const_on_another_receiver_proves_nothing \
+  'any object answering stub_const counts as RSpec'
+
+mutant CE-D "$IDX" \
+  '        if args.len() < 2 {' \
+  '        if args.len() < 1 {' \
+  stub_const_with_an_unreadable_name_proves_nothing \
+  'a one-argument stub_const counts as RSpec'
+
+mutant CE-E "$IDX" \
+  '        for line in STDLIB.lines().chain(BUNDLED.lines()) {' \
+  '        for line in STDLIB.lines().chain(BUNDLED.lines().take(0)) {' \
+  rexml_resolves_by_exact_path_once_required \
+  'the bundled-gem inventory is not loaded'
+
+mutant CE-F "$DIS" \
+  '    for extra in [&index.written_names, &own.constants, &own.written_names] {' \
+  '    for extra in [&own.constants, &own.written_names] {' \
+  a_qualified_rbi_write_proves_its_own_path \
+  'a value write in a file with no header for its owner is not located'
+
+mutant CE-G "$CHK" \
+  '            || crate::index::rbi_write_proves(path, map)' \
+  '' \
+  a_qualified_rbi_write_proves_the_namespaces_above_it \
+  'a value write stops proving the namespaces above it'
+
+mutant CE-H "$IDX" \
+  'rest.is_empty() || rest.starts_with("::"));' \
+  'rest.is_empty() || !rest.is_empty());' \
+  a_commented_rbi_write_proves_nothing \
+  'a namespace is matched by text prefix, not whole segments'
+
+mutant CE-I "$RBI" \
+  '    let line = line.strip_prefix("::").unwrap_or(line);' \
+  '    let line = line.trim_start();
+    let line = line.strip_prefix("::").unwrap_or(line);' \
+  an_indented_rbi_write_proves_no_top_level_name \
+  'an indented write is read as a top-level path'
+
+mutant CE-J "$CHK" \
+  '                && scope.iter().any(|level| crate::index::rbi_write_proves(&format!("{level}::{path}"), map)))' \
+  '                && scope.is_empty() && !scope.is_empty())' \
+  rbi_writes_are_found_through_lexical_nesting \
+  'a proven namespace is not found from inside its parent'
+
+mutant CE-K "$DIS" \
+  '    for extra in [&index.written_names, &own.constants, &own.written_names] {' \
+  '    for extra in [&index.written_names, &own.written_names] {' \
+  an_rbi_beside_the_code_proves_its_constants \
+  'an .rbi outside sorbet/rbi is not read'
+
+mutant CE-L "$DIS" \
+  '        .filter(|path| path.strip_prefix(project).is_ok_and(|rel| !path_is_ignored(rel, &ignored)))' \
+  '        .filter(|path| path.strip_prefix(project).is_ok_and(|rel| !path_is_ignored(rel, &ignored[..0])))' \
+  an_rbi_beside_the_code_proves_its_constants \
+  'an --ignored .rbi is read'
+
+mutant CE-M "$DIS" \
+  '        RbiProject::new(db, index.constants);' \
+  '        RbiProject::new(db, crate::RbiConstProofs::try_get(db).map_or(index.constants, |p| p.map(db).clone()));' \
+  an_rbi_beside_the_code_does_not_soften_method_errors \
+  'the wider map reaches the E0101 softening'
+
+mutant CE-N "$CHK" \
+  '        if self.const_ref_owner(scope, path).is_some_and(|id| self.index.is_opaque_eval_namespace(id)) {' \
+  '        if false {' \
+  an_unreadable_eval_hides_the_constants_of_its_target_only \
+  'an unreadable eval body is ignored'
+
+mutant CE-O "$IDX" \
+  '            .any(|(target, nesting)| self.resolve_const(nesting, target) == Some(id))' \
+  '            .any(|(target, nesting)| self.resolve_const(nesting, target).is_some() && id == id)' \
+  an_unreadable_eval_hides_the_constants_of_its_target_only \
+  'one unreadable eval hides the constants of every namespace'
+
+mutant CE-P "$IDX" \
+  '        if source.as_string_node().is_none() {' \
+  '        if source.as_local_variable_read_node().is_none() {' \
+  a_readable_eval_hides_nothing \
+  'a readable literal body hides constants too'
+
 echo
 echo '--- restore and prove the shipped source is byte-identical'
 restore
-for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS"; do
+for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do
   cmp -s "$f" "$BAK/$(basename "$f")" && ok "$f restored byte-identical" || bad "$f NOT restored"
 done
 run_suite

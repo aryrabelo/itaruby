@@ -18,6 +18,7 @@ use crate::index::{
     const_path_str, file_defs, project_index, Blocker, MethodLookup, MethodSig, OpenReason,
     ProjectIndex,
 };
+use crate::props::{Prop, PropDefault, TypedBody, TypedKind};
 use crate::rbs_comment::{parse_cast_comment, CastTarget, RbsParam, RbsSig, RbsTy};
 use crate::schema::cast_risk;
 use crate::types::{
@@ -391,6 +392,7 @@ fn check_file_inner(
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -736,6 +738,7 @@ pub fn call_stats(db: &dyn salsa::Database, file: SourceFile) -> CallStats {
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -812,6 +815,7 @@ pub fn definition_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) 
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -916,6 +920,7 @@ pub fn hover_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) -> Op
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -1000,6 +1005,7 @@ pub fn constraint_report(db: &dyn salsa::Database, file: SourceFile) -> Vec<Cons
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -1318,6 +1324,10 @@ struct Checker<'db> {
     /// `x.respond_to?(:m); x.m` stays conclusive. Suppression-only, the
     /// same contract as `defined_guards` beside it (invariant #1).
     respond_to_guards: Vec<String>,
+    /// `begin`/`rescue` bodies around the current expression: a raise in
+    /// one may be the code's own way to ask, so `typed_class_call` neither
+    /// accuses nor types anything there.
+    rescued: u32,
     /// Bead ita-w2c: names whose reads are `Ty::Unknown` for the
     /// sub-expression currently being walked, because a `&&` operand to
     /// the left proved something the checker cannot model — today only
@@ -2683,10 +2693,13 @@ impl Checker<'_> {
             Node::BeginNode { .. } => {
                 let n = node.as_begin_node().unwrap();
                 let init = env.clone();
+                let rescued = u32::from(n.rescue_clause().is_some());
+                self.rescued += rescued;
                 let mut body_ty = match n.statements() {
                     Some(s) => self.infer_stmts(&s, env, self_ty, scope),
                     None => Ty::Nil,
                 };
+                self.rescued -= rescued;
                 let mut rescue_envs = Vec::new();
                 let mut rescue = n.rescue_clause();
                 while let Some(r) = rescue {
@@ -2729,7 +2742,9 @@ impl Checker<'_> {
             }
             Node::RescueModifierNode { .. } => {
                 let n = node.as_rescue_modifier_node().unwrap();
+                self.rescued += 1;
                 let l = self.infer_expr(&n.expression(), env, self_ty, scope);
+                self.rescued -= 1;
                 let r = self.infer_expr(&n.rescue_expression(), env, self_ty, scope);
                 Ty::union(l, r)
             }
@@ -3605,6 +3620,11 @@ impl Checker<'_> {
             .receiver()
             .and_then(|r| self.narrowed_expr_ty(&r))
             .unwrap_or(recv_ty);
+        if recv_ty == Ty::Nil && call.is_safe_navigation() {
+            // `nil&.m(...)` is nil: neither the call nor its arguments run.
+            self.asserted_subject_spans.truncate(saved_subject_len);
+            return Ty::Nil;
+        }
         let name = String::from_utf8_lossy(call.name().as_slice()).into_owned();
         // The `expect` block has been walked: the RSpec arm ends here, so
         // a sibling argument or the matcher call can never ride it.
@@ -3790,6 +3810,10 @@ impl Checker<'_> {
         }
 
         if let Some(ty) = self.sorbet_assertion(call, &name, (&pos_args, &literals), scope) {
+            self.tally(Bucket::Resolved);
+            return ty;
+        }
+        if let Some(ty) = self.typed_class_call(call, &name, &recv_ty, &typed_args, msg_loc) {
             self.tally(Bucket::Resolved);
             return ty;
         }
@@ -5381,6 +5405,175 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         })
     }
 
+    /// W8/W9: a call on a `T::Struct`/`T::Enum` class whose written body
+    /// governs (`crate::props`). `None` leaves the ordinary dispatch to
+    /// answer, after any accusation made here.
+    fn typed_class_call(
+        &mut self,
+        call: &CallNode<'_>,
+        name: &str,
+        recv_ty: &Ty,
+        args: &CallTypeArgs<'_>,
+        msg_loc: (usize, usize),
+    ) -> Option<Ty> {
+        let (Ty::Class(c) | Ty::Instance(c)) = *recv_ty else { return None };
+        let index = self.index;
+        let judged = !index.sorbet_runtime_unchecked && self.rescued == 0;
+        let body = index.typed_classes.get(&c).filter(|_| judged)?;
+        match (recv_ty, body.kind) {
+            (Ty::Class(_), TypedKind::Enum) => {
+                let bare = call.arguments().is_none() && call.block().is_none();
+                (name == "values" && bare).then(|| Ty::Array(Box::new(Ty::Unknown)))
+            }
+            (Ty::Class(_), TypedKind::Struct { subclassable }) => {
+                // `new` on `self` in an inexact struct may build a subclass.
+                let exact = !subclassable || call.receiver().is_some_and(|r| const_path_str(&r).is_some());
+                if name == "new" && exact {
+                    self.check_struct_new(c, body, args, msg_loc);
+                }
+                None
+            }
+            (_, TypedKind::Struct { .. }) => {
+                self.fresh_prop_ty(c, body, call, name).or_else(|| self.struct_setter(c, body, name, args, msg_loc))
+            }
+            _ => None,
+        }
+    }
+
+    /// `Pt.new(...)` with symbol keywords only: each literal against its
+    /// prop's type, each keyword no prop has, and the first prop left out
+    /// that a `nil` would break. The runtime raises on all three.
+    fn check_struct_new(
+        &mut self,
+        c: ClassId,
+        body: &TypedBody,
+        args: &CallTypeArgs<'_>,
+        msg_loc: (usize, usize),
+    ) {
+        let Some(keywords) = args.keywords.filter(|_| args.positional.is_empty()) else { return };
+        let path = &body.path;
+        for (key, _, span) in keywords {
+            if let Some(prop) = body.prop(key) {
+                self.check_prop_literal(c, body, prop, &format!("{path}.new"), args, *span);
+            } else {
+                self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                    format!("`{path}.new` has no prop `{key}`"));
+            }
+        }
+        let missing = body.props.iter().find(|p| {
+            p.default == PropDefault::None
+                && !p.late
+                && !keywords.iter().any(|(key, _, _)| *key == p.name)
+                && self.contract_breaks(&[LiteralClass::Modeled(Ty::Nil)], &self.prop_ty(c, body, p))
+        });
+        if let Some(prop) = missing {
+            self.emit(msg_loc.0, msg_loc.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                format!("`{path}.new` is missing the required prop `{}`", prop.name));
+        }
+    }
+
+    /// `p.x = value`: a literal against the prop's type, or, for a prop
+    /// with no writer, the method the class does not have.
+    fn struct_setter(
+        &mut self,
+        c: ClassId,
+        body: &TypedBody,
+        name: &str,
+        args: &CallTypeArgs<'_>,
+        msg_loc: (usize, usize),
+    ) -> Option<Ty> {
+        let prop = name.strip_suffix('=').and_then(|n| body.prop(n)).filter(|p| p.accessors)?;
+        // A subclass may override the prop with another type.
+        let exact = body.kind != TypedKind::Struct { subclassable: true } || !self.index.subclasses.contains_key(&c);
+        if !exact || self.writer_defined_elsewhere(c, name) {
+            return None;
+        }
+        if prop.writable {
+            if let [(_, span, _)] = args.positional {
+                self.check_prop_literal(c, body, prop, &format!("{}#{name}", body.path), args, *span);
+            }
+            return None;
+        }
+        self.emit(msg_loc.0, msg_loc.1, E0101_UNKNOWN_METHOD, Severity::Error,
+            format!("undefined method `{name}` for `{}`: prop `{}` is read-only", body.path, prop.name));
+        Some(Ty::Unknown)
+    }
+
+    /// Does anything but the prop answer `name` on an instance of `c`: its
+    /// own body or a mixin, a core reopening every object inherits, or a
+    /// source that defines names it does not spell?
+    fn writer_defined_elsewhere(&self, c: ClassId, name: &str) -> bool {
+        const EVERY_OBJECT: [&str; 3] = ["Object", "Kernel", "BasicObject"];
+        let index = self.index;
+        let answers = |id: ClassId| {
+            let methods = &index.class(id).methods;
+            methods.contains_key(name) || methods.contains_key("method_missing")
+        };
+        index.core_mixin
+            || index.probed_writers.contains(name)
+            || index.ancestors(c).0.into_iter().any(answers)
+            || EVERY_OBJECT.iter().any(|path| {
+                index.polluted_opaque.contains(*path)
+                    || index.polluted_methods.get(*path).is_some_and(|m| m.contains(name) || m.contains("method_missing"))
+            })
+    }
+
+    fn prop_ty(&self, c: ClassId, body: &TypedBody, prop: &Prop) -> Ty {
+        crate::sorbet_sig::resolve_sig_ty(&prop.ty, self.index, &body.type_nesting(self.index, c, &prop.ty))
+    }
+
+    fn check_prop_literal(
+        &mut self,
+        c: ClassId,
+        body: &TypedBody,
+        prop: &Prop,
+        method: &str,
+        args: &CallTypeArgs<'_>,
+        span: (usize, usize),
+    ) {
+        let Some((_, literal)) = args.literals.iter().find(|(at, _)| *at == span) else { return };
+        // A nil default makes the setter take nil whatever the type says,
+        // and only a literal proves the default is not nil.
+        if let (PropDefault::Value(text), LiteralClass::Modeled(Ty::Nil)) = (&prop.default, literal) {
+            if matches!(default_ty(text), Ty::Nil | Ty::Unknown) {
+                return;
+            }
+        }
+        let expected = self.prop_ty(c, body, prop);
+        if self.contract_breaks(std::slice::from_ref(literal), &expected) {
+            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                format!("prop `{}` of `{method}` expects {}, got {}",
+                    prop.name, ty_name(&expected, self.index), literal.name(self.index)));
+        }
+    }
+
+    /// `Pt.new(x: 1).x`: what the reader answers on the very object this
+    /// expression builds. Any other instance may come from `from_hash` or
+    /// `with`, which validate nothing, so no other receiver is typed.
+    fn fresh_prop_ty(&self, c: ClassId, body: &TypedBody, call: &CallNode<'_>, name: &str) -> Option<Ty> {
+        let prop = body.prop(name).filter(|p| p.accessors && !p.ifunset)?;
+        if self.index.class(c).methods.contains_key(name) || call.arguments().is_some() || call.block().is_some() {
+            return None;
+        }
+        let written = call.receiver()?.as_call_node()
+            .filter(|new| new.name().as_slice() == b"new" && new.receiver().is_some_and(|r| const_path_str(&r).is_some()))?;
+        let given = written_keyword(&written, name)?;
+        let declared = self.prop_ty(c, body, prop);
+        Some(match (given, &prop.default) {
+            (WrittenKeyword::Literal(LiteralClass::Modeled(ty)), _) => ty,
+            (WrittenKeyword::Literal(LiteralClass::Other(_)), _) => Ty::Unknown,
+            (WrittenKeyword::Computed, _) | (WrittenKeyword::Absent, PropDefault::Factory) => {
+                erase_type_arguments(&declared)
+            }
+            // Stored as written: the runtime never validates a default.
+            (WrittenKeyword::Absent, PropDefault::Value(text)) => default_ty(text),
+            // A required prop left out raised in `new`.
+            (WrittenKeyword::Absent, PropDefault::None) => {
+                if self.contract_breaks(&[LiteralClass::Modeled(Ty::Nil)], &declared) { Ty::Unknown } else { Ty::Nil }
+            }
+        })
+    }
+
     /// The argument nodes of a `T.<assertion>` call on sorbet-runtime's own
     /// lexical `T` (no project `T.<name>`), when their count is exact.
     fn assertion_arguments<'pr>(
@@ -6770,6 +6963,55 @@ fn literal_class(node: &Node<'_>) -> Option<LiteralClass> {
     let mut body = statements.body().iter();
     let only = body.next()?;
     if body.next().is_none() { literal_class(&only) } else { None }
+}
+
+/// What a call passes for one keyword.
+enum WrittenKeyword {
+    Absent,
+    Literal(LiteralClass),
+    Computed,
+}
+
+/// The value written for keyword `name`, or `None` unless the call's only
+/// argument is a hash of symbol keys that names it at most once.
+fn written_keyword(call: &CallNode<'_>, name: &str) -> Option<WrittenKeyword> {
+    if call.block().is_some() {
+        return None;
+    }
+    let Some(arguments) = call.arguments() else { return Some(WrittenKeyword::Absent) };
+    let mut arguments = arguments.arguments().iter();
+    let hash = arguments.next()?;
+    let hash = hash.as_keyword_hash_node().filter(|_| arguments.next().is_none())?;
+    let mut found = WrittenKeyword::Absent;
+    for element in &hash.elements() {
+        let assoc = element.as_assoc_node()?;
+        if assoc.key().as_symbol_node()?.unescaped() != name.as_bytes() {
+            continue;
+        }
+        if !matches!(found, WrittenKeyword::Absent) {
+            return None;
+        }
+        found = literal_class(&assoc.value()).map_or(WrittenKeyword::Computed, WrittenKeyword::Literal);
+    }
+    Some(found)
+}
+
+/// The type of a `default:` source text: a literal, frozen or not.
+fn default_ty(text: &str) -> Ty {
+    let parse = ruby_prism::parse(text.as_bytes());
+    let root = parse.node();
+    let Some(value) = root.as_program_node().and_then(|p| p.statements().body().iter().next()) else {
+        return Ty::Unknown;
+    };
+    let frozen = value.as_call_node().filter(|c| c.name().as_slice() == b"freeze" && c.arguments().is_none());
+    let literal = match frozen.and_then(|c| c.receiver()) {
+        Some(receiver) => literal_class(&receiver),
+        None => literal_class(&value),
+    };
+    match literal {
+        Some(LiteralClass::Modeled(ty)) => ty,
+        _ => Ty::Unknown,
+    }
 }
 
 /// An interpolated string or symbol, or a collection literal (its type

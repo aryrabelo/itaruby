@@ -212,6 +212,26 @@ winning on both.
   lexical or `::`-rooted top-level name resolves). Claim only what the suites prove, never
   Sorbet parity. Focused proof: `sorbet_contracts`, `sorbet_contract_parser`,
   `project_sigs`, and `scripts/sorbet-contracts-mutants.py` (gate c1 and CI).
+- `T::Struct`/`T::Enum` bodies are judged only when read to the end
+  (W8/W9, 2026-12-26, binding, every rule run on MRI with sorbet-runtime
+  0.6.13437; `props.rs`). `X.new` accuses (E0103) a written literal that
+  breaks its prop, a keyword no prop has, and a left-out prop that `nil`
+  would break; a setter accuses a literal, and a `const` writer is E0101.
+  A reader is typed ONLY on the `X.new(...)` expression itself:
+  `from_hash`, `with` and `allocate` validate nothing, and a `default:` is
+  read back as written. Any class-body statement `read_typed_body` does
+  not know, an own `initialize`/`new`, a reopening, a mixin not fully
+  read, or a prop declared from outside (`loose_props`) silences the
+  class; one on a receiver no constant names silences every class. So
+  does every project-wide contract hazard (`sorbet_runtime_unchecked`,
+  `hidden_names.every`, `polluted_unknown`). A raise inside
+  `begin`/`rescue` is never accused. Measured: all five public corpora
+  carry such a hazard, so this accuses nothing there today; with the
+  hazards lifted by hand brew judges 27 of its 45 bodies, with zero
+  diagnostics. Known false negatives: an instance held in a variable is
+  not typed by its props, and only literals are judged. Proof:
+  `struct_props` and the `props` mutants of
+  `scripts/sorbet-contracts-mutants.py`.
 - `sorbet/config` `--ignore` means "don't typecheck", never "doesn't exist"
   (learned 2026-10-20, binding). An ignored `.rb` is read into
   `IgnoredFiles`, never `ProjectFiles`, by `ita check` AND `ita server`

@@ -42,7 +42,12 @@
  "enum_api": {
   "bug": {
    "ita": [],
-   "ita_cw": [],
+   "ita_cw": [
+    [
+     "E0101",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7003"
@@ -2458,8 +2463,18 @@
  },
  "immutable_struct": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0103",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     6
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7002"
@@ -2474,8 +2489,18 @@
  },
  "inexact_struct": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0103",
+     6
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     6
+    ]
+   ],
    "mri": "raises",
    "srb": []
   },
@@ -4486,8 +4511,18 @@
  },
  "struct_const_no_writer": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0101",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7003"
@@ -4502,8 +4537,18 @@
  },
  "struct_default_factory": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0101",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7003"
@@ -4518,8 +4563,18 @@
  },
  "struct_missing_required": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0103",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7004"
@@ -4534,8 +4589,18 @@
  },
  "struct_nilable_prop": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0101",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7003"
@@ -4550,8 +4615,18 @@
  },
  "struct_prop_type": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0103",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7002"
@@ -4566,8 +4641,18 @@
  },
  "struct_reader_type": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0101",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0101",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7003"
@@ -4582,8 +4667,18 @@
  },
  "struct_setter_type": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0103",
+     10
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     10
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7002"
@@ -4598,8 +4693,18 @@
  },
  "struct_unknown_kwarg": {
   "bug": {
-   "ita": [],
-   "ita_cw": [],
+   "ita": [
+    [
+     "E0103",
+     9
+    ]
+   ],
+   "ita_cw": [
+    [
+     "E0103",
+     9
+    ]
+   ],
    "mri": "raises",
    "srb": [
     "7004"

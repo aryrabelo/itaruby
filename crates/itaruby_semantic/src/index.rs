@@ -575,6 +575,11 @@ pub struct FileDefs {
     /// STRING literal — generated Ruby source no parse of this file can
     /// see. See `OpenReason::StringSourceDefined`.
     pub string_source_consts: Vec<String>,
+    /// Every `T::Struct`/`T::Enum` body of this file read to the end
+    /// (`crate::props::read_typed_body`).
+    pub typed_bodies: Vec<crate::props::TypedBody>,
+    /// Prop declarations written anywhere else in this file.
+    pub loose_props: crate::props::LooseProps,
     /// Value constants assigned at class/module-body or toplevel level
     /// (w12 closure, E0104 did-you-mean): `(qualified name, span)` as
     /// written, e.g. `("Foo::Bar", span-of-BAR)` for `module Foo; Bar = 1`.
@@ -789,6 +794,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         type_aliases: Vec::new(),
         pending_sorbet_sig: None,
         outside_singleton_defs: Vec::new(),
+        typed_bodies: Vec::new(),
     };
     w.walk_body("", &[], false, &parse.node());
     // ONE file-wide traversal answering both "does this shape appear
@@ -825,6 +831,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
     w.outside_singleton_defs
         .extend(scan.unproven_singleton_defs.into_iter().filter(|(_, _, md)| !walked.contains(&md.def_span)));
     FileDefs {
+        loose_props: crate::props::loose_props(text, &parse.node(), &w.typed_bodies),
         fragments: w.fragments,
         sig_errors: w.sig_errors,
         core_mixin: w.core_mixin,
@@ -835,6 +842,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         keyed_pollution: scan.keyed_pollution,
         outside_singleton_defs: w.outside_singleton_defs,
         string_source_consts: scan.string_source_consts,
+        typed_bodies: w.typed_bodies,
         consts: w.consts,
         requires: w.requires,
         toplevel_consts: w.toplevel_consts,
@@ -2257,7 +2265,7 @@ fn project_defines(index: &ProjectIndex, name: &str) -> bool {
 }
 
 /// Does a hidden source's name set reach `name`?
-fn defines_name(names: &FxHashSet<String>, name: &str) -> bool {
+pub(crate) fn defines_name(names: &FxHashSet<String>, name: &str) -> bool {
     names.contains(name) || (names.contains(ROUTE_HELPERS) && route_helper_name(name))
 }
 
@@ -2471,7 +2479,7 @@ const INERT_BODY_CALLS: &[&[u8]] = &[
 /// Could a call with this name define a method? The one-line filter in
 /// front of `definer_sources`, which must agree with its match arms —
 /// every name below has an arm there, and nothing else does.
-fn is_definer_name(name: &[u8]) -> bool {
+pub(crate) fn is_definer_name(name: &[u8]) -> bool {
     matches!(
         name,
         b"define_method"
@@ -2619,9 +2627,18 @@ struct DefWalker<'a> {
     pending_sorbet_sig: Option<PendingSig>,
     /// See `FileDefs::outside_singleton_defs`.
     outside_singleton_defs: Vec<(String, Vec<String>, MethodDef)>,
+    /// See `FileDefs::typed_bodies`.
+    typed_bodies: Vec<crate::props::TypedBody>,
 }
 
 impl DefWalker<'_> {
+    /// A `prop`/`const`/`enums` call of a body `crate::props` read to the
+    /// end: what it defines is known, so it does not open the class.
+    fn is_typed_call(&self, call: &ruby_prism::CallNode<'_>) -> bool {
+        let start = call.location().start_offset();
+        self.typed_bodies.iter().any(|body| body.calls.contains(&start))
+    }
+
     /// Walk statements that form the body of a class/module (or toplevel,
     /// scope == ""). `in_singleton` is true inside `class << self`.
     /// `nesting` is the REAL `Module.nesting` chain in effect INSIDE this
@@ -3416,6 +3433,8 @@ impl DefWalker<'_> {
                     let mut child_nesting = nesting.to_vec();
                     child_nesting.push(full.clone());
                     let superclass = class.superclass().and_then(|s| const_path_str(&s));
+                    // Before the walk, which asks `is_typed_call`.
+                    self.typed_bodies.extend(crate::props::read_typed_body(&class, &full));
                     if let Some(body) = class.body() {
                         self.walk_body(&full, &child_nesting, false, &body);
                     } else {
@@ -3923,7 +3942,9 @@ impl DefWalker<'_> {
                             self.harvest_block_nested_definitions(scope, nesting, &block);
                         }
                         self.harvest_interpolated_eval_defs(i, &call);
-                        self.open_class(i, OpenReason::ClassBodyBlock);
+                        if !self.is_typed_call(&call) {
+                            self.open_class(i, OpenReason::ClassBodyBlock);
+                        }
                     }
                     return;
                 }
@@ -4617,7 +4638,7 @@ impl DefWalker<'_> {
                     // them is a real conclusiveness gain needing zero gem
                     // knowledge. See `defines_no_method` for why the
                     // exclusions are the safety argument.
-                    n if defines_no_method(n) => {}
+                    n if defines_no_method(n) || self.is_typed_call(&call) => {}
                     // Any other bare call in a class body is a DSL or
                     // metaprogramming (`has_many`, Dry's `option`,
                     // `each do ... define_method ... end`): it may define
@@ -5934,9 +5955,26 @@ pub struct ProjectIndex {
     /// `NotFound` on every one of these names.
     pub mock_singleton_methods: Vec<String>,
     /// Bead ita-src: every class/module name the project defines inside a
-    /// STRING literal, merged across files. Drained by
-    /// `apply_string_source_definitions`; never read afterwards.
-    string_source_consts: Vec<String>,
+    /// STRING literal, merged across files. Read by
+    /// `apply_string_source_definitions` and `crate::props`.
+    pub(crate) string_source_consts: Vec<String>,
+    /// Every merged `FileDefs::typed_bodies`, drained by
+    /// `crate::props::apply_typed_bodies`.
+    pub(crate) typed_raw: Vec<crate::props::TypedBody>,
+    /// Every merged `LooseProps::targets`, drained with `typed_raw`.
+    pub(crate) loose_props: Vec<Option<(String, Vec<String>)>>,
+    /// Every merged `LooseProps::probed_writers`.
+    pub probed_writers: FxHashSet<String>,
+    /// Some file defines or mixes something into a class of the props
+    /// runtime, declared here or not (`T::Props::WeakConstructor`).
+    pub(crate) props_runtime_injected: bool,
+    /// The `T::Struct`/`T::Enum` classes whose written body is proven to
+    /// govern their constructor, accessors and `values`.
+    pub typed_classes: FxHashMap<ClassId, crate::props::TypedBody>,
+    /// How many `class`/`module` bodies each path was written with.
+    pub(crate) fragment_counts: FxHashMap<ClassId, u32>,
+    /// What `poison_hidden_redefinitions` found, kept for `crate::props`.
+    pub(crate) hidden_names: crate::props::HiddenNames,
 }
 
 /// Merge all files' `file_defs` into the global class table.
@@ -6125,6 +6163,7 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     poison_hook_installs(&mut index);
     poison_hidden_redefinitions(&mut index);
     poison_alias_reopen_redefinitions(&mut index);
+    crate::props::apply_typed_bodies(&mut index);
     build_methods_by_name(&mut index);
     index
 }
@@ -6382,6 +6421,9 @@ fn merge_file_accumulators(index: &mut ProjectIndex, defs: &FileDefs) {
     index.refined_unknown |= defs.refined_unknown;
     index.eval_polluted_unknown |= defs.eval_unknown;
     index.keyed_raw.extend(defs.keyed_pollution.iter().cloned());
+    index.props_runtime_injected |= defs.keyed_pollution.iter()
+        .filter_map(|(target, _, _)| target.as_deref())
+        .any(crate::props::is_runtime_path);
     index.dynamic_mixin_raw.extend(defs.dynamic_mixin_targets.iter().cloned());
     index.attributed_mixin_raw.extend(defs.attributed_mixin_edges.iter().cloned());
     index.core_call_mixins.extend(defs.core_call_mixins.iter().cloned());
@@ -6439,6 +6481,9 @@ fn merge_file_fragments(
     for (target, nesting, md) in &defs.outside_singleton_defs {
         index.outside_singleton_raw.push((file, target.clone(), nesting.clone(), md.clone()));
     }
+    index.typed_raw.extend(defs.typed_bodies.iter().cloned());
+    index.loose_props.extend(defs.loose_props.targets.iter().cloned());
+    index.probed_writers.extend(defs.loose_props.probed_writers.iter().cloned());
     for frag in &defs.fragments {
         // A by-name singleton patch never interns its own path: see
         // `ClassFragment::declared_owner_required` for the TCPSocket
@@ -6449,6 +6494,7 @@ fn merge_file_fragments(
         }
         let id = index.intern(&frag.path);
         merge_superclass_header(index, id, frag);
+        *index.fragment_counts.entry(id).or_default() += 1;
         let class = &mut index.classes[id.0 as usize];
         class.is_module |= frag.is_module;
         class.open |= frag.open;
@@ -7369,7 +7415,7 @@ fn attributed_mixin_receivers(
 /// only parsed top-level `Foo` is an empty stub in another sub-gem's
 /// tests).
 fn apply_string_source_definitions(index: &mut ProjectIndex) {
-    let names = std::mem::take(&mut index.string_source_consts);
+    let names = index.string_source_consts.clone();
     if names.is_empty() {
         return;
     }
@@ -9268,6 +9314,7 @@ fn poison_hidden_redefinitions(index: &mut ProjectIndex) {
         }
     }
     every |= TYPE_TEST_NAMES.iter().any(|n| names.contains(*n));
+    index.hidden_names = crate::props::HiddenNames { every, names: names.clone() };
     if !every && names.is_empty() {
         return;
     }
@@ -9533,7 +9580,7 @@ impl ProjectIndex {
     /// Provably unresolved either way stays `None` — every caller here
     /// already treats that as leaving the ancestry open (invariant #1:
     /// never a false E0101 from a superclass this index can't pin down).
-    fn resolve_superclass_const(&self, id: ClassId, nesting: &[String], name: &str) -> Option<ClassId> {
+    pub(crate) fn resolve_superclass_const(&self, id: ClassId, nesting: &[String], name: &str) -> Option<ClassId> {
         let nesting = self.superclass_nesting.get(&id).map_or(nesting, Vec::as_slice);
         self.resolve_superclass_header(id, nesting, name)
     }

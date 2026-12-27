@@ -6,6 +6,7 @@ pub mod declarations;
 pub mod discovery;
 pub mod index;
 pub mod open_world;
+pub mod props;
 pub mod rbi;
 pub mod rbs_comment;
 pub mod runtime_gate;

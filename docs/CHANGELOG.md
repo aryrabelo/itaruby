@@ -6,7 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `T::Struct`, `T::ImmutableStruct` and `T::InexactStruct` are checked the
+  way sorbet-runtime runs them. `Pt.new(...)` reports E0103 for a literal
+  that breaks its prop's type, for a keyword no prop has and for a required
+  prop left out; `p.x = "s"` reports E0103 for a literal of the wrong type,
+  and writing a `const` reports E0101. `Pt.new(x: 1).x` is typed, `nil`
+  included when a nilable prop is left out. An instance from anywhere else
+  is not typed, because `from_hash` and `with` validate nothing. A class
+  stays unchecked when its props or constructor cannot be fully read (a
+  conditional or computed prop, its own `initialize` or `new`, a reopening,
+  a prop added from outside), and so does a call inside a `begin`/`rescue`.
+- `values` on a `T::Enum` is an Array, so an unknown method on it reports
+  E0101 where core receivers are checked.
+
 ### Fixed
+- `nil&.m` no longer reports `m` as an undefined method for `nil`.
 - More ways to define a class method from outside its class no longer make
   the call an undefined method (issue #6): `def X.method_missing`, a
   parenthesized receiver (`def (M::A).f`), `def X.m` inside a method body or

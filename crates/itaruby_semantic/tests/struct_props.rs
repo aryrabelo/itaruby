@@ -217,8 +217,8 @@ fn new_among_the_props_may_run_before_the_later_ones() {
         "class In\n    X = Object.new\n  end",
         "attr_reader(*[(mk_a; :q)])",
         "P = proc(&mk_a)",
-        "T::Maker.build",
-        "Maker.freeze",
+        "K = T::Maker.build",
+        "K = Maker.freeze",
     ] {
         let source = format!("{helper}{makers}class A < T::Struct\n  prop :a, Integer\n  {runs}\n  prop :b, Integer\nend\n");
         let found = errors(&[&source]);

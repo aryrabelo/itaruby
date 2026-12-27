@@ -1,0 +1,13 @@
+# fix_sha	verdict	family	site	reason — read and judged before any checker ran (sample.rb)
+602f965070451061a4172f69810a497c640da8b3	bug	nil	app/services/post_alerter.rb:371	post.topic is nil for a deleted topic: NoMethodError title
+e4e5db57f0b599d2e123a28c910363ab3c23ced9	excluded	-	-	the call that raises is in config/unicorn.conf.rb, not a .rb of the production scope
+8970bdd4fa3a75cc1610f8a12462a178bd64dc5f	bug	require	lib/unicorn/unicorn_json_log_formatter.rb:6	String#constantize before ActiveSupport is loaded: NoMethodError
+57ee779b1e3f4846e0a7c0cd7214d595167a4989	bug	nil	app/models/user_avatar.rb:19	the user can be gone when the job runs: NoMethodError on nil
+a419a18db27f5828466df2e8cd0ee2f56e96f5ad	bug	method	lib/color_math.rb:62	raise new RuntimeError(...) calls a method RuntimeError: NoMethodError
+eed3773b97a2faa458185d8738c0bf599620f603	bug	arity	lib/seed_data/topics.rb:16	a Hash passed to a keyword-only method on Ruby 3: ArgumentError
+7392d3e757eefe4977e2f1271b1188fca4f5c388	bug	require	lib/discourse_logstash_logger.rb:77	Object#present? before ActiveSupport is loaded: NoMethodError
+5a37fa3760e022fbbaa0f259f6c3aff5c94606f4	bug	nil	app/jobs/onceoff/onceoff.rb:43	onceoff_job_klasses is nil until a class is inherited: NoMethodError each
+1fbe078ae074f29395d79db0856d1991f1675ab5	excluded	-	-	reverted by 55fd3acea0: the record cannot be missing
+e2b64257b3a77fc7a42a1b84f55adc8feb60ceea	bug	nil	app/controllers/users_controller.rb:488	@user&.errors.to_hash with @user nil: NoMethodError
+55fd3acea04c52d02cc1944fc1100d4d65203a47	excluded	-	-	the revert itself
+d79fee9ff3150710a9c80426ed1e6184032be2cb	bug	nil	app/jobs/scheduled/clean_up_uploads.rb:21	s3_hostname is nil: TypeError in gsub!

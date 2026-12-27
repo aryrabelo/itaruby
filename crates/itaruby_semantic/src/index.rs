@@ -8019,7 +8019,7 @@ fn module_method_names(
 /// as `check.rs`'s existing walk discovers each one — never a separate
 /// pre-pass over the whole project. Parses, via the same `parse_defs_text`
 /// every project file already uses, only the one file phase 1 pointed at
-/// for this name; `rbi_file_fragments` memoizes that read+parse process-
+/// for this name; `rbi_file_defs` memoizes that read+parse process-
 /// wide, so the same file is never re-read whether many project files
 /// reference the same constant or the same file declares several distinct
 /// ones a project references separately.
@@ -8064,7 +8064,7 @@ pub fn rbi_declares<S: std::hash::BuildHasher>(name: &str, rbi_map: &HashMap<Str
 /// block in a `.rbi` file (`module Origem; module Coisa; ...; end; end`)
 /// registers `rbi_map` under its BARE last simple name ("Coisa"), never
 /// the fully qualified path ("`Origem::Coisa`") phase 2's real prism parse
-/// (`rbi_file_fragments`) computes for that same fragment via genuine
+/// (`rbi_file_defs`) computes for that same fragment via genuine
 /// nesting tracking. An exact-key lookup on the full qualified name then
 /// dies before phase 2 is ever consulted, even though phase 2 would have
 /// answered correctly — measured against a real corpus: `Coisa` reopened

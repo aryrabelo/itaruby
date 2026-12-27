@@ -1,0 +1,95 @@
+# why itaruby stayed silent on the real bugs, by family rule (nil, require) or by reading the site with the probe of why.rb
+repo	fix_sha	family	reason
+brew	f4692ddb4066a6220a7216601633db6f5aaeee9d	type	receiver unknown: block parameter
+brew	2809678f7762e20ba332bf92a5ad6b1e289bbada	type	value is not a literal
+brew	17ada6847dc6d72d20b33ad96d696c5160df75ac	type	value is not a literal
+brew	0c7bc6dc33fc91a0c59958cefddd3dc5d579fb89	require	load order: the name exists, its file was not required
+brew	92b5c0c1991e12f761bf6d65b696b7c21ea91890	require	load order: the name exists, its file was not required
+brew	0af1ce866c5ac9890ffdde67210e5f063ee0b6fc	require	load order: the name exists, its file was not required
+brew	94a80a5db13df6525ef12448e229297c096ca7bd	require	load order: the name exists, its file was not required
+brew	8bee0555b96cc7a6e44c02bb9318a1acffd3ee46	method	receiver unknown: method parameter
+brew	219e9788292ccdb6b2ace83417c28ca56a3b8295	require	load order: the name exists, its file was not required
+brew	5f9182c340541ceb9dd7527d9cf062e44f444d06	require	load order: the name exists, its file was not required
+brew	c0a519c9f0407df3d5216bcfeba8ccb8ef73a53b	require	load order: the name exists, its file was not required
+brew	70ffcab40666084fa8216fb0f3f47b6812abeb7e	require	load order: the name exists, its file was not required
+brew	524ddf38a828a269255cce052e5b36fd8fbd6aff	nil	nil: no nilability diagnostic
+brew	ea72daf7bbd0bc73280ff8140a1af5aaf370d782	method	receiver unknown: block parameter
+brew	0cdb79d66552eb5fe6dc43625d142055a0ac8e08	require	load order: the name exists, its file was not required
+brew	3c321838eef25fcf96b3125c86ce58c5ea4a22b2	type	value is not a literal
+brew	11d6785beab1eed09de63ab9b122d4f01b8566e0	require	load order: the name exists, its file was not required
+brew	575cb0263cb1428c63b9428bbd913ffde83bd317	constant	constant exists, loaded only on another OS
+brew	3e96918feb9ff537472119a88747deeef2cd0227	require	load order: the name exists, its file was not required
+brew	67c333ec0ad0cf0bf0db78f3ccc6424197d4aa64	nil	nil: no nilability diagnostic
+brew	e28b5091b3d8a1d891dcd3935f4f3ccf4ea6a0ce	require	load order: the name exists, its file was not required
+brew	1a00b1063b35414f326eb606bea9c74137ca07ad	nil	nil: no nilability diagnostic
+brew	f7fe111430014dce9909c00540b87b02518cf7e3	nil	nil: no nilability diagnostic
+brew	2becdcad4aa2ca113c4953f4dc53f403b75db76c	nil	nil: no nilability diagnostic
+brew	2723d57d48e491c4391165fe4869a64f6d2c8fac	nil	nil: no nilability diagnostic
+brew	85ea7f26f38618753deb09b7e8e9013725a3c8b3	constant	constant resolved in a scope where Ruby does not find it
+brew	08df2c40307293fe6cc04752bb60d145bc0fcdf3	require	load order: the name exists, its file was not required
+brew	5a8c0dfd4fbec3bb39033859872e51ec5a97d9b4	type	value is not a literal
+brew	74a84a0d12ac782b02b18572ccbc65906c44c574	require	load order: the name exists, its file was not required
+brew	31a831ae11817c226d40d6dd0e70180bc32b8a5b	nil	nil: no nilability diagnostic
+brew	12920cf96c6f7076607f50e158d6f10823e96a33	method	open project class: class-body block
+brew	ae06033afaecc15742b22199df0bb2999630bce3	require	load order: the name exists, its file was not required
+brew	4b83521061c7c859d9750baafe0273c963f2c8ea	require	load order: the name exists, its file was not required
+brew	2a04bc99230b9eac5137c5fc498e9342226c9161	nil	nil: no nilability diagnostic
+brew	b792a4f645b613ba7e9337777dabbfd92dbfc3a5	nil	nil: no nilability diagnostic
+brew	942f419a48426d14a1b49d35f343cbe00a583e71	nil	nil: no nilability diagnostic
+brew	6f813eba13da7ad8625a05cd9645917ce248414f	method	receiver unknown: block parameter
+brew	32f98088f8710c20cd313429f3b06cc93b1de3de	require	load order: the name exists, its file was not required
+brew	bffb470c57422a6922afaec41cf5c595b9d8495c	type	value is not a literal
+brew	13e3f704c93f77ae3f356096bae18c951ce11f87	nil	nil: no nilability diagnostic
+brew	3bfe7e5aa1bac717f365b019b08e125af46c494f	nil	nil: no nilability diagnostic
+brew	3dd87e6d17a6c79228dd77bc774bf8b92ea323da	require	load order: the name exists, its file was not required
+brew	9567d57e396d1fe5d013c3872bc7bcda18eee6c0	require	load order: the name exists, its file was not required
+brew	45171dde8dc570dffa4096cc0275f75c8c580209	require	load order: the name exists, its file was not required
+brew	a9e88acab4c7287b0706723f1bd71638aadfe845	require	load order: the name exists, its file was not required
+brew	d9581e1089127a33f25b7b4eea29fd6e669d79b7	require	load order: the name exists, its file was not required
+brew	0b668797ec85defc7ec26d73500d5868b1e933a1	method	receiver unknown: method parameter
+brew	f387c7f0b24d83bebe0fc38cc0d3f74af1fd8e85	require	load order: the name exists, its file was not required
+brew	01ce8e319cc9e8b45a597197f4767e7cca4775d1	nil	nil: no nilability diagnostic
+brew	1a6568b56647cabba45d64bd1feea4c465c15cda	require	load order: the name exists, its file was not required
+brew	c86097556c65b49f89c7d94017ba26a907a74ed7	type	receiver unknown: other expression
+brew	1f2abf3e7eafaaee6cc3bd349d438cc47e58d920	require	load order: the name exists, its file was not required
+brew	5310c5e730ef33843d7aac82e544b55c0d11ba1f	method	receiver unknown: method parameter
+brew	cafcaad3d117de09ef53b34b4785377ec0d5cecb	require	load order: the name exists, its file was not required
+brew	e11f797f25d6b9f9b01f4cc4d83c9559c41b3d63	nil	nil: no nilability diagnostic
+brew	93c3775147cef16768331b1af221e37bf9db78fb	type	value is not a literal
+brew	ffb108fa17647d3c75f8857932517cc2c3d1f8b5	require	load order: the name exists, its file was not required
+brew	9d5f4e8ed5b7826d3f8bc5baf3a66d64db22c101	type	value is not a literal
+brew	1f633dafd820d2f077dc1a814f3e7fb830d6cd59	require	load order: the name exists, its file was not required
+brew	3364e519b5bebb136ad9606d6af42f4171691bfd	method	receiver unknown: method parameter
+brew	a96fb77e286e7c7dd1834acf2cc496194774711d	require	load order: the name exists, its file was not required
+brew	38410f543207d707acdb3781f762a0b94d3d0c8c	nil	nil: no nilability diagnostic
+brew	6597ee6fd3a21a20f6f96d5e0d3a63745dc989c5	nil	nil: no nilability diagnostic
+brew	a2e966c186e0dcdbae0ff17b05e0f752bf7c7f8a	require	load order: the name exists, its file was not required
+rails	e4ad3b26d946d56907e64e767b607f53be73d458	method	receiver unknown: project method with no inferred return
+rails	836b7787f593cd4283d22d9cd1c5c575c8bd8e97	nil	nil: no nilability diagnostic
+rails	4deb88ca2672d536b47bfc5e0477253a3a068601	arity	override narrower than its callers
+rails	699d2146fc71c9abfe15f1cc0fa0a9a8bfc0f2f3	require	load order: the name exists, its file was not required
+rails	0beacc31b4eea598261391717c250a16d4697e13	nil	nil: no nilability diagnostic
+rails	9d2a7f89ee035e0bde5a7eb65a21ab56ac83dd82	nil	nil: no nilability diagnostic
+rails	7fcc1c3a7d38e2bef2efba51bf5ae0fe211c2afb	nil	nil: no nilability diagnostic
+rails	d2642762885d79b330930ea473357f965a0b5581	arity	receiver unknown: project method with no inferred return
+rails	a31553c3b968cea958e01d3fc9a8d6591838b012	nil	nil: no nilability diagnostic
+rails	f90160c6c1ec457f0b4b01c6fef78146271bc070	arity	caller and definition never compared (.new in another file)
+mastodon	09191dee66461fcec7ab8ed906c89410065529b2	arity	gem: the caller is in a gem
+mastodon	04c566e2e91815923a02943ecaacd0972b3f60cf	arity	gem: ancestor declared without methods
+mastodon	f97a015cf9c7b16f54453e4c121d72587a84bb70	type	receiver unknown: instance variable
+mastodon	45d98959aca118f8f44ca66d7d358354e43c7d4c	nil	nil: no nilability diagnostic
+mastodon	198b59ca3ec45cbf6e73f53e1f39c7204d8a70c9	nil	nil: no nilability diagnostic
+mastodon	ec59166844b04ec416bdbc2612fd8a4364f9dd67	type	gem: ancestor declared without methods
+mastodon	433ab0c9a3018393cdd2efc7e0513cb96b942320	nil	nil: no nilability diagnostic
+mastodon	e8e93b82f11d93fef7ecc02881c449c2e46a5d10	method	gem: ancestor declared without methods
+mastodon	040555be7f0c301f3b0b372e1de5fe2ed1b1d420	nil	nil: no nilability diagnostic
+mastodon	991796172ad37381399396bd8ac11e70f9d59d99	nil	nil: no nilability diagnostic
+mastodon	fbf95216c55adac8af18bc709b4e3f456641013a	nil	nil: no nilability diagnostic
+discourse	602f965070451061a4172f69810a497c640da8b3	nil	nil: no nilability diagnostic
+discourse	8970bdd4fa3a75cc1610f8a12462a178bd64dc5f	require	load order: the name exists, its file was not required
+discourse	57ee779b1e3f4846e0a7c0cd7214d595167a4989	nil	nil: no nilability diagnostic
+discourse	eed3773b97a2faa458185d8738c0bf599620f603	arity	core class kept open (Bundler project)
+discourse	7392d3e757eefe4977e2f1271b1188fca4f5c388	require	load order: the name exists, its file was not required
+discourse	5a37fa3760e022fbbaa0f259f6c3aff5c94606f4	nil	nil: no nilability diagnostic
+discourse	e2b64257b3a77fc7a42a1b84f55adc8feb60ceea	nil	nil: no nilability diagnostic
+discourse	d79fee9ff3150710a9c80426ed1e6184032be2cb	nil	nil: no nilability diagnostic

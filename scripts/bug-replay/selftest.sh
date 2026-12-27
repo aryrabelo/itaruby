@@ -216,6 +216,99 @@ else
   cat "$SCRATCH/miner/dedupe.log"
 fi
 
+say 'miner body — only --signal body reads commit bodies, and git filters first'
+printf '# third\n' >>"$MREPO/app/invoice.rb"
+git -C "$MREPO" add app && git -C "$MREPO" commit -qm 'Tidy comment' -m 'It raised undefined method x for nil.'
+for want in 'message,body:body,message' 'message:message'; do
+  ruby "$HERE/mine.rb" "$MREPO" selftest-miner --signal "${want%%:*}" --out "$SCRATCH/miner/body.jsonl" 2>/dev/null
+  got=$(ruby -rjson -e 'puts File.readlines(ARGV[0]).map { |l| JSON.parse(l)["signal"] }.join(",")' "$SCRATCH/miner/body.jsonl")
+  if [[ $got == "${want#*:}" ]]; then pass "miner --signal ${want%%:*} -> $got"; else fail "miner --signal ${want%%:*}: got ${got:-<none>}"; fi
+done
+
+say 'sample — the shipped sample is the draw; a swapped, unjudged or reseeded one is not'
+if ruby "$HERE/sample.rb" check >"$SCRATCH/sample.txt"; then pass "$(cat "$SCRATCH/sample.txt")"; else fail "sample check: $(head -3 "$SCRATCH/sample.txt")"; fi
+bad_sample() { # NAME RUBY_EDIT (ARGV: the discourse tsv, sample.rb)
+  local home=$SCRATCH/sample-$1
+  mkdir -p "$home" && cp -R "$HERE/candidates" "$HERE/samples" "$HERE/sample.rb" "$home/"
+  ruby -e "$2" "$home/samples/discourse.tsv" "$home/sample.rb"
+  if BUG_REPLAY_HOME=$home ruby "$home/sample.rb" check discourse >/dev/null; then fail "sample $1 was accepted"; else pass "sample $1 rejected"; fi
+}
+bad_sample swapped 'l = File.readlines(ARGV[0]); l[1], l[2] = l[2], l[1]; File.write(ARGV[0], l.join)'
+bad_sample dropped 'l = File.readlines(ARGV[0]); l.pop; File.write(ARGV[0], l.join)'
+bad_sample unjudged 'l = File.readlines(ARGV[0]); l[1] = l[1].split("\t").first + "\tbug\t-\t-\t\n"; File.write(ARGV[0], l.join)'
+bad_sample reseeded 's = File.read(ARGV[1]); File.write(ARGV[1], s.sub("20_261_226", "20_261_227"))'
+
+say 'mutate — Ruby raises on every planted defect, and never on the fixture itself'
+if ruby "$HERE/mutate.rb" core-table; then pass 'core-table'; else fail 'core-table'; fi
+ruby -e 's = File.read(ARGV[0]); File.write(ARGV[1], s.sub("CORE_LITERALS = {\n", "CORE_LITERALS = {\n  %q(to_s) => [0, nil, [%q(42.to_s(2))]],\n"))' \
+  "$HERE/mutate.rb" "$SCRATCH/mutate-bad-table.rb"
+table=$(ruby "$SCRATCH/mutate-bad-table.rb" core-table) && table=accepted
+if [[ $table == 'no TypeError: 42.to_s(2)' ]]; then
+  pass 'core-table rejects a row that raises nothing'
+else
+  fail 'core-table accepted a row that raises nothing'
+fi
+ruby "$HERE/mutate.rb" draw "$FIXTURE/planted" --all >"$SCRATCH/planted.jsonl" 2>/dev/null
+ruby "$HERE/mutate.rb" draw "$FIXTURE/planted" --all >"$SCRATCH/planted-again.jsonl" 2>/dev/null
+if cmp -s "$SCRATCH/planted.jsonl" "$SCRATCH/planted-again.jsonl"; then pass 'two draws are identical'; else fail 'two draws differ'; fi
+if out=$(ruby -rjson -ropen3 -e '
+  file, list = ARGV
+  source = File.read(file)
+  _, status = Open3.capture2e("ruby", file)
+  abort "the fixture itself fails" unless status.success?
+  mutants = File.readlines(list).map { |l| JSON.parse(l) }
+  missing = %w[method constant arg_drop arg_extra literal_core nil_guard] - mutants.map { |m| m["family"] }
+  abort "no candidate for #{missing.join(" ")}" unless missing.empty?
+  source.lines.each_with_index do |line, i|
+    never = line[/# never: (.*)/, 1] or next
+    hit = mutants.find { |m| m["line"] == i + 1 && (never == "rescued" || never.split.include?(m["family"])) }
+    abort "line #{i + 1} yielded #{hit["family"]}" if hit
+  end
+  mutants.each do |m|
+    text = source.byteslice(0, m["start"]) + m["text"] + source.byteslice(m["stop"]..)
+    out, status = Open3.capture2e("ruby", "-", stdin_data: text)
+    ok = !status.success? && out.match?(/\((NoMethodError|NameError|ArgumentError|TypeError)\)/)
+    abort "#{m["id"]} raises nothing: #{m["after"]}" unless ok
+  end
+  puts "#{mutants.size} mutants, all raise"' "$FIXTURE/planted/shop.rb" "$SCRATCH/planted.jsonl" 2>&1); then
+  pass "mutate fixture: $out"
+else
+  fail "mutate fixture: $out"
+fi
+BREW=${BUG_REPLAY_CLONES:-$HOME/.local/share/itaruby/bug-replay}/measure-worktrees/brew
+PINNED=$(grep '^brew ' "$ROOT/scripts/public-corpora.txt" | cut -d' ' -f3)
+if [[ $(git -C "$BREW" rev-parse HEAD 2>/dev/null) == "$PINNED" ]]; then
+  ruby "$HERE/mutate.rb" draw "$BREW/Library/Homebrew" >"$SCRATCH/redraw.jsonl" 2>/dev/null
+  if cmp -s "$SCRATCH/redraw.jsonl" "$HERE/mutations/brew.jsonl"; then
+    pass 'mutations/brew.jsonl is the draw of the pinned tree'
+  else
+    fail 'mutations/brew.jsonl is not the draw of the pinned tree'
+  fi
+else
+  echo "SKIP mutations/brew.jsonl redraw — $BREW is not at the pinned sha (measure.rb planted leaves it there)"
+fi
+
+say 'measure — a crashed Sorbet is never silence, and line drift is never a new error'
+FAKE=$SCRATCH/clones/sorbet-static/9.9.9/gems/sorbet-static-9.9.9/libexec/sorbet
+mkdir -p "$(dirname "$FAKE")" "$SCRATCH/fake-root"
+printf '    sorbet-static (9.9.9-universal-darwin)\n' >"$SCRATCH/fake-root/Gemfile.lock"
+fake_sorbet() { # NAME OUTPUT WANTED
+  local got
+  printf '%s\n' "$2" >"$SCRATCH/fake-output.txt"
+  printf '#!/bin/sh\ncat "%s"\n' "$SCRATCH/fake-output.txt" >"$FAKE"
+  chmod +x "$FAKE"
+  got=$(BUG_REPLAY_CLONES=$SCRATCH/clones ruby -r "$HERE/measure.rb" -e 'puts sorbet(ARGV[0]).size' "$SCRATCH/fake-root" 2>/dev/null) || got=died
+  if [[ $got == "$3" ]]; then pass "sorbet $1 -> $got"; else fail "sorbet $1: expected $3, got $got"; fi
+}
+fake_sorbet 'clean' 'No errors! Great job.' 0
+fake_sorbet 'one error' $'a.rb:3: Method `x` does not exist https://srb.help/7003\nErrors: 1' 1
+fake_sorbet 'crash' 'Segmentation fault' died
+fake_sorbet 'unread errors' $'a.rb:3: Method `x` does not exist https://srb.help/7003\nErrors: 2' died
+drift=$(ruby -r "$HERE/measure.rb" -e '
+  a = [Diag.new("a.rb", 3, "k")]
+  puts [added(a, [Diag.new("a.rb", 9, "k")]).size, added(a, a + [Diag.new("a.rb", 9, "k")]).map(&:line), added(a, []).size].flatten.join(",")')
+if [[ $drift == 0,9,0 ]]; then pass 'added: drift 0, a second copy counted, a gone one ignored'; else fail "added: $drift"; fi
+
 say 'summary'
 if [[ $FAILED -eq 0 ]]; then
   echo "RESULT: PASS (scratch kept at $SCRATCH)"

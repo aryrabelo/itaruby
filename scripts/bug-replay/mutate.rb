@@ -5,6 +5,7 @@
 # tree, at points drawn with a recorded seed before any checker runs.
 #
 #   ruby mutate.rb draw ROOT [--per-family N]   JSONL of mutants on stdout
+#   ruby mutate.rb draw ROOT --all              every candidate point, no draw
 #   ruby mutate.rb core-table                   prove CORE_LITERALS on this Ruby
 #
 # ROOT is the checked directory (brew: Library/Homebrew). Needs Ruby >= 3.4
@@ -77,10 +78,11 @@ if ARGV[0] == 'core-table'
   exit(bad.empty? ? 0 : 1)
 end
 
-abort 'usage: mutate.rb draw ROOT [--per-family N] | core-table' unless ARGV[0] == 'draw' && ARGV[1]
+abort 'usage: mutate.rb draw ROOT [--per-family N | --all] | core-table' unless ARGV[0] == 'draw' && ARGV[1]
 require 'prism'
 root = File.expand_path(ARGV[1])
 per_family = (i = ARGV.index('--per-family')) ? Integer(ARGV[i + 1]) : 30
+every_point = ARGV.include?('--all')
 
 files = Dir.glob('**/*.rb', base: root).sort
 own, other = files.partition { |f| (f.split('/')[0..-2] & SKIP_DIRS).empty? }
@@ -414,7 +416,7 @@ FAMILIES.each_with_index do |family, index|
   pool = all.select { |c| c['family'] == family }.sort_by { |c| [c['path'], c['start'], c['stop'], c['text']] }
   taken = {}
   drawn = pool.shuffle(random: Random.new(SEED + index)).select do |c|
-    next if taken.size >= per_family || taken[c['path']]
+    next if !every_point && (taken.size >= per_family || taken[c['path']])
 
     src = SOURCES.fetch(c['path'])
     mutated = src.byteslice(0, c['start']) + c['text'] + src.byteslice(c['stop']..)

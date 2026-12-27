@@ -1,0 +1,204 @@
+mutant	family	site	ita	sorbet
+method-01	method	dev-cmd/release.rb:185	MISS	HIT 7003 Method `zeroo?` does not exist on `Integer` component of `Integer(0)`
+method-02	method	test_bot/formulae.rb:567	MISS	HIT 7003 Method `to_ss` does not exist on `String` component of `T.nilable(String)`
+method-03	method	extend/os/mac/cask/config.rb:23	MISS	HIT 7003 Method `prependd` does not exist on `T::Class[T.class_of(Cask::Config)]`
+method-04	method	uninstall.rb:31	MISS	HIT 7003 Method `eachh` does not exist on `T::Hash[Pathname, T::Array[Keg]]`
+method-05	method	dev-cmd/advisory-match.rb:115	MISS	HIT 7003 Method `each_advisory_batchh` does not exist on `Homebrew::Vulns::Match`
+method-06	method	rubocops/public_api_cookbook.rb:235	MISS	MISS
+method-07	method	cmd/info.rb:102	MISS	HIT 7003 Method `to_formulae_to_caskss` does not exist on `Homebrew::CLI::NamedArgs`
+method-08	method	bundle/dumper.rb:46	MISS	HIT 7003 Method `typee` does not exist on `T.class_of(Homebrew::Bundle::PackageType)`
+method-09	method	bundle/cask.rb:90	MISS	MISS
+method-10	method	formula.rb:512	MISS	HIT 7003 Method `core_tapp?` does not exist on `Tap`
+method-11	method	utils/link.rb:13	MISS	HIT 7003 Method `existt?` does not exist on `Pathname`
+method-12	method	extend/ENV/shared.rb:23	MISS	HIT 7003 Method `private_constantt` does not exist on `T.class_of(SharedEnvExtension)`
+method-13	method	formulary.rb:1207	MISS	HIT 7003 Method `includee?` does not exist on `String`
+method-14	method	formula_installer.rb:411	MISS	HIT 7003 Method `anyy?` does not exist on `T::Set[Formula]`
+method-15	method	test_bot/formulae_dependents.rb:273	MISS	HIT 7003 Method `deletee` does not exist on `T::Array[Formula]`
+method-16	method	formula_auditor.rb:954	MISS	HIT 7003 Method `stablee` does not exist on `Formula`
+method-17	method	cask/cask_loader.rb:251	MISS	MISS
+method-18	method	rubocops/os_depends_on.rb:215	MISS	MISS
+method-19	method	cli/parser.rb:956	MISS	HIT 7003 Method `neww` does not exist on `T.class_of(Homebrew::CLI::NumberOfNamedArgumentsError)`
+method-20	method	debrew.rb:105	MISS	HIT 7003 Method `debugg` does not exist on `T.class_of(Debrew)`
+method-21	method	cleanup.rb:570	MISS	HIT 7003 Method `namee` does not exist on `Formula`
+method-22	method	os/mac.rb:142	MISS	MISS
+method-23	method	completions.rb:141	MISS	HIT 7003 Method `atomic_writee` does not exist on `Pathname`
+method-24	method	rubocops/keg_only.rb:58	MISS	MISS
+method-25	method	rubocops/lines.rb:53	MISS	HIT 7003 Method `problemm` does not exist on `RuboCop::Cop::FormulaAudit::Comments`
+method-26	method	version.rb:695	MISS	HIT 7003 Method `neww` does not exist on `T.class_of(Version)`
+method-27	method	rubocops/cask/array_alphabetization.rb:55	MISS	HIT 7003 Method `stripp` does not exist on `String`
+method-28	method	cask/installer.rb:704	MISS	HIT 7003 Method `rm_rr` does not exist on `T.class_of(FileUtils)`
+method-29	method	dev-cmd/bump.rb:808	MISS	HIT 7003 Method `to_ss` does not exist on `Version`
+method-30	method	dev-cmd/pr-pull.rb:348	MISS	HIT 7003 Method `blankk?` does not exist on `String` component of `T.nilable(String)`
+constant-01	constant	patch.rb:104	HIT E0104 unresolved constant `Stringg`	HIT 5002 Unable to resolve constant `Stringg`
+constant-02	constant	unversioned_cask_checker.rb:211	HIT E0104 unresolved constant `Pathnamee`	HIT 5002 Unable to resolve constant `Pathnamee`
+constant-03	constant	services/formula_wrapper.rb:445	HIT E0104 unresolved constant `StatusOutputSuccessTypee`	HIT 5002 Unable to resolve constant `StatusOutputSuccessTypee`
+constant-04	constant	style.rb:138	HIT E0104 unresolved constant `StringIOO`	HIT 5002 Unable to resolve constant `StringIOO`
+constant-05	constant	resource.rb:189	HIT E0104 unresolved constant `ResourceStageContextt`	HIT 5002 Unable to resolve constant `ResourceStageContextt`
+constant-06	constant	livecheck/livecheck_version.rb:44	HIT E0104 unresolved constant `Version::NULLL`	HIT 5002 Unable to resolve constant `NULLL`
+constant-07	constant	bundle/subcommand/exec.rb:355	MISS	HIT 5002 Unable to resolve constant `Utilss`
+constant-08	constant	formula_auditor.rb:845	HIT E0104 unresolved constant `SharedAuditss`	HIT 5002 Unable to resolve constant `SharedAuditss`
+constant-09	constant	dev-cmd/prof.rb:33	HIT E0104 unresolved constant `HOMEBREW_LIBRARY_PATHH`	HIT 5002 Unable to resolve constant `HOMEBREW_LIBRARY_PATHH`
+constant-10	constant	version.rb:248	HIT E0104 unresolved constant `PostTokenn`	HIT 5002 Unable to resolve constant `PostTokenn`
+constant-12	constant	cask/dsl.rb:217	HIT E0104 unresolved constant `Symboll`	HIT 5002 Unable to resolve constant `Symboll`
+constant-13	constant	formula.rb:2058	MISS	HIT 5002 Unable to resolve constant `Formulaa`
+constant-14	constant	dev-cmd/bump.rb:574	HIT E0104 unresolved constant `Ttyy`	HIT 5002 Unable to resolve constant `Ttyy`
+constant-15	constant	cask/ci/check.rb:128	HIT E0104 unresolved constant `Difff`	HIT 5002 Unable to resolve constant `Difff`
+constant-16	constant	dev-cmd/contributions.rb:615	HIT E0104 unresolved constant `GIT_LOG_FIELD_SEPARATORR`	HIT 5002 Unable to resolve constant `GIT_LOG_FIELD_SEPARATORR`
+constant-17	constant	cmd/fetch.rb:206	HIT E0104 unresolved constant `Sett`	HIT 5002 Unable to resolve constant `Sett`
+constant-18	constant	bundle/extensions/winget.rb:354	HIT E0104 unresolved constant `DEFAULT_SOURCEE`	HIT 5002 Unable to resolve constant `DEFAULT_SOURCEE`
+constant-19	constant	cask/artifact/appimage.rb:67	HIT E0104 unresolved constant `Utilss`	HIT 5002 Unable to resolve constant `Utilss`
+constant-20	constant	resource_auditor.rb:61	HIT E0104 unresolved constant `AbstractDownloadStrategyy`	HIT 5002 Unable to resolve constant `AbstractDownloadStrategyy`
+constant-21	constant	compilers/compiler_selector.rb:94	HIT E0104 unresolved constant `Compilerr`	HIT 5002 Unable to resolve constant `Compilerr`
+constant-22	constant	cleanup.rb:632	HIT E0104 unresolved constant `FileUtilss`	HIT 5002 Unable to resolve constant `FileUtilss`
+constant-23	constant	extend/os/mac/install.rb:14	HIT E0104 unresolved constant `::Hardware::CPUU`	HIT 5002 Unable to resolve constant `CPUU`
+constant-24	constant	extend/os/mac/keg.rb:109	HIT E0104 unresolved constant `::Hardware::CPUU`	HIT 5002 Unable to resolve constant `CPUU`
+constant-25	constant	descriptions.rb:78	HIT E0104 unresolved constant `Arrayy`	HIT 5002 Unable to resolve constant `Arrayy`
+constant-26	constant	cask/artifact/symlinked.rb:161	HIT E0104 unresolved constant `Utilss`	HIT 5002 Unable to resolve constant `Utilss`
+constant-27	constant	upgrade.rb:151	HIT E0104 unresolved constant `Dependencyy`	HIT 5002 Unable to resolve constant `Dependencyy`
+constant-28	constant	dev-cmd/vendor-gems.rb:59	HIT E0104 unresolved constant `Homebrew::Bootsnapp`	HIT 5002 Unable to resolve constant `Bootsnapp`
+constant-29	constant	bundle/extensions/go.rb:36	HIT E0104 unresolved constant `ENVV`	HIT 5002 Unable to resolve constant `ENVV`
+constant-30	constant	utils/inreplace.rb:69	HIT E0104 unresolved constant `ArgumentErrorr`	HIT 5002 Unable to resolve constant `ArgumentErrorr`
+arg_drop-01	arg_drop	install_steps.rb:1106	HIT E0102 `expand_template_tokens` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Homebrew::InstallSteps::Runner#expand_template_tokens`. Expected: `1`, got: `0`
+arg_drop-02	arg_drop	test_bot/formulae.rb:533	MISS	MISS
+arg_drop-03	arg_drop	cmd/list.rb:301	MISS	HIT 7004 Not enough arguments provided for method `Formulary.to_rack`. Expected: `1`, got: `0`
+arg_drop-04	arg_drop	dev-cmd/advisory-match.rb:1111	MISS	HIT 7004 Not enough arguments provided for method `Homebrew::DevCmd::AdvisoryMatch::DirEmitter#homebrew_ranges`. Expected: `1`, got: `0`
+arg_drop-05	arg_drop	bundle/extensions/npm.rb:98	MISS	HIT 7004 Not enough arguments provided for method `Homebrew::Bundle::Extension.package_manager_env`. Expected: `1`, got: `0`
+arg_drop-06	arg_drop	cmd/info.rb:946	MISS	HIT 7004 Not enough arguments provided for method `Homebrew::Cmd::Info.installation_summary`. Expected: `2`, got: `1`
+arg_drop-07	arg_drop	cmd/log.rb:45	MISS	HIT 7004 Not enough arguments provided for method `Homebrew::Cmd::Log#git_log`. Expected: `1..3`, got: `0`
+arg_drop-08	arg_drop	bundle/installer.rb:35	HIT E0102 `tap_from_full_name` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Utils.tap_from_full_name`. Expected: `1`, got: `0`
+arg_drop-09	arg_drop	caveats.rb:116	MISS	HIT 7004 Not enough arguments provided for method `Utils::Shell.export_value`. Expected: `2..3`, got: `1`
+arg_drop-10	arg_drop	rubocops/unreferenced_let.rb:115	MISS	HIT 7004 Not enough arguments provided for method `RuboCop::Cop::Homebrew::UnreferencedLet#referenced?`. Expected: `1`, got: `0`
+arg_drop-11	arg_drop	test_bot/test.rb:103	MISS	HIT 7002 Expected `String` but found `{color: Symbol(:magenta)}` for argument `string`
+arg_drop-12	arg_drop	rubocops/cask/no_overrides.rb:76	MISS	HIT 7004 Not enough arguments provided for method `RuboCop::Cop::Cask::NoOverrides#macos_dependency_pair`. Expected: `1`, got: `0`
+arg_drop-13	arg_drop	rubocops/lines.rb:1004	MISS	HIT 7004 Not enough arguments provided for method `RuboCop::Cop::HelperFunctions#find_strings`. Expected: `1`, got: `0`
+arg_drop-14	arg_drop	os/mac/xcode.rb:380	HIT E0102 `pkgutil_info` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `OS::Mac.pkgutil_info`. Expected: `1`, got: `0`
+arg_drop-15	arg_drop	test_bot/test_formulae.rb:63	MISS	HIT 7002 Expected `String` but found `{variables: {owner: String, repo: String, commit: String}}` for argument `query`
+arg_drop-16	arg_drop	rubocops/shared/install_steps_helper.rb:541	MISS	HIT 7004 Not enough arguments provided for method `RuboCop::Cop::InstallStepsHelper#install_step_path_source`. Expected: `1`, got: `0`
+arg_drop-17	arg_drop	livecheck/livecheck.rb:938	HIT E0102 `checkable_urls` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Homebrew::Livecheck.checkable_urls`. Expected: `1`, got: `0`
+arg_drop-18	arg_drop	unpack_strategy/bzip2.rb:30	MISS	HIT 7002 Expected `T.any(String, Pathname)` but found `{args: T::Array[T.untyped], env: T::Hash[String, String], verbose: T::Boolean}` for argument `executable`
+arg_drop-19	arg_drop	formula.rb:3889	MISS	HIT 7004 Not enough arguments provided for method `Homebrew::DownloadQueue#enqueue`. Expected: `1`, got: `0`
+arg_drop-20	arg_drop	download_queue.rb:92	MISS	MISS
+arg_drop-21	arg_drop	locale.rb:111	MISS	HIT 7004 Not enough arguments provided for method `Locale.try_parse`. Expected: `1`, got: `0`
+arg_drop-22	arg_drop	os/mac/mach.rb:80	MISS	HIT 7004 Not enough arguments provided for method `MachOShim#resolve_variable_name`. Expected: `1`, got: `0`
+arg_drop-23	arg_drop	dev-cmd/generate-vulns-advisories.rb:52	HIT E0102 `resolved_ids` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Homebrew::Vulns::Scanner.resolved_ids`. Expected: `1`, got: `0`
+arg_drop-24	arg_drop	tap.rb:1223	HIT E0102 `find_commands` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Commands.find_commands`. Expected: `1`, got: `0`
+arg_drop-25	arg_drop	rubocops/extend/formula_cop.rb:59	MISS	HIT 7004 Not enough arguments provided for method `RuboCop::Cop::HelperFunctions#string_content`. Expected: `1`, got: `0`
+arg_drop-26	arg_drop	rubocops/non_public_api_usage.rb:71	MISS	HIT 7004 Not enough arguments provided for method `RuboCop::Cop::ApiAnnotationHelper.methods_with_api_level`. Expected: `2`, got: `1`
+arg_drop-27	arg_drop	cli/parser.rb:1125	MISS	HIT 7004 Not enough arguments provided for method `Homebrew::CLI::Parser#option_to_name`. Expected: `1`, got: `0`
+arg_drop-28	arg_drop	rubocops/full_name_split.rb:47	MISS	HIT 7004 Not enough arguments provided for method `RuboCop::Cop::Homebrew::FullNameSplit#check_full_name_split`. Expected: `1`, got: `0`
+arg_drop-29	arg_drop	cask/artifact/generated_completion.rb:112	HIT E0102 `completion_shell_parameter` expects 4 arguments, got 3	HIT 7004 Not enough arguments provided for method `Utils::ShellCompletion.completion_shell_parameter`. Expected: `4`, got: `3`
+arg_drop-30	arg_drop	cmd/deps.rb:196	MISS	HIT 7002 Expected `T::Array[T.any(Formula, CaskDependent)]` but found `{recursive: T::Boolean}` for argument `dependents`
+arg_extra-01	arg_extra	dev-cmd/update-perl-resources.rb:27	MISS	HIT 7004 Too many positional arguments provided for method `Utils::GemSetup.install_bundler_gems!`. Expected: `0`, got: `1`
+arg_extra-02	arg_extra	cli/named_args.rb:415	MISS	HIT 7004 Too many arguments provided for method `Tap.with_cask_token`. Expected: `1`, got: `2`
+arg_extra-03	arg_extra	api/cask/cask_struct_generator.rb:86	MISS	MISS
+arg_extra-04	arg_extra	dev-cmd/contributions.rb:303	MISS	HIT 7004 Too many arguments provided for method `Array#present?`. Expected: `0`, got: `1`
+arg_extra-05	arg_extra	cask/download.rb:129	MISS	HIT 7004 Too many positional arguments provided for method `Cask::Quarantine.propagate`. Expected: `0`, got: `1`
+arg_extra-06	arg_extra	abstract_subcommand.rb:108	MISS	HIT 7004 Too many arguments provided for method `Homebrew::AbstractSubcommand.args_module`. Expected: `0`, got: `1`
+arg_extra-07	arg_extra	dev-cmd/release.rb:228	MISS	HIT 7004 Too many arguments provided for method `Utils::Output::Mixin#opoo`. Expected: `1`, got: `2`
+arg_extra-08	arg_extra	cli/parser.rb:1113	MISS	MISS
+arg_extra-09	arg_extra	cmd/fetch.rb:278	MISS	HIT 7004 Too many positional arguments provided for method `FormulaInstaller#run_fetch`. Expected: `0`, got: `1`
+arg_extra-10	arg_extra	upgrade.rb:91	MISS	HIT 7004 Too many positional arguments provided for method `Migrator.migrate_if_needed`. Expected: `1`, got: `2`
+arg_extra-11	arg_extra	test_bot/formulae.rb:182	MISS	HIT 7004 Too many arguments provided for method `String#present?`. Expected: `0`, got: `1`
+arg_extra-12	arg_extra	utils/ast.rb:852	MISS	HIT 7004 Too many arguments provided for method `Numeric#present?`. Expected: `0`, got: `1`
+arg_extra-13	arg_extra	services/formula_wrapper.rb:133	HIT E0102 `launchctl?` expects 0 arguments, got 1	HIT 7004 Too many arguments provided for method `Homebrew::Services::System.launchctl?`. Expected: `0`, got: `1`
+arg_extra-14	arg_extra	utils/shared_audits.rb:406	HIT E0102 `forgejo_release_data` expects 3 arguments, got 4	HIT 7004 Too many arguments provided for method `SharedAudits.forgejo_release_data`. Expected: `3`, got: `4`
+arg_extra-15	arg_extra	bundle/extensions/uv.rb:347	MISS	HIT 7004 Too many positional arguments provided for method `Homebrew::Bundle::Uv.install_package!`. Expected: `1`, got: `2`
+arg_extra-17	arg_extra	formula.rb:500	MISS	HIT 7004 Too many arguments provided for method `Formula#installed_alias_name`. Expected: `0`, got: `1`
+arg_extra-18	arg_extra	developer/subcommand/state.rb:12	MISS	HIT 7004 Too many positional arguments provided for method `Homebrew::AbstractSubcommand.subcommand_args`. Expected: `0`, got: `1`
+arg_extra-19	arg_extra	bundle/extensions/flatpak.rb:272	MISS	HIT 7004 Too many positional arguments provided for method `Homebrew::Bundle::Flatpak.ensure_single_app_remote_exists!`. Expected: `3`, got: `4`
+arg_extra-20	arg_extra	dev-cmd/bump.rb:940	MISS	HIT 7004 Too many arguments provided for method `Array#blank?`. Expected: `0`, got: `1`
+arg_extra-21	arg_extra	install_steps.rb:977	MISS	HIT 7004 Too many arguments provided for method `Homebrew::InstallSteps::Runner#step_paths`. Expected: `2`, got: `3`
+arg_extra-22	arg_extra	dev-cmd/advisory-match.rb:823	MISS	HIT 7004 Too many arguments provided for method `Homebrew::DevCmd::AdvisoryMatch::DirEmitter#affected_formula_names`. Expected: `1`, got: `2`
+arg_extra-23	arg_extra	extend/os/mac/formula_cellar_checks.rb:139	MISS	HIT 7004 Too many arguments provided for method `OS::Mac::FormulaCellarChecks#check_flat_namespace`. Expected: `1`, got: `2`
+arg_extra-24	arg_extra	cmd/gist-logs.rb:109	HIT E0102 `pat_blurb` expects 0 to 1 arguments, got 2	HIT 7004 Too many arguments provided for method `GitHub.pat_blurb`. Expected: `0..1`, got: `2`
+arg_extra-25	arg_extra	dev-cmd/extract.rb:83	MISS	HIT 7004 Too many positional arguments provided for method `Utils::Git.last_revision_of_file`. Expected: `2`, got: `3`
+arg_extra-26	arg_extra	services/system.rb:154	MISS	HIT 7004 Too many positional arguments provided for method `Homebrew::Services::System.launchctl_find_service`. Expected: `1`, got: `2`
+arg_extra-27	arg_extra	formulary.rb:970	MISS	HIT 7004 Too many arguments provided for method `Homebrew::API::Internal.formula_tap_git_head`. Expected: `0`, got: `1`
+arg_extra-28	arg_extra	utils/autoremove.rb:28	HIT E0102 `name_from_full_name` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Utils.name_from_full_name`. Expected: `1`, got: `2`
+arg_extra-30	arg_extra	test_bot/test_cleanup.rb:14	HIT E0102 `instance` expects 0 arguments, got 1	HIT 7004 Too many arguments provided for method `CoreCaskTap.instance`. Expected: `0`, got: `1`
+literal_core-01	literal_core	test_bot/formulae.rb:101	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-02	literal_core	extend/ENV/super.rb:185	MISS	HIT 7002 Expected `T.any(Regexp, String)` but found `Integer(42)` for argument `arg0`
+literal_core-03	literal_core	cask/audit.rb:579	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-04	literal_core	cask/dsl/caveats.rb:58	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-05	literal_core	linkage_checker.rb:389	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-06	literal_core	bundle.rb:81	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-07	literal_core	formula_auditor.rb:1124	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-08	literal_core	dev-cmd/dispatch-build-bottle.rb:45	MISS	MISS
+literal_core-09	literal_core	diagnostic.rb:1602	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-10	literal_core	cask/dsl/version.rb:142	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-11	literal_core	utils/pypi.rb:523	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-12	literal_core	keg_relocate.rb:654	MISS	HIT 7002 Expected `T.any(Regexp, String)` but found `Integer(42)` for argument `arg0`
+literal_core-13	literal_core	rubocops/shared/homepage_helper.rb:52	MISS	HIT 7002 Expected `T.any(Regexp, String)` but found `Integer(42)` for argument `arg0`
+literal_core-14	literal_core	bundle/extensions/winget.rb:109	MISS	MISS
+literal_core-15	literal_core	cli/parser.rb:478	MISS	MISS
+literal_core-16	literal_core	diagnostic/finding.rb:29	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-17	literal_core	api.rb:571	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-18	literal_core	github_packages.rb:494	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-19	literal_core	formula.rb:3337	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-20	literal_core	tap.rb:131	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-21	literal_core	dev-cmd/formula-analytics.rb:293	MISS	MISS
+literal_core-22	literal_core	cli/named_args.rb:136	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-23	literal_core	rubocops/lines.rb:732	MISS	MISS
+literal_core-24	literal_core	vulns/advisory_overrides.rb:181	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-25	literal_core	bundle/tap.rb:127	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-26	literal_core	rubocops/public_api_documentation.rb:79	MISS	MISS
+literal_core-27	literal_core	search.rb:98	MISS	HIT 7002 Expected `T.any(Regexp, String)` but found `Integer(42)` for argument `arg0`
+literal_core-28	literal_core	version.rb:706	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`
+literal_core-29	literal_core	utils/bottles.rb:92	MISS	MISS
+literal_core-30	literal_core	utils/git.rb:91	MISS	MISS
+literal_sig-01	literal_sig	dev-cmd/audit.rb:327	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `include_count`
+literal_sig-02	literal_sig	dev-cmd/bump-cask-pr.rb:473	MISS	HIT 7002 Expected `Symbol` but found `Integer(42)` for argument `name`
+literal_sig-03	literal_sig	formulary.rb:1097	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `warn`
+literal_sig-04	literal_sig	cmd/upgrade.rb:353	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `show_upgrade_summary`
+literal_sig-05	literal_sig	completions.rb:513	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `fish`
+literal_sig-06	literal_sig	cmd/outdated.rb:178	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `json`
+literal_sig-07	literal_sig	cmd/tap-info.rb:54	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `include_count`
+literal_sig-08	literal_sig	livecheck/livecheck.rb:671	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `stem`
+literal_sig-09	literal_sig	diagnostic.rb:305	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `dir`
+literal_sig-10	literal_sig	install_steps/formula_actions.rb:295	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `base`
+literal_sig-11	literal_sig	dev-cmd/update-test.rb:101	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `title`
+literal_sig-12	literal_sig	rubocops/urls.rb:76	MISS	HIT 7002 Expected `T.nilable(Symbol)` but found `Integer(42)` for argument `func_name`
+literal_sig-13	literal_sig	os/mac/ffi/xattr.rb:88	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `operation`
+literal_sig-14	literal_sig	rubocops/livecheck.rb:188	MISS	HIT 7002 Expected `T.nilable(Symbol)` but found `Integer(42)` for argument `method_name`
+literal_sig-15	literal_sig	rubocops/move_to_extend_os.rb:39	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `os_method`
+literal_sig-16	literal_sig	cask/installer.rb:484	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `defer_fetch`
+literal_sig-17	literal_sig	description_cache_store/cask_description_cache_store.rb:40	MISS	HIT 7002 Expected `Symbol` but found `Integer(42)` for argument `key`
+literal_sig-18	literal_sig	attestation.rb:82	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `reason`
+literal_sig-19	literal_sig	dev-cmd/bottle.rb:422	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `full`
+literal_sig-20	literal_sig	rubocops/lines.rb:1094	MISS	HIT 7002 Expected `T.nilable(Symbol)` but found `Integer(42)` for argument `method_name`
+literal_sig-22	literal_sig	cmd/untrust.rb:50	MISS	HIT 7002 Expected `Symbol` but found `Integer(42)` for argument `type`
+literal_sig-23	literal_sig	bundle/subcommand/exec.rb:279	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `type`
+literal_sig-24	literal_sig	install.rb:257	MISS	HIT 7002 Expected `T::Boolean` but found `Integer(42)` for argument `fetch_after_enqueue`
+literal_sig-25	literal_sig	rubocops/os_depends_on.rb:48	MISS	HIT 7002 Expected `Symbol` but found `Integer(42)` for argument `os`
+literal_sig-26	literal_sig	exceptions.rb:725	MISS	HIT 7002 Expected `Symbol` but found `Integer(42)` for argument `type`
+literal_sig-27	literal_sig	rubocops/cask/desc.rb:21	MISS	HIT 7002 Expected `Symbol` but found `Integer(42)` for argument `type`
+literal_sig-28	literal_sig	install_steps.rb:1005	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `key`
+literal_sig-29	literal_sig	linkage_checker.rb:75	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `label`
+literal_sig-30	literal_sig	dev-cmd/update-maintainers.rb:32	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `team`
+nil_guard-01	nil_guard	os/linux/elf.rb:212	MISS	MISS
+nil_guard-03	nil_guard	rubocops/shell_commands.rb:138	MISS	HIT 7003 Method `include?` does not exist on `NilClass` component of `T.nilable(String)`
+nil_guard-04	nil_guard	test_bot/formulae_dependents.rb:528	MISS	HIT 7003 Method `write` does not exist on `NilClass` component of `T.nilable(Pathname)`
+nil_guard-05	nil_guard	rubocops/compact_blank.rb:106	MISS	MISS
+nil_guard-06	nil_guard	vulns/vulnerability.rb:74	MISS	HIT 7003 Method `upcase` does not exist on `NilClass` component of `T.nilable(String)`
+nil_guard-07	nil_guard	cask/download.rb:171	MISS	MISS
+nil_guard-08	nil_guard	bundle/extensions/flatpak.rb:174	MISS	MISS
+nil_guard-09	nil_guard	migrator.rb:447	MISS	HIT 7003 Method `exist?` does not exist on `NilClass` component of `T.nilable(Pathname)`
+nil_guard-10	nil_guard	vulns/scanner.rb:173	MISS	HIT 7003 Method `url` does not exist on `NilClass` component of `T.nilable(SoftwareSpec)`
+nil_guard-11	nil_guard	cmd/link.rb:71	MISS	MISS
+nil_guard-13	nil_guard	utils/curl.rb:330	MISS	MISS
+nil_guard-14	nil_guard	dev-cmd/contributions.rb:141	MISS	HIT 7003 Method `last` does not exist on `NilClass` component of `T.nilable([String, String])`
+nil_guard-15	nil_guard	utils/shared_audits.rb:318	MISS	MISS
+nil_guard-16	nil_guard	utils/rubocop.rb:14	MISS	MISS
+nil_guard-17	nil_guard	formulary.rb:657	MISS	HIT 7003 Method `alias_dir` does not exist on `NilClass` component of `T.nilable(Tap)`
+nil_guard-18	nil_guard	sandbox_operation.rb:28	MISS	MISS
+nil_guard-19	nil_guard	cask/audit.rb:476	MISS	MISS
+nil_guard-20	nil_guard	yard/docstring_parser.rb:78	MISS	MISS
+nil_guard-21	nil_guard	dev-cmd/advisory-match.rb:178	MISS	HIT 7003 Method `advisory_override` does not exist on `NilClass` component of `T.nilable(Homebrew::Vulns::AdvisoryOverrides)`
+nil_guard-22	nil_guard	formula.rb:3138	MISS	HIT 7003 Method `version` does not exist on `NilClass` component of `T.nilable(SoftwareSpec)`
+nil_guard-23	nil_guard	api/formula/formula_struct_generator.rb:256	MISS	HIT 7003 Method `map` does not exist on `NilClass` component of `T.nilable(T::Array[T.any(T::Hash[String, T.any(T::Array[Symbol], Symbol)], String, T::Hash[Symbol, Symbol])])`
+nil_guard-24	nil_guard	source_location.rb:21	MISS	HIT 7003 Method `prepend` does not exist on `NilClass` component of `T.nilable(String)`
+nil_guard-25	nil_guard	github_runner_matrix.rb:329	MISS	HIT 7003 Method `to_sym` does not exist on `NilClass` component of `T.nilable(MacOSVersion)`
+nil_guard-26	nil_guard	utils/repology.rb:30	MISS	HIT 7003 Method `stderr` does not exist on `NilClass` component of `T.nilable(SystemCommand::Result)`
+nil_guard-27	nil_guard	bundle/extensions/winget.rb:99	MISS	HIT 7003 Method `+` does not exist on `NilClass` component of `T.nilable(String)`
+nil_guard-28	nil_guard	version.rb:781	MISS	HIT 7003 Method `scan` does not exist on `NilClass` component of `T.nilable(String)`
+nil_guard-30	nil_guard	keg_relocate.rb:214	MISS	HIT 7003 Method `map` does not exist on `NilClass` component of `T.nilable(T::Array[Pathname])`

@@ -15,8 +15,14 @@
 # Sorbet runs on brew only, exactly as brew runs it: from Library/Homebrew,
 # with the repository's own sorbet/config, sigils and RBIs at that revision,
 # and the sorbet-static version its Gemfile.lock pins (downloaded once under
-# SORBETS). rails, mastodon and discourse carry no Sorbet setup, so only
-# itaruby is measured there, and the two populations are never added up.
+# SORBETS; the versions brew pinned until 2024 are x86_64 only, so on Apple
+# silicon `real` needs Rosetta). rails, mastodon and discourse carry no Sorbet
+# setup, so only itaruby is measured there, and the two populations are never
+# added up.
+#
+# HIT means a diagnostic within 3 lines of the site (real) or on the lines of
+# the edited call (planted). ELSEWHERE is a diagnostic that went away or came
+# up in another place: it is read by a human, never counted as a hit.
 #
 # Environment: BUG_REPLAY_CLONES (default ~/.local/share/itaruby/bug-replay),
 # ITA (default target/release/ita of this checkout).
@@ -46,19 +52,35 @@ end
 def run(*cmd, chdir: '.')
   out, status = Open3.capture2e(*cmd, chdir: chdir)
   [out.force_encoding('UTF-8').scrub, status]
+rescue SystemCallError => e
+  die("#{cmd.first}: #{e.message}")
 end
 
+# Background maintenance races with the lazy blob fetches of a partial clone.
+GIT = %w[git -c gc.auto=0 -c maintenance.auto=false].freeze
+
 def git(id, *args)
-  out, status = run('git', '-C', File.join(CLONES, id), *args)
+  out, status = run(*GIT, '-C', File.join(CLONES, id), *args)
   die("git #{args.first(3).join(' ')} in #{id}: #{out.lines.last}") unless status.success?
   out
+end
+
+# Runs share the worktrees, so two at once would measure each other's edits.
+def lock!
+  FileUtils.mkdir_p(WORK)
+  $lock = File.open(File.join(WORK, 'lock'), 'w')
+  die('another measurement is running') unless $lock.flock(File::LOCK_EX | File::LOCK_NB)
 end
 
 # One worktree per repository, moved from revision to revision.
 def checkout(id, sha)
   dir = File.join(WORK, id)
   if File.exist?(File.join(dir, '.git'))
-    out, status = run('git', '-C', dir, 'checkout', '-q', '-f', '--detach', sha)
+    out = status = nil
+    3.times do
+      out, status = run(*GIT, '-C', dir, 'checkout', '-q', '-f', '--detach', sha)
+      break if status.success?
+    end
     die("checkout #{id} #{sha}: #{out}") unless status.success?
   else
     git(id, 'worktree', 'prune')
@@ -95,15 +117,16 @@ def sorbet_binary(version)
   die("sorbet-static #{version} could not be installed")
 end
 
-# "path:line: message https://srb.help/NNNN"; the summary line proves that the
-# run finished, so a crash can never read as silence.
+# "path:line: message https://srb.help/NNNN". The closing count must be there
+# and must match, so a crash or an unread format never passes for silence.
 def sorbet(root)
-  out, = run(sorbet_binary(sorbet_version(root)), '--color=never', '--no-error-count', chdir: root)
-  out, = run(sorbet_binary(sorbet_version(root)), '--color=never', chdir: root) if out.include?('no-error-count')
+  out, = run(sorbet_binary(sorbet_version(root)), '--color=never', chdir: root)
   diags = out.each_line.filter_map do |line|
     m = line.match(%r{\A([^\s:][^:]*):(\d+): (.*) https://srb\.help/(\d+)}) or next
     Diag.new(m[1].delete_prefix('./'), m[2].to_i, "#{m[4]} #{m[3]}")
   end
+  count = out.include?('No errors! Great job.') ? 0 : out[/^Errors: (\d+)/, 1]&.to_i
+  die("sorbet in #{root}: read #{diags.size} errors, it reports #{count.inspect}: #{out.lines.last}") unless count == diags.size
   diags
 end
 
@@ -147,7 +170,11 @@ def real(only)
         touched = record['files'].map { |f| f.delete_prefix(prefix) }
         fresh = added(parent, fix).select { |d| touched.include?(d.path) }
         fresh.each { |d| noise << [id, sha, tool, "#{d.path}:#{d.line}", d.key] }
-        label = near.any? ? "HIT #{near.first.key}" : 'MISS'
+        moved = gone.find { |d| touched.include?(d.path) }
+        label = if near.any? then "HIT #{near.first.key}"
+                elsif moved then "ELSEWHERE #{moved.path}:#{moved.line} #{moved.key}"
+                else 'MISS'
+                end
         [label, fresh.size]
       end
       cells << ['-', '-'] if cells.size == 1
@@ -209,6 +236,7 @@ if $PROGRAM_NAME == __FILE__
   only = (i = ARGV.index('--only')) && ARGV[i + 1]
   die("no ita at #{ITA}; cargo build --release first") unless File.executable?(ITA)
   DRAWS.each_key { |id| problems(id).then { |bad| die(bad.join('; ')) unless bad.empty? } }
+  lock!
   tables = {}
   begin
     tables.merge!(real(only)) if %w[real all].include?(mode)

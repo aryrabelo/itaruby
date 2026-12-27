@@ -1,0 +1,8 @@
+# mutant id	reason — doubtful in Ruby, judged by reading before any checker ran (mutate.rb)
+constant-11	sorbet-runtime never evaluates a requires_ancestor block
+arg_extra-16	HashNode#pairs comes from the rubocop-ast gem, not from a definition in this tree
+arg_extra-29	Args#dry_run? is defined at run time by the option parser, not by the definition counted
+nil_guard-02	a BuildError is only raised after args is assigned
+nil_guard-12	the condition above already checked dep.bottle.present?
+nil_guard-29	the early return above already handled a nil receiver
+literal_sig-21	add_offense here is the RuboCop method, not the definition whose sig was read

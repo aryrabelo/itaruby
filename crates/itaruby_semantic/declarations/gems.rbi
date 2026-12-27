@@ -41,6 +41,11 @@
 #      (the `declares_open_namespaces_only_no_methods` contract test
 #      forbids const-writes) — that one measured site is a documented
 #      ceiling, not an oversight.
+#      EXCEPTION (2026-12-27): three `Mysql2::Client` VALUE constants, at
+#      the end of this file, declared as empty classes the way the
+#      generated pack declares their sibling `MULTI_STATEMENTS`. Without
+#      them rails gains one false E0104. The const-write ban still holds:
+#      no other value enters this way without a measured false positive.
 #      EXCEPTION (bead ita-dpg.3, 2026-08-26): the batch below is
 #      test-framework-heavy (`Fabricate`, `RSpec`, `RSpec::Matchers`,
 #      `FactoryBot`, `Test::Unit::TestCase`, `Minitest::Assertion`) —
@@ -338,3 +343,24 @@ class ActiveStorage::FileNotFoundError; end
 module ActiveResource; end
 class ActiveResource::ConnectionError; end
 class ActiveResource::UnauthorizedAccess; end
+
+# 2026-12-27: names first reached when the bodies of `private def x` and
+# `private_class_method def self.x` started being checked, each a false
+# E0104 on the public corpora. Read in the source, absent from the
+# generated pack:
+#   builder 3.3.0, lib/builder/xmlmarkup.rb: `class XmlMarkup < XmlBase`
+#     (rails).
+#   did_you_mean, loaded by MRI itself with no `require`, so the
+#     require-gated stdlib inventory cannot answer it (discourse).
+#   discourse_ai-tokenizers 0.4.2,
+#     lib/discourse_ai/tokenizer/open_ai_cl100k_tokenizer.rb (discourse).
+#   mysql2 0.5.7, ext/mysql2/client.c:1679,1754,1759: three `rb_const_set`
+#     on `Mysql2::Client` (rails). They are VALUE constants, written in the
+#     form the generated pack already uses for their sibling
+#     `Mysql2::Client::MULTI_STATEMENTS`.
+class Builder::XmlMarkup; end
+class DidYouMean::SpellChecker; end
+class DiscourseAi::Tokenizer::OpenAiCl100kTokenizer; end
+class Mysql2::Client::FOUND_ROWS; end
+class Mysql2::Client::OPTION_MULTI_STATEMENTS_ON; end
+class Mysql2::Client::OPTION_MULTI_STATEMENTS_OFF; end

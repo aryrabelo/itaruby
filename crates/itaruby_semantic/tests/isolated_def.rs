@@ -107,11 +107,20 @@ fn a_declared_encoding_reaches_the_def() {
     assert!(!accused(body));
 }
 
-/// The whole-file search never enters a call's arguments or a block, so
-/// these returns were never inferred; parsing the def alone must not
-/// start to.
+/// The whole-file search never enters another def's body, so this return
+/// was never inferred; parsing the def alone must not start to.
 #[test]
 fn a_def_the_file_search_does_not_reach_has_no_inferred_return() {
-    assert!(!accused("class Factory\n  public def make\n    Widget.new\n  end\nend\n"));
+    assert!(!accused("class Factory\n  def setup\n    def make\n      Widget.new\n    end\n  end\nend\n"));
     assert!(accused("class Factory\n  if true\n    def make\n      Widget.new\n    end\n  end\nend\n"));
+}
+
+/// `private def x` is searched through its call, and the def alone starts
+/// mid-line: it must read as it does behind the macro.
+#[test]
+fn a_def_behind_a_visibility_macro_is_read_alone() {
+    assert!(accused("class Factory\n  public def make\n    Widget.new\n  end\nend\n"));
+    assert!(accused("class Factory\n  public def make = Widget.new\nend\n"));
+    assert!(accused("class Factory\n  public(public def make = Widget.new)\nend\n"));
+    assert!(!accused("class Factory\n  public def make = Gadget.new\nend\n"));
 }

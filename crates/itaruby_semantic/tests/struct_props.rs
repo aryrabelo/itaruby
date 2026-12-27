@@ -56,6 +56,22 @@ fn new_accuses_a_literal_that_breaks_its_prop() {
     silent(&[PT, "Pt.new(x: 1, n: nil)\nPt.new(x: 1, y: \"b\", n: \"c\", z: 4)\nv = \"a\"\nPt.new(x: v.to_i)\n"]);
 }
 
+/// A constructor or reader written behind a macro is the class's own.
+#[test]
+fn a_def_behind_a_macro_replaces_what_the_props_give() {
+    let body = |def: &str| format!("  prop :a, Integer\n  {def}");
+    for (def, call) in [
+        ("private def initialize(zz:) = super(a: zz)", "A.new(zz: 1)"),
+        ("private(public def initialize(zz:) = super(a: zz))", "A.new(zz: 1)"),
+        ("public_class_method def self.new(zz) = super(a: zz)", "A.new(1)"),
+        ("public def a = \"s\"", "A.new(a: 1).a.upcase"),
+        ("public def a=(v)\n    v\n  end", "p = A.new(a: 1)\np.a = \"s\""),
+    ] {
+        silent(&[&a_struct(&body(def), call)]);
+    }
+    accuses(&a_struct(&body("private def helper = 1"), "A.new(a: \"s\")"), "E0103", "prop `a`");
+}
+
 #[test]
 fn an_explicit_nil_default_takes_nil() {
     silent(&[&a_struct("  prop :a, Integer, default: nil", "A.new(a: nil)\nA.new.a = nil\nA.new")]);

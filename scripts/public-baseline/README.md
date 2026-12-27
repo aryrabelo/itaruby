@@ -934,3 +934,26 @@ class lives outside the checked directory and Sorbet reports it too.
 brew with the binaries before and after, give the same hits per family;
 renamed constants stay at 27 of 29. Pure deletion: the baselines keep their
 line order and each sorted set equals the gate's fresh artifact.
+
+## Regeneration 2026-12-27 — bodies behind `private def x`, and six gem constants
+
+The checker now visits the body of a `def` passed to a class-body call and
+the parts of `recv[args] ||= value`. On the pinned clones the new code
+brought six E0104 warnings, every one read and FALSE POSITIVE:
+`Builder::XmlMarkup` (rails, 3), `::Mysql2::Client::FOUND_ROWS` (rails, 1),
+`DidYouMean::SpellChecker` (discourse, 1) and
+`DiscourseAi::Tokenizer::OpenAiCl100kTokenizer` (discourse, 1). No E0101.
+
+They were fixed at the cause, `declarations/gems.rbi`, by exact name, each
+read in the gem's source (versions in that file). That also ends the
+warnings the same names already gave: 18 lines gone, none new.
+
+| corpus | gone | lines |
+|---|---:|---|
+| rails | 5 | `DidYouMean::SpellChecker` at `guides/rails_guides/generator.rb:257` and `railties/lib/rails/test_unit/runner.rb:74`; `OPTION_MULTI_STATEMENTS_ON`/`_OFF` at `mysql2/database_statements.rb:37,114`; `Builder::XmlMarkup` at `activesupport/test/xml_mini_test.rb:70` |
+| discourse | 5 | `OpenAiCl100kTokenizer` in `plugins/discourse-ai`: `spawn_agent.rb:81`, `ai_agents_controller.rb:37`, `ai_mcp_server.rb:115`, `ai_tool_serializer.rb:23`, `embedding_definition.rb:26` |
+| zammad | 8 | `Builder::XmlMarkup` at `placetel_controller.rb:66,87,96,105` and `sipgate_controller.rb:70,96,105,114` |
+
+mastodon and brew are unmoved. **TRUE POSITIVES lost: 0**; no error line
+moved. Each `sort -u` set equals the fresh output of the release binary,
+line by line.

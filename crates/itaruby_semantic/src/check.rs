@@ -167,7 +167,7 @@ fn collect_cast_comments(
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BodyWalk {
     /// Every def span `find_def_at` finds in the whole-file parse, sorted.
-    /// A def it does not find (`private def m`, one inside a block) has
+    /// A def it does not find (one inside a block or another def) has
     /// no inferred return, and parsing it alone must not give it one.
     reachable: Vec<(usize, usize)>,
     cast_comments: Vec<((usize, usize), CastTarget)>,
@@ -1714,8 +1714,7 @@ impl Checker<'_> {
             }
             Node::DefNode { .. } => {
                 let def = node.as_def_node().unwrap();
-                let singleton =
-                    in_singleton || def.receiver().is_some_and(|r| r.as_self_node().is_some());
+                let (class, singleton) = def_track(class, in_singleton, &def);
                 let sig = self.sig_of(class, &def, singleton);
                 self.check_method_body(&def, scope, class, singleton, sig.as_ref());
             }
@@ -1726,8 +1725,72 @@ impl Checker<'_> {
                     _ => SelfTy::Unknown,
                 };
                 self.infer_expr(node, env, self_ty, scope);
+                if let Some(call) = node.as_call_node() {
+                    self.check_prefixed_defs(scope, class, in_singleton, &call, true);
+                }
             }
         }
+    }
+
+    /// The bodies of the `def`s passed to a class-body call (`private def
+    /// x`, `memoize def x`, `private memoize def x`). The `def` runs in the
+    /// class body whatever the call is, so its body has the `self` and the
+    /// track it has without the prefix. `kept` is false once any enclosing
+    /// call is not a visibility macro: that call may have replaced the
+    /// method, so its `#:` signature types nothing (`index.rs` already
+    /// filed it without arity or contract).
+    fn check_prefixed_defs(
+        &mut self,
+        scope: &[String],
+        class: Option<ClassId>,
+        in_singleton: bool,
+        call: &CallNode<'_>,
+        kept: bool,
+    ) {
+        let kept = kept && crate::index::is_visibility_macro(call);
+        let Some(args) = call.arguments() else { return };
+        for arg in &args.arguments() {
+            if let Some(def) = arg.as_def_node() {
+                let (class, singleton) = def_track(class, in_singleton, &def);
+                let sig = if kept { self.sig_of(class, &def, singleton) } else { None };
+                self.check_method_body(&def, scope, class, singleton, sig.as_ref());
+            } else if let Some(inner) = arg.as_call_node() {
+                self.check_prefixed_defs(scope, class, in_singleton, &inner, kept);
+            }
+        }
+    }
+
+    /// `recv[args] op= value`. Receiver and arguments always run; under
+    /// `||=`/`&&=` (`conditional`) the value may not, so a local it writes
+    /// keeps its earlier type as a possibility.
+    fn infer_index_write(
+        &mut self,
+        parts: (Option<Node<'_>>, Option<ruby_prism::ArgumentsNode<'_>>, Node<'_>),
+        conditional: bool,
+        env: &mut Env,
+        self_ty: SelfTy,
+        scope: &[String],
+    ) -> Ty {
+        let (receiver, args, value) = parts;
+        if let Some(r) = receiver {
+            self.infer_expr(&r, env, self_ty, scope);
+        }
+        if let Some(args) = args {
+            for a in &args.arguments() {
+                self.infer_expr(&a, env, self_ty, scope);
+            }
+        }
+        if conditional {
+            // `env` stays the merge base, so a local only the value writes
+            // is still nil when it did not run.
+            let mut ran = env.clone();
+            self.infer_expr(&value, &mut ran, self_ty, scope);
+            let skipped = env.clone();
+            join_envs(env, &[skipped, ran]);
+        } else {
+            self.infer_expr(&value, env, self_ty, scope);
+        }
+        Ty::Unknown
     }
 
     fn sig_of(&self, class: Option<ClassId>, def: &DefNode<'_>, singleton: bool) -> Option<RbsSig> {
@@ -2828,9 +2891,18 @@ impl Checker<'_> {
                 self.infer_expr(&n.value(), env, self_ty, scope);
                 Ty::Unknown
             }
-            Node::IndexOrWriteNode { .. }
-            | Node::IndexAndWriteNode { .. }
-            | Node::IndexOperatorWriteNode { .. } => Ty::Unknown,
+            Node::IndexOrWriteNode { .. } => {
+                let Some(n) = node.as_index_or_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), true, env, self_ty, scope)
+            }
+            Node::IndexAndWriteNode { .. } => {
+                let Some(n) = node.as_index_and_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), true, env, self_ty, scope)
+            }
+            Node::IndexOperatorWriteNode { .. } => {
+                let Some(n) = node.as_index_operator_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), false, env, self_ty, scope)
+            }
             Node::SuperNode { .. } => {
                 let n = node.as_super_node().unwrap();
                 if let Some(args) = n.arguments() {
@@ -6196,6 +6268,17 @@ fn intersection_outcome(
     None
 }
 
+/// The class and track whose `self` a `def` written in `class`'s body runs
+/// on. `def X.m` runs on whatever object `X` is, not on this class: no
+/// class, so an unknown `self`.
+fn def_track(class: Option<ClassId>, in_singleton: bool, def: &DefNode<'_>) -> (Option<ClassId>, bool) {
+    match def.receiver() {
+        None => (class, in_singleton),
+        Some(r) if r.as_self_node().is_some() => (class, true),
+        Some(_) => (None, false),
+    }
+}
+
 fn self_ty_of(class: Option<ClassId>, singleton: bool) -> SelfTy {
     match class {
         Some(c) if singleton => SelfTy::Class(c),
@@ -7804,6 +7887,9 @@ fn def_search_children<'pr>(node: &Node<'pr>) -> Vec<Node<'pr>> {
         b.statements().map(|s| s.as_node()).into_iter().collect()
     } else if let Some(body) = namespace_body(node) {
         vec![body]
+    } else if let Some(call) = node.as_call_node() {
+        // `private def x`: the index files the argument's own span.
+        call.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default()
     } else {
         conditional_children(node)
     }

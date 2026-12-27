@@ -305,7 +305,6 @@
 {"code":"E0104","column":13,"line":780,"message":"unresolved constant `Aws::STS::Client`","path":"discourse/plugins/discourse-ai/spec/lib/completions/endpoints/aws_bedrock_spec.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":783,"message":"unresolved constant `Aws::AssumeRoleCredentials`","path":"discourse/plugins/discourse-ai/spec/lib/completions/endpoints/aws_bedrock_spec.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":79,"message":"unresolved constant `RRule::Rule`","path":"discourse/plugins/automation/lib/discourse_automation/triggers/recurring.rb","severity":"warning"}
-{"code":"E0104","column":13,"line":81,"message":"unresolved constant `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer`","path":"discourse/plugins/discourse-ai/lib/agents/tools/spawn_agent.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":852,"message":"unresolved constant `Aws::AssumeRoleCredentials`","path":"discourse/plugins/discourse-ai/spec/lib/completions/endpoints/aws_bedrock_spec.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":88,"message":"unresolved constant `Landlock`","path":"discourse/spec/lib/discourse/safe_exec_spec.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":889,"message":"unresolved constant `Aws::STS::Client`","path":"discourse/plugins/discourse-ai/spec/lib/completions/endpoints/aws_bedrock_spec.rb","severity":"warning"}
@@ -634,7 +633,6 @@
 {"code":"E0104","column":17,"line":36,"message":"unresolved constant `SomeModule::OtherClass`","path":"discourse/spec/lib/freedom_patches/rspec_mocks_from_described_class_spec.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":364,"message":"unresolved constant `PHP`","path":"discourse/script/import_scripts/xenforo.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":367,"message":"unresolved constant `CustomFieldsTestItem`","path":"discourse/spec/lib/concern/has_custom_fields_spec.rb","severity":"warning"}
-{"code":"E0104","column":17,"line":37,"message":"unresolved constant `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer`","path":"discourse/plugins/discourse-ai/app/controllers/discourse_ai/admin/ai_agents_controller.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":39,"message":"unresolved constant `ActionMailer::Base::NullMail`","path":"discourse/lib/email/sender.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":407,"message":"unresolved constant `Seahorse::Client::RequestContext`","path":"discourse/plugins/discourse-ai/spec/lib/completions/endpoints/aws_bedrock_converse_spec.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":41,"message":"unresolved constant `COSE::Error`","path":"discourse/lib/freedom_patches/cose_rsapkcs1.rb","severity":"warning"}
@@ -941,7 +939,6 @@
 {"code":"E0104","column":23,"line":851,"message":"unresolved constant `TestProvider`","path":"discourse/spec/lib/auth/default_current_user_provider_spec.rb","severity":"warning"}
 {"code":"E0104","column":24,"line":100,"message":"unresolved constant `Rake::Task`","path":"discourse/plugins/discourse-data-explorer/spec/tasks/data_explorer_spec.rb","severity":"warning"}
 {"code":"E0104","column":24,"line":11,"message":"unresolved constant `Capybara::Node::Element`","path":"discourse/spec/system/page_objects/components/d_native_select.rb","severity":"warning"}
-{"code":"E0104","column":24,"line":115,"message":"unresolved constant `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer`","path":"discourse/plugins/discourse-ai/app/models/ai_mcp_server.rb","severity":"warning"}
 {"code":"E0104","column":24,"line":117,"message":"unresolved constant `PG::UniqueViolation`","path":"discourse/spec/migrations/archive_piggyback_browser_pageviews_after_beacon_cutover_spec.rb","severity":"warning"}
 {"code":"E0104","column":24,"line":129,"message":"unresolved constant `DiscourseAi::Tokenizer::GeminiTokenizer`","path":"discourse/plugins/discourse-ai/lib/completions/llm_presets.rb","severity":"warning"}
 {"code":"E0104","column":24,"line":132,"message":"unresolved constant `CBOR`","path":"discourse/lib/discourse_webauthn/registration_service.rb","severity":"warning"}
@@ -1438,7 +1435,6 @@
 {"code":"E0104","column":5,"line":207,"message":"unresolved constant `MessageFormat`","path":"discourse/app/models/translation_override.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":21,"message":"unresolved constant `Sidekiq::Testing`","path":"discourse/spec/jobs/periodical_updates_spec.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":22,"message":"unresolved constant `WebMock::HttpLibAdapterRegistry`","path":"discourse/spec/support/final_destination_helper.rb","severity":"warning"}
-{"code":"E0104","column":5,"line":23,"message":"unresolved constant `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer`","path":"discourse/plugins/discourse-ai/app/serializers/ai_tool_serializer.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":24,"message":"unresolved constant `Mongo::Logger`","path":"discourse/script/import_scripts/yahoogroup.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":241,"message":"unresolved constant `Aws::S3::Client`","path":"discourse/spec/support/system_helpers.rb","severity":"warning"}
 {"code":"E0104","column":5,"line":25,"message":"unresolved constant `Rack::MiniProfiler::RedisStore`","path":"discourse/config/initializers/006-mini_profiler.rb","severity":"warning"}
@@ -1864,7 +1860,6 @@
 {"code":"E0104","column":9,"line":258,"message":"unresolved constant `::OAuth2::AccessToken`","path":"discourse/plugins/discourse-openid-connect/lib/omniauth_open_id_connect.rb","severity":"warning"}
 {"code":"E0104","column":9,"line":26,"message":"unresolved constant `::RRule::Rule`","path":"discourse/plugins/discourse-events/lib/discourse_events/events/rrule_generator.rb","severity":"warning"}
 {"code":"E0104","column":9,"line":26,"message":"unresolved constant `::ZendeskAPI::Client`","path":"discourse/plugins/discourse-zendesk-plugin/lib/discourse_zendesk_plugin/helper.rb","severity":"warning"}
-{"code":"E0104","column":9,"line":26,"message":"unresolved constant `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer`","path":"discourse/plugins/discourse-ai/app/models/embedding_definition.rb","severity":"warning"}
 {"code":"E0104","column":9,"line":269,"message":"unresolved constant `CustomFieldsTestItemCustomField`","path":"discourse/spec/lib/concern/has_custom_fields_spec.rb","severity":"warning"}
 {"code":"E0104","column":9,"line":27,"message":"unresolved constant `DiscourseAi::Tokenizer::MistralTokenizer`","path":"discourse/plugins/discourse-ai/app/models/embedding_definition.rb","severity":"warning"}
 {"code":"E0104","column":9,"line":27,"message":"unresolved constant `MessageBus::Client`","path":"discourse/plugins/voice/spec/services/voice/room_broadcaster_spec.rb","severity":"warning"}

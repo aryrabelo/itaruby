@@ -1,0 +1,165 @@
+mutant	family	sorbet	reason
+method-01	method	HIT	core class kept open (Bundler project)
+method-02	method	HIT	code the checker never visits
+method-03	method	HIT	receiver unknown: project method with no inferred return
+method-04	method	HIT	receiver unknown: method parameter
+method-05	method	HIT	receiver unknown: project method with no inferred return
+method-06	method	MISS	receiver unknown: other expression
+method-07	method	HIT	receiver unknown: other expression
+method-08	method	HIT	receiver unknown: block parameter
+method-09	method	MISS	receiver unknown: core method with no modeled return
+method-10	method	HIT	receiver unknown: project method with no inferred return
+method-11	method	HIT	receiver unknown: method parameter
+method-12	method	HIT	open project class: class-body block
+method-13	method	HIT	receiver unknown: method parameter
+method-14	method	HIT	receiver unknown: project method with no inferred return
+method-15	method	HIT	receiver unknown: block parameter
+method-16	method	HIT	receiver unknown: project method with no inferred return
+method-17	method	MISS	receiver unknown: unresolved constant
+method-18	method	MISS	receiver unknown: block parameter
+method-19	method	HIT	gem: unresolved ancestor
+method-20	method	HIT	core class kept open (Bundler project)
+method-21	method	HIT	receiver unknown: method parameter
+method-22	method	MISS	receiver unknown: method parameter
+method-23	method	HIT	receiver unknown: other expression
+method-24	method	MISS	receiver unknown: block parameter
+method-25	method	HIT	core class kept open (Bundler project)
+method-26	method	HIT	receiver unknown: project method with no inferred return
+method-27	method	HIT	receiver unknown: block parameter
+method-28	method	HIT	receiver unknown: unresolved constant
+method-29	method	HIT	gem: unresolved ancestor
+method-30	method	HIT	receiver unknown: method parameter
+constant-07	constant	HIT	code the checker never visits
+constant-13	constant	HIT	code the checker never visits
+arg_drop-02	arg_drop	MISS	core class kept open (Bundler project)
+arg_drop-03	arg_drop	HIT	open project class: eval/send/dynamic definition
+arg_drop-04	arg_drop	HIT	core class kept open (Bundler project)
+arg_drop-05	arg_drop	HIT	open project class: unmodeled class-body call
+arg_drop-06	arg_drop	HIT	receiver unknown: project method with no inferred return
+arg_drop-07	arg_drop	HIT	gem: unresolved ancestor
+arg_drop-09	arg_drop	HIT	open project class: class-body block
+arg_drop-10	arg_drop	HIT	gem: unresolved ancestor
+arg_drop-11	arg_drop	HIT	open project class: class-body block
+arg_drop-12	arg_drop	HIT	core class kept open (Bundler project)
+arg_drop-13	arg_drop	HIT	core class kept open (Bundler project)
+arg_drop-15	arg_drop	HIT	open project class: class-body block
+arg_drop-16	arg_drop	HIT	open project class: reopens an external class
+arg_drop-18	arg_drop	HIT	open project class: unmodeled class-body call
+arg_drop-19	arg_drop	HIT	receiver unknown: method parameter
+arg_drop-20	arg_drop	MISS	receiver unknown: block parameter
+arg_drop-21	arg_drop	HIT	receiver unknown: project method with no inferred return
+arg_drop-22	arg_drop	HIT	core class kept open (Bundler project)
+arg_drop-25	arg_drop	HIT	core class kept open (Bundler project)
+arg_drop-26	arg_drop	HIT	open project class: reopens an external class
+arg_drop-27	arg_drop	HIT	core class kept open (Bundler project)
+arg_drop-28	arg_drop	HIT	gem: ancestor declared without methods
+arg_drop-30	arg_drop	HIT	core class kept open (Bundler project)
+arg_extra-01	arg_extra	HIT	receiver closed and known
+arg_extra-02	arg_extra	HIT	open project class: eval/send/dynamic definition
+arg_extra-03	arg_extra	MISS	receiver unknown: method parameter
+arg_extra-04	arg_extra	HIT	receiver unknown: other expression
+arg_extra-05	arg_extra	HIT	core class kept open (Bundler project)
+arg_extra-06	arg_extra	HIT	receiver unknown: project method with no inferred return
+arg_extra-07	arg_extra	HIT	open project class: class-body block
+arg_extra-08	arg_extra	MISS	receiver unknown: other expression
+arg_extra-09	arg_extra	HIT	receiver unknown: project method with no inferred return
+arg_extra-10	arg_extra	HIT	open project class: class-body block
+arg_extra-11	arg_extra	HIT	receiver unknown: other expression
+arg_extra-12	arg_extra	HIT	receiver unknown: unresolved constant
+arg_extra-15	arg_extra	HIT	open project class: unmodeled class-body call
+arg_extra-17	arg_extra	HIT	gem: unresolved ancestor
+arg_extra-18	arg_extra	HIT	open project class: unmodeled class-body call
+arg_extra-19	arg_extra	HIT	open project class: unmodeled class-body call
+arg_extra-20	arg_extra	HIT	receiver unknown: other expression
+arg_extra-21	arg_extra	HIT	core class kept open (Bundler project)
+arg_extra-22	arg_extra	HIT	core class kept open (Bundler project)
+arg_extra-23	arg_extra	HIT	open project class: class-body block
+arg_extra-25	arg_extra	HIT	receiver closed and known
+arg_extra-26	arg_extra	HIT	core class kept open (Bundler project)
+arg_extra-27	arg_extra	HIT	open project class: eval/send/dynamic definition
+literal_core-01	literal_core	HIT	receiver unknown: instance variable
+literal_core-02	literal_core	HIT	receiver unknown: project method with no inferred return
+literal_core-03	literal_core	HIT	receiver unknown: project method with no inferred return
+literal_core-04	literal_core	HIT	receiver unknown: other expression
+literal_core-05	literal_core	HIT	core class kept open (Bundler project)
+literal_core-06	literal_core	HIT	receiver unknown: method parameter
+literal_core-07	literal_core	HIT	receiver unknown: project method with no inferred return
+literal_core-08	literal_core	MISS	receiver unknown: project method with no inferred return
+literal_core-09	literal_core	HIT	receiver unknown: other expression
+literal_core-10	literal_core	HIT	receiver unknown: core method with no modeled return
+literal_core-11	literal_core	HIT	receiver unknown: method parameter
+literal_core-12	literal_core	HIT	receiver unknown: block parameter
+literal_core-13	literal_core	HIT	receiver unknown: method parameter
+literal_core-14	literal_core	MISS	open project class: class-body block
+literal_core-15	literal_core	MISS	receiver unknown: block parameter
+literal_core-16	literal_core	HIT	receiver unknown: instance variable
+literal_core-17	literal_core	HIT	code the checker never visits
+literal_core-18	literal_core	HIT	core class kept open (Bundler project)
+literal_core-19	literal_core	HIT	receiver unknown: other expression
+literal_core-20	literal_core	HIT	receiver unknown: other expression
+literal_core-21	literal_core	MISS	receiver unknown: block parameter
+literal_core-22	literal_core	HIT	core class kept open (Bundler project)
+literal_core-23	literal_core	MISS	receiver unknown: block parameter
+literal_core-24	literal_core	HIT	receiver unknown: method parameter
+literal_core-25	literal_core	HIT	receiver unknown: block parameter
+literal_core-26	literal_core	MISS	receiver unknown: other expression
+literal_core-27	literal_core	HIT	receiver unknown: block parameter
+literal_core-28	literal_core	HIT	receiver unknown: project method with no inferred return
+literal_core-29	literal_core	MISS	receiver unknown: project method with no inferred return
+literal_core-30	literal_core	MISS	receiver unknown: method parameter
+literal_sig-01	literal_sig	HIT	receiver closed and known
+literal_sig-02	literal_sig	HIT	receiver closed and known
+literal_sig-03	literal_sig	HIT	open project class: eval/send/dynamic definition
+literal_sig-04	literal_sig	HIT	open project class: class-body block
+literal_sig-05	literal_sig	HIT	core class kept open (Bundler project)
+literal_sig-06	literal_sig	HIT	receiver unknown: block parameter
+literal_sig-07	literal_sig	HIT	receiver closed and known
+literal_sig-08	literal_sig	HIT	receiver closed and known
+literal_sig-09	literal_sig	HIT	open project class: class-body block
+literal_sig-10	literal_sig	HIT	open project class: class-body block
+literal_sig-11	literal_sig	HIT	core class kept open (Bundler project)
+literal_sig-12	literal_sig	HIT	core class kept open (Bundler project)
+literal_sig-13	literal_sig	HIT	open project class: unmodeled class-body call
+literal_sig-14	literal_sig	HIT	gem: ancestor declared without methods
+literal_sig-15	literal_sig	HIT	gem: ancestor declared without methods
+literal_sig-16	literal_sig	HIT	open project class: class-body block
+literal_sig-17	literal_sig	HIT	receiver unknown: method parameter
+literal_sig-18	literal_sig	HIT	receiver closed and known
+literal_sig-19	literal_sig	HIT	gem: unresolved ancestor
+literal_sig-20	literal_sig	HIT	gem: ancestor declared without methods
+literal_sig-22	literal_sig	HIT	core class kept open (Bundler project)
+literal_sig-23	literal_sig	HIT	open project class: class-body block
+literal_sig-24	literal_sig	HIT	core class kept open (Bundler project)
+literal_sig-25	literal_sig	HIT	gem: ancestor declared without methods
+literal_sig-26	literal_sig	HIT	open project class: class-body block
+literal_sig-27	literal_sig	HIT	gem: ancestor declared without methods
+literal_sig-28	literal_sig	HIT	open project class: class-body block
+literal_sig-29	literal_sig	HIT	open project class: method_missing or abstract raise
+literal_sig-30	literal_sig	HIT	core class kept open (Bundler project)
+nil_guard-01	nil_guard	MISS	receiver unknown: method parameter
+nil_guard-03	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-04	nil_guard	HIT	receiver unknown: instance variable
+nil_guard-05	nil_guard	MISS	receiver unknown: method parameter
+nil_guard-06	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-07	nil_guard	MISS	receiver unknown: project method with no inferred return
+nil_guard-08	nil_guard	MISS	receiver unknown: method parameter
+nil_guard-09	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-10	nil_guard	HIT	receiver unknown: method parameter
+nil_guard-11	nil_guard	MISS	receiver unknown: other expression
+nil_guard-13	nil_guard	MISS	receiver unknown: project method with no inferred return
+nil_guard-14	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-15	nil_guard	MISS	receiver unknown: method parameter
+nil_guard-16	nil_guard	MISS	receiver unknown: other expression
+nil_guard-17	nil_guard	HIT	core class kept open (Bundler project)
+nil_guard-18	nil_guard	MISS	receiver unknown: unresolved constant
+nil_guard-19	nil_guard	MISS	receiver unknown: project method with no inferred return
+nil_guard-20	nil_guard	MISS	receiver unknown: other expression
+nil_guard-21	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-22	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-23	nil_guard	HIT	receiver unknown: method parameter
+nil_guard-24	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-25	nil_guard	HIT	code the checker never visits
+nil_guard-26	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-27	nil_guard	HIT	receiver unknown: unresolved constant
+nil_guard-28	nil_guard	HIT	receiver unknown: project method with no inferred return
+nil_guard-30	nil_guard	HIT	receiver unknown: method parameter

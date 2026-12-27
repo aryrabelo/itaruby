@@ -29,8 +29,16 @@ require 'fileutils'
 #                     ArgumentError` (a band-aid being taken off a wound)
 #   single-token-edit a line whose ONLY change is a method-name rename or one
 #                     positional argument added/removed
+#   body              OPT-IN (--signal message,body): the vocabulary, plus
+#                     TypeError/nil wording, appears anywhere in the commit
+#                     message, body included.
+#                     Repos with terse subjects (Homebrew/brew) quote the
+#                     exception there
 #
-# --signal LIST mines only the named signals (comma-separated; default: all).
+# --signal LIST mines only the named signals (comma-separated; default: all
+# but `body`). When only message/body are asked for, git filters the commits
+# first, so a blobless clone fetches just the matching diffs.
+# --since DATE bounds the walk.
 #
 # Dedupe: a merged PR shows up twice with identical hunks — the merge commit
 # and the PR tip commit. One record survives (the descriptive, non-`Merge`
@@ -57,7 +65,7 @@ def die(msg)
   exit 2
 end
 
-usage = 'usage: mine.rb CLONE_PATH ID [--out PATH] [--limit N] [--max-hunks K] [--max-hunk-lines L] [--max-files F]'
+usage = 'usage: mine.rb CLONE_PATH ID [--out PATH] [--limit N] [--signal LIST] [--since DATE] [--max-hunks K] [--max-hunk-lines L] [--max-files F]'
 clone_path = ARGV.shift
 id = ARGV.shift
 die(usage) unless clone_path && id
@@ -66,6 +74,7 @@ die("not a git clone: #{clone_path}") unless File.directory?(File.join(clone_pat
 out_path = File.join(__dir__, 'candidates', "#{id}.jsonl")
 limit = 300
 signals_filter = nil
+since = nil
 max_hunks = 24
 max_files = 50
 max_hunk_lines = 60
@@ -81,12 +90,13 @@ until args.empty?
   when '--max-hunks'       then max_hunks = value.to_i
   when '--max-hunk-lines'  then max_hunk_lines = value.to_i
   when '--signal'          then signals_filter = value.split(',').map(&:strip)
+  when '--since'           then since = value
   when '--max-files'       then max_files = value.to_i
   else die(usage)
   end
 end
 
-KNOWN_SIGNALS = %w[message rescue-removal single-token-edit].freeze
+KNOWN_SIGNALS = %w[message rescue-removal single-token-edit body].freeze
 if signals_filter
   unknown = signals_filter - KNOWN_SIGNALS
   die("unknown signal(s) #{unknown.join(', ')} — known: #{KNOWN_SIGNALS.join(', ')}") unless unknown.empty?
@@ -98,6 +108,7 @@ end
 PRODUCTION_DIRS = %w[
   app lib activerecord activesupport actionpack actionview actionmailer
   activejob activestorage actioncable actionmailbox actiontext railties
+  Library/Homebrew
 ].freeze
 dirs = PRODUCTION_DIRS.select { |d| File.directory?(File.join(clone_path, d)) }
 die("no production paths (#{PRODUCTION_DIRS.join(' ')}) under #{clone_path}") if dirs.empty?
@@ -106,11 +117,12 @@ die("no production paths (#{PRODUCTION_DIRS.join(' ')}) under #{clone_path}") if
 pathspecs = dirs + [':(glob)**/test/**', ':(glob)**/spec/**']
 
 MESSAGE_RE = /NoMethodError|undefined method|NameError|uninitialized constant|ArgumentError|wrong number of arguments|undefined local variable/i.freeze
+BODY_RE = /#{MESSAGE_RE.source}|TypeError|no implicit conversion|for nil|nil:NilClass/i.freeze
 RESCUE_RE = /\brescue\s+(NoMethodError|NameError|ArgumentError)\b/.freeze
 IDENT_RE = /\A[a-zA-Z_][a-zA-Z0-9_]*[?!]?\z/.freeze
 ARG_SHELL_RE = /\A[()\s]*\z/.freeze
 COMMA_ARG_RE = /\A,\s*\S.*\z|\A\S.*,\z/.freeze
-BAD_SEGMENTS = %w[test spec].freeze
+BAD_SEGMENTS = %w[test spec vendor].freeze
 
 production_rb_path = lambda do |path|
   path.end_with?('.rb') && path.split('/').none? { |seg| BAD_SEGMENTS.include?(seg) }
@@ -165,10 +177,14 @@ classify_line_pair = lambda do |removed, added|
 end
 
 # --- stream `git log -p` newest first ----------------------------------------
+text_only = signals_filter && (signals_filter - %w[message body]).empty?
+wants_body = signals_filter&.include?('body')
 cmd = [
   'git', '-C', clone_path, 'log', '--no-color', '-p', '-U0', '--no-renames',
   '--diff-merges=first-parent',
-  '--pretty=format:%x01%H%x01%P%x01%s%x01%b%x02', '--'
+  '--pretty=format:%x01%H%x01%P%x01%s%x01%b%x02',
+  *(text_only ? ['-E', '-i', "--grep=#{(wants_body ? BODY_RE : MESSAGE_RE).source}"] : []),
+  *(since ? ["--since=#{since}"] : []), '--'
 ] + pathspecs
 
 records = []
@@ -196,7 +212,8 @@ process_commit = lambda do |c|
   end
 
   signal =
-    if message_hit    then 'message'
+    if message_hit && !(wants_body && !signals_filter.include?('message')) then 'message'
+    elsif wants_body && "#{c[:subject]}\n#{c[:body].join("\n")}" =~ BODY_RE then 'body'
     elsif rescue_removal then 'rescue-removal'
     elsif single_token_edit then 'single-token-edit'
     else return
@@ -266,7 +283,7 @@ begin
         when /\A\+/
           cur[:hunk][:added] << line[1..] if cur[:hunk] && cur[:hunk][:added].size < max_hunk_lines
         end
-      elsif cur[:body].size < 40
+      elsif cur[:body].size < 400
         cur[:body] << line
       end
     end

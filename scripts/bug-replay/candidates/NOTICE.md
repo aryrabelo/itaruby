@@ -2,7 +2,7 @@
 
 The `candidates/<repo>.jsonl` records in this directory embed short,
 verbatim diff hunks (`removed[]`/`added[]` lines) mined from the git
-history of three public repositories, together with a bug/fix pair
+history of four public repositories, together with a bug/fix pair
 commit subject:
 
 | repo | license | upstream license link |
@@ -10,6 +10,7 @@ commit subject:
 | rails/rails | MIT | <https://github.com/rails/rails/blob/main/MIT-LICENSE> |
 | mastodon/mastodon | AGPL-3.0 | <https://github.com/mastodon/mastodon/blob/main/LICENSE> |
 | discourse/discourse | GPL-2.0 | <https://github.com/discourse/discourse/blob/main/LICENSE.txt> |
+| Homebrew/brew | BSD-2-Clause | <https://github.com/Homebrew/brew/blob/main/LICENSE.txt> |
 
 Every record attributes the excerpt to its exact upstream source: the
 `fix_sha`/`parent_sha` commit shas plus the `files`/`hunks[].path`

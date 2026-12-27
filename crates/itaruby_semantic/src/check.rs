@@ -163,7 +163,7 @@ fn collect_cast_comments(
 /// its body lives in, computed once per file by `file_defs` (so salsa
 /// drops it with the text it came from): with it, `method_return` parses
 /// the one `def` instead of the whole file again.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BodyWalk {
     /// Every def span `find_def_at` finds in the whole-file parse, sorted.
     /// A def it does not find (`private def m`, one inside a block) has

@@ -522,7 +522,8 @@ impl ClassFragment {
 pub struct FileDefs {
     pub fragments: Vec<ClassFragment>,
     /// Lets `check.rs` infer one method's return without parsing this
-    /// whole file again. No index pass reads it.
+    /// whole file again. No index pass reads it. Only `file_defs` fills
+    /// it: no body of an RBI or of the declarations is ever walked.
     pub body_walk: crate::check::BodyWalk,
     /// Malformed `#:` comments: (start, end, message) -> E0105.
     pub sig_errors: Vec<(usize, usize, String)>,
@@ -699,7 +700,11 @@ pub struct FileDefs {
 /// Extract definitions from one file. Depends only on this file's text.
 #[salsa::tracked]
 pub fn file_defs(db: &dyn salsa::Database, file: SourceFile) -> FileDefs {
-    parse_defs_text(file.text(db))
+    let text = file.text(db);
+    let parse = ruby_prism::parse(text.as_bytes());
+    let mut defs = defs_of(text, &parse);
+    defs.body_walk = crate::check::BodyWalk::new(text, &parse);
+    defs
 }
 
 /// A `#:` comment that may be a signature.
@@ -772,10 +777,13 @@ impl<'pr> Visit<'pr> for AttrCallEnds {
 /// embedded RBI text (bead ita-3gs) without needing a fake `SourceFile`
 /// salsa input just to reuse this walk.
 pub fn parse_defs_text(text: &str) -> FileDefs {
-    let parse = ruby_prism::parse(text.as_bytes());
+    defs_of(text, &ruby_prism::parse(text.as_bytes()))
+}
+
+fn defs_of(text: &str, parse: &ruby_prism::ParseResult<'_>) -> FileDefs {
     let line_index = LineIndex::new(text);
 
-    let sig_comments = collect_sig_comments(text, &parse, &line_index);
+    let sig_comments = collect_sig_comments(text, parse, &line_index);
 
     let mut w = DefWalker {
         text,
@@ -828,7 +836,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
     w.outside_singleton_defs
         .extend(scan.unproven_singleton_defs.into_iter().filter(|(_, _, md)| !walked.contains(&md.def_span)));
     FileDefs {
-        body_walk: crate::check::BodyWalk::new(text, &parse),
+        body_walk: crate::check::BodyWalk::default(),
         fragments: w.fragments,
         sig_errors: w.sig_errors,
         core_mixin: w.core_mixin,

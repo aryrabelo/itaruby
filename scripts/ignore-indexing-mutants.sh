@@ -248,7 +248,7 @@ mutant CE-M "$DIS" \
   'the wider map reaches the E0101 softening'
 
 mutant CE-N "$CHK" \
-  '        if self.const_ref_owner(scope, path).is_some_and(|id| self.index.is_opaque_eval_namespace(id)) {' \
+  '        if self.opaque_eval_may_define(scope, path) {' \
   '        if false {' \
   an_unreadable_eval_hides_the_constants_of_its_target_only \
   'an unreadable eval body is ignored'
@@ -264,6 +264,25 @@ mutant CE-P "$IDX" \
   '        if source.as_local_variable_read_node().is_none() {' \
   a_readable_eval_hides_nothing \
   'a readable literal body hides constants too'
+
+mutant CE-Q "$CHK" \
+  '                return self.index.is_opaque_eval_namespace(id);' \
+  '                if self.index.is_opaque_eval_namespace(id) { return true; }' \
+  an_unreadable_eval_reaches_below_and_inside_its_target \
+  'a known namespace no longer decides for itself'
+
+mutant CE-R "$CHK" \
+  '            rest = parent;' \
+  '            rest = parent;
+            if !rest.is_empty() { return false; }' \
+  an_unreadable_eval_reaches_below_and_inside_its_target \
+  'only the immediate parent is asked'
+
+mutant CE-S "$CHK" \
+  '            .and_then(|cref| self.index.resolve_const(&[], cref))' \
+  '            .and_then(|_| None)' \
+  an_unreadable_eval_reaches_below_and_inside_its_target \
+  'code inside the target is not covered'
 
 echo
 echo '--- restore and prove the shipped source is byte-identical'

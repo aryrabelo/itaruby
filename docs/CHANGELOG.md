@@ -10,17 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Constants that exist only at runtime no longer report E0104 (issue #6).
   Homebrew/brew goes from 118 diagnostics to 6; zammad loses 25, mastodon 13
   and discourse 1, all false, and nothing is new on any public corpus. A
-  misspelling beside each of these still warns:
+  misspelling beside each of these still warns, except the last:
   - RSpec's `stub_const("A::B", ...)` covers that exact path in the same
     file. A dynamic name, or a call on another receiver, covers nothing.
   - `REXML::*`, by exact path (rexml 3.4.4), when the project requires the
     file that defines it.
-  - `A::B::C = ...` in a `sorbet/rbi` file proves `A::B::C`, `A::B` and `A`,
-    even when no file has a `module A::B` header.
+  - An unindented `A::B::C = ...` in an RBI file proves `A::B::C`, `A::B`
+    and `A`, even when no file has a `module A::B` header.
   - `.rbi` files kept outside `sorbet/rbi` are read, minus the `--ignore`
     entries of `sorbet/config`. Only E0104 uses them.
-  - `X.module_eval(source)` with a source that is not a literal hides the
-    constants looked up directly in `X`.
+  - `X.module_eval(source)` with a source that is not a literal can define
+    anything under `X`, so an unknown constant there is not reported,
+    misspelled or not.
 - More ways to define a class method from outside its class no longer make
   the call an undefined method (issue #6): `def X.method_missing`, a
   parenthesized receiver (`def (M::A).f`), `def X.m` inside a method body or

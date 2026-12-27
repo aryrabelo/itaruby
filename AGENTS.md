@@ -234,16 +234,17 @@ winning on both.
   other entry matches anywhere, both only on whole names (`foo` never
   `foo.rb`/`foo2/`), compared as text (`./foo` matches nothing). Proof:
   `tests/sorbet_ignore_matching.rs`, mutant IG-G.
-- Evidence that a constant exists only silences E0104 and stays out of
-  `ProjectIndex` and `RbiProject` (learned 2026-12-27, binding).
-  `RbiProject`'s key presence also softens E0101 (`gem_reopens`), so names
-  proven by RBI value writes or by `.rbi` files outside `sorbet/rbi` live in
+- Evidence that only proves a constant exists silences E0104 and nothing
+  else (learned 2026-12-27, binding): the reference types `Unknown` and no
+  class is interned for it. Never add such names to `RbiProject`: its key
+  presence also softens E0101 (`gem_reopens`). Names proven by qualified RBI
+  value writes or by `.rbi` files outside `sorbet/rbi` live in
   `RbiConstProofs`, which only `const_proven_elsewhere` reads. `stub_const`
   covers its own file and exact literal path. Bundled gems come from
   `scripts/gen-stdlib-inventory.rb --gem <name>-<version>`, into
   `declarations/bundled_gem_constants.txt`. That file is generated but not
   yet in the scope of `L2.GENERATED_FILES_ARE_LOCKED`. Proof:
-  `crates/itaruby/tests/const_evidence.rs`, mutants CE-A..CE-P in
+  `crates/itaruby/tests/const_evidence.rs`, mutants CE-A..CE-S in
   `scripts/ignore-indexing-mutants.sh` (gate c1).
 - A code path that turns silence into an error must never read absence of
   evidence as evidence of absence (learned 2026-08-24, binding): a gate that

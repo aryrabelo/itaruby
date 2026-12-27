@@ -24,6 +24,8 @@ fn unresolved(test: &str, files: &[(&str, &str)]) -> Vec<String> {
         .arg(&root)
         .output()
         .expect("run `ita check`");
+    // Warnings alone exit 0, so a crash never reads as silence.
+    assert!(out.status.success(), "ita exited {:?}: {}", out.status, String::from_utf8_lossy(&out.stderr));
     let stdout = String::from_utf8(out.stdout).unwrap();
     stdout
         .lines()
@@ -132,8 +134,9 @@ fn a_commented_rbi_write_proves_nothing() {
     assert_eq!(unresolved("rbi_comment", &files), ["RuboCop::Fak"]);
 }
 
-/// An indented write is relative to its body: `Outer::Inner` exists, a
-/// top-level `Inner` does not.
+/// An indented write is relative to its body, so it must not prove a
+/// top-level `Inner`. It is not read for `Outer::Inner` either: Tapioca
+/// writes the full path at column 0.
 #[test]
 fn an_indented_rbi_write_proves_no_top_level_name() {
     let rbi = "module Outer\n  Inner::Deep::V = T.let(1, Integer)\nend\n";
@@ -182,6 +185,14 @@ fn an_rbi_beside_the_code_does_not_soften_method_errors() {
 fn an_unreadable_eval_hides_the_constants_of_its_target_only() {
     let src = "source = File.read(\"cc\")\nmodule Shim; end\nShim.module_eval(source, \"cc\", 1)\nShim::Cmd\nmodule Other; end\nOther::Cmd\nCmd\n";
     assert_eq!(unresolved("eval_target", &[("a.rb", src)]), ["Other::Cmd", "Cmd"]);
+}
+
+/// The body can create namespaces too, and code inside the target sees its
+/// constants bare. A namespace the project does know decides for itself.
+#[test]
+fn an_unreadable_eval_reaches_below_and_inside_its_target() {
+    let src = "source = File.read(\"cc\")\nmodule Shim\n  module Real; end\n  Bare\n  Made::Inside\n  ::Rooted\nend\nShim.module_eval(source)\nShim::Made::Up\nShim::Real::Typo\n";
+    assert_eq!(unresolved("eval_deep", &[("a.rb", src)]), ["::Rooted", "Shim::Real::Typo"]);
 }
 
 #[test]

@@ -3031,22 +3031,25 @@ impl Checker<'_> {
                 && scope.iter().any(|level| crate::index::rbi_write_proves(&format!("{level}::{path}"), map)))
     }
 
-    /// The project namespace Ruby looks `path`'s last segment up in: the
-    /// written parent, or the innermost cref for a bare name. Both the
-    /// `const_missing` and the unreadable-eval channels ask about it.
-    fn const_ref_owner(&self, scope: &[String], path: &str) -> Option<ClassId> {
+    /// Could a source nobody can read (`Shim.module_eval(source)`) define
+    /// `path`? The namespace asked is the deepest one the project knows on
+    /// the way to `path`: `Shim` for `Shim::Made::Up`, but `Shim::Real` for
+    /// `Shim::Real::Typo`. When not even the first segment is known, it is
+    /// the innermost cref.
+    fn opaque_eval_may_define(&self, scope: &[String], path: &str) -> bool {
         let cbase = path.starts_with("::");
-        let trimmed = path.trim_start_matches("::");
-        match trimmed.rfind("::") {
-            Some(idx) => {
-                let parent = &trimmed[..idx];
-                let scope: &[String] = if cbase { &[] } else { scope };
-                self.index.resolve_const(scope, parent)
+        let lexical: &[String] = if cbase { &[] } else { scope };
+        let mut rest = path.trim_start_matches("::");
+        while let Some((parent, _)) = rest.rsplit_once("::") {
+            if let Some(id) = self.index.resolve_const(lexical, parent) {
+                return self.index.is_opaque_eval_namespace(id);
             }
-            None if cbase => None,
-            // The cref: innermost lexical namespace, already a full path.
-            None => scope.last().and_then(|inner| self.index.resolve_const(&[], inner)),
+            rest = parent;
         }
+        lexical
+            .last()
+            .and_then(|cref| self.index.resolve_const(&[], cref))
+            .is_some_and(|id| self.index.is_opaque_eval_namespace(id))
     }
 
     /// Suppression-only: does a `self.const_missing` hook govern `path`?
@@ -3082,7 +3085,19 @@ impl Checker<'_> {
     /// `Found` here exactly when project code wrote `def self.const_missing`,
     /// never for the inherited default.
     fn const_missing_namespace(&self, scope: &[String], path: &str) -> bool {
-        let Some(pid) = self.const_ref_owner(scope, path) else {
+        let cbase = path.starts_with("::");
+        let trimmed = path.trim_start_matches("::");
+        let owner = match trimmed.rfind("::") {
+            Some(idx) => {
+                let parent = &trimmed[..idx];
+                let scope: &[String] = if cbase { &[] } else { scope };
+                self.index.resolve_const(scope, parent)
+            }
+            None if cbase => None,
+            // The cref: innermost lexical namespace, already a full path.
+            None => scope.last().and_then(|inner| self.index.resolve_const(&[], inner)),
+        };
+        let Some(pid) = owner else {
             return false;
         };
         matches!(
@@ -3107,7 +3122,7 @@ impl Checker<'_> {
         if self.const_missing_namespace(scope, path) {
             return true;
         }
-        if self.const_ref_owner(scope, path).is_some_and(|id| self.index.is_opaque_eval_namespace(id)) {
+        if self.opaque_eval_may_define(scope, path) {
             return true;
         }
         if let Some(map) = self.rbi_map {

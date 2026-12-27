@@ -579,6 +579,16 @@ pub struct FileDefs {
     /// STRING literal — generated Ruby source no parse of this file can
     /// see. See `OpenReason::StringSourceDefined`.
     pub string_source_consts: Vec<String>,
+    /// Constant paths this file hands `RSpec`'s `stub_const("A::B", ...)` as
+    /// a string literal, leading `::` trimmed. The name exists while the
+    /// example runs, so `check_const_ref` keeps E0104 silent on that exact
+    /// path in THIS file only. Never merged into `ProjectIndex`: the
+    /// reference still types `Ty::Unknown` (invariant #1).
+    pub stubbed_consts: Vec<String>,
+    /// Namespaces this file hands a string body no parse can read
+    /// (`CcShim.module_eval(source)`), as `(path as written, nesting at
+    /// the call)`. See `ProjectIndex::opaque_eval_namespaces`.
+    pub opaque_eval_namespaces: Vec<(String, Vec<String>)>,
     /// Value constants assigned at class/module-body or toplevel level
     /// (w12 closure, E0104 did-you-mean): `(qualified name, span)` as
     /// written, e.g. `("Foo::Bar", span-of-BAR)` for `module Foo; Bar = 1`.
@@ -813,6 +823,8 @@ fn defs_of(text: &str, parse: &ruby_prism::ParseResult<'_>) -> FileDefs {
         eval_unknown: false,
         keyed_pollution: Vec::new(),
         string_source_consts: Vec::new(),
+        stubbed_consts: Vec::new(),
+        opaque_eval_namespaces: Vec::new(),
         nested: 0,
         attributed_mixin_edges: Vec::new(),
         core_call_mixins: Vec::new(),
@@ -847,6 +859,8 @@ fn defs_of(text: &str, parse: &ruby_prism::ParseResult<'_>) -> FileDefs {
         keyed_pollution: scan.keyed_pollution,
         outside_singleton_defs: w.outside_singleton_defs,
         string_source_consts: scan.string_source_consts,
+        stubbed_consts: scan.stubbed_consts,
+        opaque_eval_namespaces: scan.opaque_eval_namespaces,
         consts: w.consts,
         requires: w.requires,
         toplevel_consts: w.toplevel_consts,
@@ -1072,6 +1086,10 @@ struct FileScan {
     /// STRING literal in this file — Ruby source the project generates
     /// at runtime and this parse never sees.
     string_source_consts: Vec<String>,
+    /// See `FileDefs::stubbed_consts`.
+    stubbed_consts: Vec<String>,
+    /// See `FileDefs::opaque_eval_namespaces`.
+    opaque_eval_namespaces: Vec<(String, Vec<String>)>,
     /// How many `def`/block bodies deep the walk currently is. Zero plus
     /// an empty `nesting` is TRUE file toplevel — the only place a bare
     /// `include M` really lands on `Object` and a bare `def` really
@@ -1337,6 +1355,8 @@ impl<'pr> Visit<'pr> for FileScan {
         self.note_core_call_mixin(node);
         self.note_refinement(node);
         self.note_opaque_eval(node);
+        self.note_opaque_eval_namespace(node);
+        self.note_stub_const(node);
         self.note_injection(node);
         self.note_define_singleton(node);
         self.note_hidden_call(node);
@@ -1796,6 +1816,43 @@ impl FileScan {
         }
         let keyed_target = target.map(|p| p.trim_start_matches("::").to_string());
         self.note_eval_keyed(node, keyed_target.as_deref(), string_body);
+    }
+
+    /// `RSpec`'s `stub_const("Name", value)`: receiverless (or on `self`),
+    /// first argument a plain string literal, second argument present. A
+    /// symbol, a dynamic or an interpolated name proves nothing, and
+    /// `ActiveSupport`'s `stub_const(mod, :NAME, value)` passes no string
+    /// first. A project's own `def stub_const` does not turn this off: a
+    /// wrapper around `RSpec`'s is as likely as an unrelated helper, and
+    /// where that cannot be told the answer is silence.
+    fn note_stub_const(&mut self, node: &ruby_prism::CallNode<'_>) {
+        if node.name().as_slice() != b"stub_const" || node.receiver().is_some_and(|r| r.as_self_node().is_none()) {
+            return;
+        }
+        let Some(args) = node.arguments() else { return };
+        let args = args.arguments();
+        if args.len() < 2 {
+            return;
+        }
+        if let Some(name) = args.iter().next().and_then(|a| a.as_string_node()) {
+            let name = String::from_utf8_lossy(name.unescaped());
+            self.stubbed_consts.push(name.trim_start_matches("::").to_string());
+        }
+    }
+
+    /// `X.module_eval(<source>)` / `X.class_eval(<source>)` on a literal
+    /// constant, where the source is not a plain string literal: the body
+    /// can define any constant under `X`. A literal body is left alone,
+    /// and so is a receiverless call.
+    fn note_opaque_eval_namespace(&mut self, node: &ruby_prism::CallNode<'_>) {
+        if !matches!(node.name().as_slice(), b"class_eval" | b"module_eval") {
+            return;
+        }
+        let Some(target) = node.receiver().and_then(|r| const_path_str(&r)) else { return };
+        let Some(source) = node.arguments().and_then(|a| a.arguments().iter().next()) else { return };
+        if source.as_string_node().is_none() {
+            self.opaque_eval_namespaces.push((target, self.nesting.clone()));
+        }
     }
 
     /// Which class an eval-family call runs its body in: the receiver if
@@ -5841,6 +5898,10 @@ pub struct ProjectIndex {
     /// the stdlib gate consults this project-wide set, never per-file:
     /// a lib required in one file defines its constants for every file.
     pub requires: FxHashSet<String>,
+    /// Every `FileDefs::opaque_eval_namespaces` in the project, unresolved.
+    /// Suppression-only: read by `is_opaque_eval_namespace` alone, on the
+    /// E0104 path, so the usual project pays nothing for it.
+    opaque_eval_namespaces: Vec<(String, Vec<String>)>,
     /// Reverse index: method name -> every project class whose OWN
     /// fragment declares it as an instance method (bead ita-dqo). Built
     /// once, at the end of `project_index` (`build_methods_by_name`,
@@ -6418,6 +6479,7 @@ fn merge_file_accumulators(index: &mut ProjectIndex, defs: &FileDefs) {
             .push((path.clone(), nesting.clone()));
     }
     index.requires.extend(defs.requires.iter().cloned());
+    index.opaque_eval_namespaces.extend(defs.opaque_eval_namespaces.iter().cloned());
     index.toplevel_consts.extend(defs.toplevel_consts.iter().cloned());
     // Bead ita-54k: first write wins, mirroring `toplevel_consts`/`by_path`.
     for (name, write_nesting, target) in &defs.const_aliases {
@@ -8154,6 +8216,26 @@ pub fn rbi_toplevel_const_declares<S: std::hash::BuildHasher>(name: &str, rbi_ma
                 .fragments
                 .iter()
                 .any(|f| (f.path == "Object" || f.path == "Kernel") && f.consts.iter().any(|c| c == name))
+    })
+}
+
+/// Does an RBI value write prove the NAMESPACE `name` exists: Ruby can only
+/// run `A::B::C = ...` when `A` and `A::B` do? Tapioca writes these at the
+/// full path even when no `module A::B` header survives in any file (brew's
+/// `RuboCop::Cop::VariableForce::Variable::VARIABLE_DECLARATION_TYPES =`).
+/// The written path itself is `rbi_qualified_const_declares`'s. Whole
+/// segments only; suppression-only like its siblings.
+pub fn rbi_write_proves<S: std::hash::BuildHasher>(name: &str, rbi_map: &HashMap<String, Vec<PathBuf>, S>) -> bool {
+    let name = name.trim_start_matches("::");
+    let Some(paths) = rbi_map.get(name) else {
+        return false;
+    };
+    let at_or_above = |owner: &str| owner.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with("::"));
+    paths.iter().any(|path| {
+        rbi_file_defs(path)
+            .qualified_writes
+            .iter()
+            .any(|(owner, _)| at_or_above(owner))
     })
 }
 
@@ -11028,6 +11110,14 @@ impl ProjectIndex {
     }
 
 
+    /// Did the project evaluate source no parse can read inside `id`
+    /// (`CcShim.module_eval(source)`)? Its constants are then unknowable.
+    pub fn is_opaque_eval_namespace(&self, id: ClassId) -> bool {
+        self.opaque_eval_namespaces
+            .iter()
+            .any(|(target, nesting)| self.resolve_const(nesting, target) == Some(id))
+    }
+
     /// Is `name` resolvable as a constant from `scope`? Checks class paths
     /// and plain `CONST = ...` definitions, in each lexical scope and then
     /// in that scope's ancestors — Ruby's real order is lexical nesting
@@ -11349,9 +11439,12 @@ impl ProjectIndex {
 fn stdlib_const_libs() -> &'static HashMap<&'static str, Vec<&'static str>> {
     use std::sync::LazyLock;
     static MAP: LazyLock<HashMap<&'static str, Vec<&'static str>>> = LazyLock::new(|| {
-        const TXT: &str = include_str!("../declarations/stdlib_constants.txt");
+        const STDLIB: &str = include_str!("../declarations/stdlib_constants.txt");
+        // Bundled gems (REXML): same line format, same `require` gate, but
+        // harvested from one pinned gem version by the generator's `--gem`.
+        const BUNDLED: &str = include_str!("../declarations/bundled_gem_constants.txt");
         let mut map: HashMap<&'static str, Vec<&'static str>> = HashMap::new();
-        for line in TXT.lines() {
+        for line in STDLIB.lines().chain(BUNDLED.lines()) {
             if line.starts_with('#') {
                 continue;
             }

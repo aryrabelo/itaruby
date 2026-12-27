@@ -406,6 +406,11 @@ fn check_file_inner(
     checker.operand_locals = checker.scope_operand_locals(None, Some(&parse.node()));
     checker.trusted_collections = trusted_collection_locals(None, Some(&parse.node()));
     checker.opaque_locals = opaque_local_scope(None, Some(&parse.node()));
+    // A `stub_const("X", ...)` proves `X` for its whole file, in either
+    // spelling, the way a `defined?(X)` guard does for its branch.
+    for name in &defs.stubbed_consts {
+        checker.defined_guards.extend([name.clone(), format!("::{name}")]);
+    }
     checker.dark = dark;
     checker.walk_scope(&[], None, false, &parse.node(), &mut env);
     let dark_recs = std::mem::take(&mut checker.dark_recs);
@@ -3069,6 +3074,41 @@ impl Checker<'_> {
             || self.rbi_alias_edge_declares(path, map)
     }
 
+    /// The channels only `RbiConstProofs` can answer: `rbi_fallback_declares`
+    /// over its wider map, then a qualified value write below `path` at one
+    /// of Ruby's lexical spellings.
+    fn rbi_proofs_declare(&self, scope: &[String], path: &str) -> bool {
+        let Some(proofs) = crate::RbiConstProofs::try_get(self.db) else {
+            return false;
+        };
+        let map = proofs.map(self.db);
+        self.rbi_fallback_declares(scope, path, map)
+            || crate::index::rbi_write_proves(path, map)
+            || (!path.starts_with("::")
+                && scope.iter().any(|level| crate::index::rbi_write_proves(&format!("{level}::{path}"), map)))
+    }
+
+    /// Could a source nobody can read (`Shim.module_eval(source)`) define
+    /// `path`? The namespace asked is the deepest one the project knows on
+    /// the way to `path`: `Shim` for `Shim::Made::Up`, but `Shim::Real` for
+    /// `Shim::Real::Typo`. When not even the first segment is known, it is
+    /// the innermost cref.
+    fn opaque_eval_may_define(&self, scope: &[String], path: &str) -> bool {
+        let cbase = path.starts_with("::");
+        let lexical: &[String] = if cbase { &[] } else { scope };
+        let mut rest = path.trim_start_matches("::");
+        while let Some((parent, _)) = rest.rsplit_once("::") {
+            if let Some(id) = self.index.resolve_const(lexical, parent) {
+                return self.index.is_opaque_eval_namespace(id);
+            }
+            rest = parent;
+        }
+        lexical
+            .last()
+            .and_then(|cref| self.index.resolve_const(&[], cref))
+            .is_some_and(|id| self.index.is_opaque_eval_namespace(id))
+    }
+
     /// Suppression-only: does a `self.const_missing` hook govern `path`?
     /// Such a namespace autovivifies constants at runtime — the reference
     /// resolves through the hook and the program runs clean — so its
@@ -3139,10 +3179,16 @@ impl Checker<'_> {
         if self.const_missing_namespace(scope, path) {
             return true;
         }
+        if self.opaque_eval_may_define(scope, path) {
+            return true;
+        }
         if let Some(map) = self.rbi_map {
             if self.rbi_fallback_declares(scope, path, map) {
                 return true;
             }
+        }
+        if self.rbi_proofs_declare(scope, path) {
+            return true;
         }
         // H4: a definition living only in a `sorbet/config`-`--ignore`d
         // file is real at runtime. The wider index is asked "does it

@@ -897,3 +897,40 @@ at all, on 3.4.2 only after one. The first-baseline ledger credited
 
 **TRUE POSITIVES lost: 0.** brew's error set goes 23 -> 5 (B3 5); warnings
 are unchanged. Pure deletion, same check as above.
+
+## Regeneration 2026-12-27 — brew W1-W4: constants that exist only at runtime (issue #6)
+
+Five suppression-only channels, each with a misspelled control beside it
+(`crates/itaruby/tests/const_evidence.rs`): `stub_const`, bundled REXML,
+RBI value writes, `.rbi` files outside `sorbet/rbi`, and
+`X.module_eval(<non-literal>)`.
+
+Measured on m1 (`PUBLIC_COLUMN=m1`, `cargo build --release` exit 0):
+
+| corpus | new | gone |
+|---|---:|---:|
+| rails | 0 | 0 |
+| mastodon | 0 | 13 |
+| discourse | 0 | 1 |
+| zammad | 0 | 25 |
+| brew | 0 | 112 |
+
+### GONE: 151 lines, all E0104, all FALSE POSITIVE
+
+| family | brew | zammad | mastodon | discourse | evidence |
+|---|---:|---:|---:|---:|---|
+| W1 `stub_const` | 77 | 25 | 13 | 0 | checked by script: each line's file stubs that exact literal, in a hook or example whose block encloses the reference |
+| W2 REXML | 15 | 0 | 0 | 1 | `require "rexml/document"` defines all four names (`Document`, `Element`, `XMLDecl`, `UndefinedNamespaceException`) in rexml 3.4.4; discourse requires it at `lib/feed_element_installer.rb:3` |
+| W3 RBI | 12 | 0 | 0 | 0 | `sorbet/rbi/gems/rubocop@1.91.0.rbi`: `RuboCop::NodePattern =` (:4256), `RuboCop::ProcessedSource =` (:4348), `RuboCop::TargetRuby::DEFAULT_VERSION =` (:4562), `RuboCop::Cop::VariableForce::*` (:3973-4019); `rubocops.rbi:4,9` declares `VariableForce::Variable` and `VariableTable` |
+| W4 `Bootsnap` | 4 | 0 | 0 | 0 | `startup/bootsnap.rbi:34` |
+| W4 `Sorbet::Private::Static::ENVClass` | 2 | 0 | 0 | 0 | `extend/ENV.rbi:11-21` |
+| W4 `CcShim::Cmd` | 2 | 0 | 0 | 0 | `test/shims/super/cc_spec.rb:12` evaluates the source of `shims/super/cc` in `CcShim` |
+
+W4b (1 line, `test/stale_lead_maintainer_pr_approval_spec.rb:7`) stays: the
+class lives outside the checked directory and Sorbet reports it too.
+
+**TRUE POSITIVES lost: 0.** Error sets are unchanged on all five. brew goes
+118 -> 6 (5 errors, 1 warning). The planted defects of PR #40, replayed on
+brew with the binaries before and after, give the same hits per family;
+renamed constants stay at 27 of 29. Pure deletion: the baselines keep their
+line order and each sorted set equals the gate's fresh artifact.

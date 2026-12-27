@@ -1,0 +1,31 @@
+# fix_sha	verdict	family	site	reason — read and judged before any checker ran (sample.rb)
+0244c0d8f339385a9b420a0565b17d327bf25b13	excluded	-	-	performance; the NameError was rescued
+e4ad3b26d946d56907e64e767b607f53be73d458	bug	method	activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb:68	the visitor of unprepared connections has no preparable: NoMethodError
+97e689a0d76daf9c208f96832b6d06db9491d569	excluded	-	-	changes which exceptions are swallowed
+2ac67358a3ce6bf528502dd4c141061d261c2ffb	excluded	-	-	changes when method_missing delegates
+e84deb71d2e8a2855aba01bf88a710c8ae5ab1dc	excluded	-	-	month arithmetic out of range: data, not a type
+836b7787f593cd4283d22d9cd1c5c575c8bd8e97	bug	nil	railties/guides/rails_guides/generator.rb:58	render without :locals calls keys on nil: NoMethodError
+4deb88ca2672d536b47bfc5e0477253a3a068601	bug	arity	activestorage/lib/active_storage/service/s3_service.rb:19	callers pass keywords this override does not accept: ArgumentError
+cbd2111c67b1603c97c00ebbd5f6f67e4b24eebd	excluded	-	-	portability of an exception check across Ruby implementations
+dece005f0a8aa1f4210e381efb429eca5d793d91	excluded	-	-	argument validation
+699d2146fc71c9abfe15f1cc0fa0a9a8bfc0f2f3	bug	require	activesupport/lib/active_support/cache.rb:1	cattr_accessor and benchmark used without their requires: NoMethodError
+077540738460d44c1463b3e52d2acb1fed9bc766	excluded	-	-	adds a validation
+196fab9b0dcbdc83e27241678ebb2557ca4e030e	excluded	-	-	feature
+b9600001794eb1d4601f5774b592a068b73fd7b5	excluded	-	-	database transaction state in the console
+d616fec8117ac25753ee23e15ac14261d298ee51	excluded	-	-	adds a validation
+0beacc31b4eea598261391717c250a16d4697e13	bug	nil	activesupport/lib/active_support/cache/mem_cache_store.rb:258	a deserialized entry can be nil: NoMethodError expired?
+afc98eadb892b735a9e40fbd2a9166f15822c569	excluded	-	-	remove_method on one operating system
+4d177d46d95d77e06c88241c3bf809945fbd3a92	excluded	-	-	changes which exceptions are swallowed
+9d2a7f89ee035e0bde5a7eb65a21ab56ac83dd82	bug	nil	actionpack/lib/action_controller/metal/strong_parameters.rb:935	@parameters[key] is nil for a missing key: NoMethodError split
+4037fc83c1ad6655569d630e2c909d846a607705	excluded	-	-	message wording
+7fcc1c3a7d38e2bef2efba51bf5ae0fe211c2afb	bug	nil	activerecord/lib/active_record/associations/preloader/association.rb:208	records can hold nil: NoMethodError []
+fb9806e5d251efa48245a6e553004904d27f99b3	excluded	-	-	the call that raises is in the application schema file, not in this repository
+ccbe02343934956d3bb11c7167e0493f9d8f08fd	excluded	-	-	documentation and tests
+d2642762885d79b330930ea473357f965a0b5581	bug	arity	actioncable/lib/action_cable/remote_connections.rb:48	a braceless hash becomes keywords on Ruby 3: ArgumentError
+2efd780dcb91b9df5eb05ae8b4837602a33c16fc	excluded	-	-	refactor
+a31553c3b968cea958e01d3fc9a8d6591838b012	bug	nil	actionpack/lib/action_controller/test_case.rb:111	content_mime_type is nil: NoMethodError to_sym
+0f048a5c9867b2e991ad540222c8d8188f5a24fc	excluded	-	-	CGI::Session state
+5219aa90083a76832c6691bdef6fe3dc51a69281	excluded	-	-	adds a validation
+f90160c6c1ec457f0b4b01c6fef78146271bc070	bug	arity	actionpack/lib/action_controller/integration.rb:84	the console calls Session.new with no argument: ArgumentError
+9208879d6e3824dda5cf4cdf0d616e6ed5d3240e	excluded	-	-	exception class
+e27bfad6a5f9e9171148226dee7ce51d41731ea7	excluded	-	-	message wording

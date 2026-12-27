@@ -1,0 +1,20 @@
+# fix_sha	verdict	family	site	reason — read and judged before any checker ran (sample.rb)
+09191dee66461fcec7ab8ed906c89410065529b2	bug	arity	app/mailers/user_mailer.rb:14,app/mailers/user_mailer.rb:51	Devise passes an extra positional hash on Ruby 3.2: ArgumentError
+2eaef09166396af3d8367a7d9b7b3b9d4d51103f	excluded	-	-	invalid enum value from the request; the ArgumentError was deliberate
+fcfdeadc04983ab6937df6ce6a04dbe38e33b1a5	excluded	-	-	attribute aliases versus objects deserialized from the cache
+5405bdd344ff140e4e9cf9782770e7180794edec	excluded	-	-	feature removal
+04c566e2e91815923a02943ecaacd0972b3f60cf	bug	arity	lib/mastodon/cli/upgrade.rb:126,lib/mastodon/cli/upgrade.rb:131	both methods need arguments and get none: ArgumentError
+f97a015cf9c7b16f54453e4c121d72587a84bb70	bug	type	app/lib/connection_pool/shared_connection_pool.rb:47	the count keys share the prefix, so an Integer is pushed as a connection: NoMethodError
+45d98959aca118f8f44ca66d7d358354e43c7d4c	bug	nil	app/controllers/api/v1/featured_tags_controller.rb:16	the name parameter can be missing: NoMethodError on nil
+198b59ca3ec45cbf6e73f53e1f39c7204d8a70c9	bug	nil	app/services/activitypub/fetch_featured_collection_service.rb:13	fetch_collection returns nil: NoMethodError []
+ec59166844b04ec416bdbc2612fd8a4364f9dd67	bug	type	app/controllers/api/v1/conversations_controller.rb:48	string keys splatted into symbol keywords: ArgumentError
+befb44a08c6048337f27cf93db453249624e9a34	bug	constant	lib/mastodon/cli/progress_helper.rb:8	HttpLog is a development-only gem: NameError
+433ab0c9a3018393cdd2efc7e0513cb96b942320	bug	nil	app/controllers/api/v1/admin/canonical_email_blocks_controller.rb:61	the email parameter can be missing: NoMethodError on nil
+e8e93b82f11d93fef7ecc02881c449c2e46a5d10	bug	method	app/workers/activitypub/fetch_all_replies_worker.rb:81	RuntimeError(...) is a call to a method that does not exist: NoMethodError
+040555be7f0c301f3b0b372e1de5fe2ed1b1d420	bug	nil	app/services/activitypub/fetch_featured_tags_collection_service.rb:21	collection_items returns nil: NoMethodError filter_map
+9c80b16401e7606cbd7eb2bf3af32c18953d1d3f	excluded	-	-	feature
+d9c6f70cc6063a7f49f3d2e17042e03ac11f1fa1	excluded	-	-	missing validation of a request parameter
+991796172ad37381399396bd8ac11e70f9d59d99	bug	nil	app/lib/entity_cache.rb:29	uncached stays nil when nothing is missing from the cache: NoMethodError []
+81e4e65610932841750bdbef8d96961165b8eb0c	excluded	-	-	cleanup
+fbf95216c55adac8af18bc709b4e3f456641013a	bug	nil	app/lib/link_details_extractor.rb:104	the parsed JSON array can hold null: NoMethodError []
+5e1d0f339bfb6f74e71a84c1d7a33f6818187c0a	excluded	-	-	refactor

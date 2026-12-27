@@ -1,0 +1,103 @@
+# fix_sha	verdict	family	site	reason — read and judged before any checker ran (sample.rb)
+04a2c994e5d1f3887768935c457d57e4599f2f87	excluded	-	-	merge commit of #18333; same change as bb20b3c720, excluded there
+f4692ddb4066a6220a7216601633db6f5aaeee9d	bug	type	Library/Homebrew/dev-cmd/audit.rb:317	problem is an Array of problems: Array#[] with a Symbol raises TypeError
+2809678f7762e20ba332bf92a5ad6b1e289bbada	bug	type	Library/Homebrew/extend/ENV/shared.rb:351	sig returns Symbol, the block returns the String key: sorbet-runtime TypeError
+17ada6847dc6d72d20b33ad96d696c5160df75ac	bug	type	Library/Homebrew/cli/parser.rb:530	non_options nested unsplatted; start_with? is then called on an Array: NoMethodError
+16dff1d87b342440e06e7c344a60bee1a233e04c	excluded	-	-	deliberate change of which exception a missing make variable raises
+0c7bc6dc33fc91a0c59958cefddd3dc5d579fb89	bug	require	Library/Homebrew/cmd/deps.rb:195	Cask::Cask.all lives in cask/cask, never required: NoMethodError
+92b5c0c1991e12f761bf6d65b696b7c21ea91890	bug	require	Library/Homebrew/cmd/uses.rb:137	Cask::Cask.all lives in cask/cask, never required: NoMethodError
+0af1ce866c5ac9890ffdde67210e5f063ee0b6fc	bug	require	Library/Homebrew/utils/github/api.rb:140	Etc used without require "etc": NameError
+bb20b3c720e59d5ef6b2a86c8e98a8d6e828b07a	excluded	-	-	intermittent TypeError inside IO.popen that the author attributes to Ruby itself
+94a80a5db13df6525ef12448e229297c096ca7bd	bug	require	Library/Homebrew/cask/audit.rb:219,Library/Homebrew/cask/audit.rb:229	Homebrew::Install methods used without require "install": NoMethodError
+a923f2766191e00a95ae92ed28fa97cdc64686a2	excluded	-	-	RuboCop upgrade; no reported exception in the changed code
+8bee0555b96cc7a6e44c02bb9318a1acffd3ee46	bug	method	Library/Homebrew/cask/info.rb:39,Library/Homebrew/utils/analytics.rb:248	plain CLI::Args has no analytics? once OpenStruct is gone: NoMethodError
+219e9788292ccdb6b2ace83417c28ca56a3b8295	bug	require	Library/Homebrew/dev-cmd/generate-cask-ci-matrix.rb:275,Library/Homebrew/dev-cmd/generate-cask-ci-matrix.rb:311	Cask::CaskLoader used without its require: NameError
+5f9182c340541ceb9dd7527d9cf062e44f444d06	bug	require	Library/Homebrew/reinstall.rb:67	FormulaInstaller only half loaded; new(2 args) hits BasicObject#initialize: ArgumentError
+c0a519c9f0407df3d5216bcfeba8ccb8ef73a53b	bug	require	Library/Homebrew/api.rb:14	Homebrew::DownloadQueue in a type alias, its require skipped: NameError
+a1bf42cc891f172cdd05f8e10cc162a111edf8b9	excluded	-	-	the sig was too narrow for callers in another repository (homebrew-core formulae)
+fa384b7cc381f234d2c18010458fccd7eba201f0	excluded	-	-	the sig was too narrow for callers in another repository (homebrew-core formulae)
+70ffcab40666084fa8216fb0f3f47b6812abeb7e	bug	require	Library/Homebrew/cask/dsl/caveats.rb:95,Library/Homebrew/cask/utils.rb:18	MacOS is only loaded on macOS; the line also runs on Linux: NameError
+4b85b24531897582b5d4a732d1f80367b6a93b57	excluded	-	-	merge commit of the same bug as 5310c5e730
+524ddf38a828a269255cce052e5b36fd8fbd6aff	bug	nil	Library/Homebrew/livecheck/output.rb:93,Library/Homebrew/livecheck/output.rb:95	a skipped resource has no :meta/:version: NoMethodError on nil
+48dfc8169068b91d9a99d8bbb930777dfadf48ab	excluded	-	-	the sig was too narrow for callers in another repository (LLVM formulae)
+ea72daf7bbd0bc73280ff8140a1af5aaf370d782	bug	method	Library/Homebrew/upgrade.rb:282	deps are Dependency objects, which have no bottled?: NoMethodError
+0cdb79d66552eb5fe6dc43625d142055a0ac8e08	bug	require	Library/Homebrew/bump.rb:24	Tap used in a T::Struct prop without require "tap": NameError
+9cf5334469c2f75eec5c21f19564ee15bf8da4dd	excluded	-	-	load path of the debug gem in the test environment
+3c321838eef25fcf96b3125c86ce58c5ea4a22b2	bug	type	Library/Homebrew/formula_auditor.rb:56	options[:tap_audit] is a boolean, T.let says TapAuditor: sorbet-runtime TypeError
+11d6785beab1eed09de63ab9b122d4f01b8566e0	bug	require	Library/Homebrew/formula_versions.rb:60	Utils::Backtrace used without its require: NameError
+575cb0263cb1428c63b9428bbd913ffde83bd317	bug	constant	Library/Homebrew/dev-cmd/determine-test-runners.rb:49,Library/Homebrew/dev-cmd/determine-test-runners.rb:96	MacOS is not defined on the generic OS: NameError
+3e96918feb9ff537472119a88747deeef2cd0227	bug	require	Library/Homebrew/cmd/tap-info.rb:153	Cask::CaskLoader never loaded by tap-info: NameError, hidden by a bare rescue
+67c333ec0ad0cf0bf0db78f3ccc6424197d4aa64	bug	nil	Library/Homebrew/livecheck/strategy/xorg.rb:141	match_data[:content] is nil when the request fails: NoMethodError empty?
+e28b5091b3d8a1d891dcd3935f4f3ccf4ea6a0ce	bug	require	Library/Homebrew/dev-cmd/dispatch-build-bottle.rb:39,Library/Homebrew/dev-cmd/dispatch-build-bottle.rb:50	Tap and Utils::Bottles used without their requires: NameError
+1a00b1063b35414f326eb606bea9c74137ca07ad	bug	nil	Library/Homebrew/cask/upgrade.rb:67	cask.version is nil on an unsupported OS: NoMethodError latest?
+f7fe111430014dce9909c00540b87b02518cf7e3	bug	nil	Library/Homebrew/utils/curl.rb:125	"".split(...)[1..] is nil for empty headers: NoMethodError to_h
+812f953d39ed1e60520044fa6f79f6b4e81fc8d7	excluded	-	-	behaviour change for an empty homepage; nothing raises
+f44edfc399f69c8ccf8c4cd2dcdaf4d77ffa3943	excluded	-	-	typing refactor
+2becdcad4aa2ca113c4953f4dc53f403b75db76c	bug	nil	Library/Homebrew/cask/config.rb:91	a null section in the JSON is nil: NoMethodError reject
+2723d57d48e491c4391165fe4869a64f6d2c8fac	bug	nil	Library/Homebrew/cleanup.rb:104	Regexp.escape(nil) for a cask with no version: TypeError
+85ea7f26f38618753deb09b7e8e9013725a3c8b3	bug	constant	Library/Homebrew/dev-cmd/unbottled.rb:242	MacOS::Xcode does not resolve in this scope: NameError
+08df2c40307293fe6cc04752bb60d145bc0fcdf3	bug	require	Library/Homebrew/cmd/nodenv-sync.rb:32,Library/Homebrew/cmd/pyenv-sync.rb:32,Library/Homebrew/cmd/rbenv-sync.rb:32,Library/Homebrew/keg.rb:443	FileUtils and PkgVersion used without their requires: NameError
+00de9cdccda58d5cbb1134a16378af419c2a43df	excluded	-	-	require loop: the constant exists but the load order is circular
+ea07d7755d7201849ae29d35bfa9800de7561ed7	excluded	-	-	thread race on a shared refcount
+5a8c0dfd4fbec3bb39033859872e51ec5a97d9b4	bug	type	Library/Homebrew/test_bot/test_cleanup.rb:104,Library/Homebrew/test_bot/test_cleanup.rb:105	a Pathname passed where the sig says String: sorbet-runtime TypeError
+74a84a0d12ac782b02b18572ccbc65906c44c574	bug	require	Library/Homebrew/tap.rb:1276,Library/Homebrew/tap.rb:1285	Homebrew::API used without require "api": NameError
+31a831ae11817c226d40d6dd0e70180bc32b8a5b	bug	nil	Library/Homebrew/utils/github.rb:64	tap is nil for a formula outside a tap: NoMethodError full_name
+12920cf96c6f7076607f50e158d6f10823e96a33	bug	method	Library/Homebrew/extend/ENV/shared.rb:261	ohai left Kernel and its mixin is not included here: NoMethodError
+ae06033afaecc15742b22199df0bb2999630bce3	bug	require	Library/Homebrew/dev-cmd/bump.rb:142,Library/Homebrew/dev-cmd/bump.rb:147	Repology used without its require: NameError
+085827f6051d081fc87afb5af1c7667b0ef55867	excluded	-	-	arity of livecheck blocks written in other repositories
+4b83521061c7c859d9750baafe0273c963f2c8ea	bug	require	Library/Homebrew/dev-cmd/irb.rb:10	Formula in a sig evaluated before require "formula": NameError
+2a04bc99230b9eac5137c5fc498e9342226c9161	bug	nil	Library/Homebrew/rubocops/cask/variables.rb:54,Library/Homebrew/rubocops/cask/variables.rb:55,Library/Homebrew/rubocops/class.rb:57	the missing else branch / first argument is nil: NoMethodError
+2f9f648261a30e84c3075bb240e0ef7bdb85fb27	excluded	-	-	changes the superclass of a deliberate exception
+4e5152d8d38dd0f776f601b98779d15ee6592320	excluded	-	-	typing refactor
+7cfa544aec72e059d8f6d48ca7d540708a29ad2a	excluded	-	-	makes a method_missing in casks of another repository louder
+b792a4f645b613ba7e9337777dabbfd92dbfc3a5	bug	nil	Library/Homebrew/formula.rb:1662	nil reaches popen_read as an argument: TypeError no implicit conversion
+942f419a48426d14a1b49d35f343cbe00a583e71	bug	nil	Library/Homebrew/resource_auditor.rb:149	match returns nil when the remote has no HEAD ref: NoMethodError []
+6f813eba13da7ad8625a05cd9645917ce248414f	bug	method	Library/Homebrew/diagnostic.rb:548,Library/Homebrew/diagnostic.rb:550	Pathname#git_default_origin_branch? was removed: NoMethodError
+d58339ae0daf2d1c52647331346aa7f77119fdde	excluded	-	-	adds a validation
+32f98088f8710c20cd313429f3b06cc93b1de3de	bug	require	Library/Homebrew/search.rb:61	Descriptions in a default argument before its require: NameError
+bffb470c57422a6922afaec41cf5c595b9d8495c	bug	type	Library/Homebrew/download_strategy.rb:102,Library/Homebrew/unpack_strategy.rb:99,Library/Homebrew/unpack_strategy.rb:126	ref_type is a Symbol, the sig says String: sorbet-runtime TypeError
+13e3f704c93f77ae3f356096bae18c951ce11f87	bug	nil	Library/Homebrew/cask/audit.rb:606	details[:file] is nil when curl fails: NoMethodError include?
+3bfe7e5aa1bac717f365b019b08e125af46c494f	bug	nil	Library/Homebrew/rubocops/resource_requires_dependencies.rb:22	a resource call can have no arguments: NoMethodError on nil
+3dd87e6d17a6c79228dd77bc774bf8b92ea323da	bug	require	Library/Homebrew/dev-cmd/prof.rb:26	FileUtils used without its require: NameError
+9567d57e396d1fe5d013c3872bc7bcda18eee6c0	bug	require	Library/Homebrew/service.rb:458	Utils::Service used without its require: NameError
+45171dde8dc570dffa4096cc0275f75c8c580209	bug	require	Library/Homebrew/dev-cmd/pr-upload.rb:47	Formulary is loaded without Formula: NameError
+a9e88acab4c7287b0706723f1bd71638aadfe845	bug	require	Library/Homebrew/dev-cmd/cat.rb:44	to_paths needs Formula, never required: NameError
+5ab32eeadb85d1ced0fc6ea558a919bdfdb7748e	excluded	-	-	the sig was too narrow for callers in another repository (formula tests)
+4527cf27051cfecbf2eb88f02ac67468b32d89a5	excluded	-	-	typing refactor
+d9581e1089127a33f25b7b4eea29fd6e669d79b7	bug	require	Library/Homebrew/dev-cmd/contributions.rb:628	Tap used without require "tap": NameError
+885e406a34d92c0b3b81c3e4087fac2bb85168d3	excluded	-	-	static override error fixed before anything ran; no exception reported
+8775465872320429c43a7f13ca543a529f3859a7	excluded	-	-	removes hand-written type checks in favour of sorbet-runtime
+0b668797ec85defc7ec26d73500d5868b1e933a1	bug	method	Library/Homebrew/cmd/leaves.rb:47	Keg has no installed_as_dependency (Tab does): NoMethodError
+9ab570c8f856e045fc062571ae02dd9d4d8ee803	excluded	-	-	respond_to_missing? contract; nothing raises
+d62dbea71ebbdfb18a7a538903d7b8014c0beb44	excluded	-	-	typing refactor
+f387c7f0b24d83bebe0fc38cc0d3f74af1fd8e85	bug	require	Library/Homebrew/formulary.rb:267	DeprecateDisable used without its require: NameError
+944bac4f4801223a57b26689cbbfd7a1e3e8fa42	excluded	-	-	changes a deliberate method_missing policy
+01ce8e319cc9e8b45a597197f4767e7cca4775d1	bug	nil	Library/Homebrew/cask/audit.rb:852,Library/Homebrew/cask/audit.rb:855,Library/Homebrew/cask/audit.rb:864	depends_on_min_os and cask_min_os are nil without a macOS requirement: NoMethodError
+1a6568b56647cabba45d64bd1feea4c465c15cda	bug	require	Library/Homebrew/cmd/update-report.rb:591	Cask::Migrator used without its require: NameError
+1edb0a95a9c3b9e1650324c44c36c597766124f6	excluded	-	-	performance refactor
+c86097556c65b49f89c7d94017ba26a907a74ed7	bug	type	Library/Homebrew/utils/curl.rb:648	a repeated header is an Array: Array#[](Regexp, 1) raises TypeError
+1f2abf3e7eafaaee6cc3bd349d438cc47e58d920	bug	require	Library/Homebrew/dev-cmd/update-maintainers.rb:38	Hash#slice! needs an ActiveSupport require: NoMethodError
+d04ddb8bf4432163db7355e69a7320035f0f70e7	excluded	-	-	depends on git failing inside the sandbox
+ff45c2822fa789fccb342d6fcf9341e4a7955de5	excluded	-	-	the nil comes from a case over credentials; the raising line is not identifiable from the commit alone
+870ca8bc975bd6f0338858225f5b55f175433e41	excluded	-	-	typing refactor
+4245f8852e0f0aa8c3dc4d87c1d5f5193db592a6	excluded	-	-	const_source_location with a runtime string that is no constant name
+5310c5e730ef33843d7aac82e544b55c0d11ba1f	bug	method	Library/Homebrew/install.rb:330	FormulaInstaller has no name: NoMethodError
+d775a2ae589067d466c9aefce2aa3695a10ab6e8	excluded	-	-	moves a method; nothing raises
+cafcaad3d117de09ef53b34b4785377ec0d5cecb	bug	require	Library/Homebrew/cask/audit.rb:945,Library/Homebrew/cask/audit.rb:947	MachO used without require "macho": NameError
+d73e581bc3a35767159a4198658fb695fa931876	excluded	-	-	the shape of an HTTP 404 body
+e11f797f25d6b9f9b01f4cc4d83c9559c41b3d63	bug	nil	Library/Homebrew/utils/github.rb:325,Library/Homebrew/utils/github/api.rb:329	open_graphql returns nil when the API is disabled: NoMethodError []
+ecdd45e73e503a46319d1c5b70f4a342a15fe6d8	excluded	-	-	the sig was too narrow for callers in another repository (formula tests)
+6f6cc6f16b15011f96fc0dd9c82f887b547c7a27	excluded	-	-	adds a validation
+93c3775147cef16768331b1af221e37bf9db78fb	bug	type	Library/Homebrew/dev-cmd/pr-pull.rb:166,Library/Homebrew/dev-cmd/pr-pull.rb:164	a GitRepository used as a path String: TypeError no implicit conversion
+ffb108fa17647d3c75f8857932517cc2c3d1f8b5	bug	require	Library/Homebrew/utils/github.rb:727	the sig names BumpCaskPr::Args, not loaded: NameError
+9d5f4e8ed5b7826d3f8bc5baf3a66d64db22c101	bug	type	Library/Homebrew/install.rb:301,Library/Homebrew/upgrade.rb:75	the rescue returns the value of ofail, which survives compact: NoMethodError
+1f633dafd820d2f077dc1a814f3e7fb830d6cd59	bug	require	Library/Homebrew/cmd/info.rb:82	Utils::Analytics used without its require: NameError
+f3a68b616c75b306d7b6b7be31f731ce2ab843a4	excluded	-	-	@stream&.tty? already handles nil; the commit is a cleanup
+23f8cb9f4acc83949037ce8f6c95067e9cc49629	excluded	-	-	Time.parse rejects a date string: data, not a type
+612fec47f38a6b1afedc6e51177ff3044744833a	excluded	-	-	the nil is raised inside a cask of another repository
+3364e519b5bebb136ad9606d6af42f4171691bfd	bug	method	Library/Homebrew/dev-cmd/bump-formula-pr.rb:440	a String version was passed in; String has no null?: NoMethodError
+a96fb77e286e7c7dd1834acf2cc496194774711d	bug	require	Library/Homebrew/description_cache_store.rb:82	FormulaVersions used without its require: NameError
+1007141e8f41ba4c9acfb24c182a85f2eea13778	excluded	-	-	Etc.getgrgid raising ArgumentError depends on the host
+38410f543207d707acdb3781f762a0b94d3d0c8c	bug	nil	Library/Homebrew/dev-cmd/bump-cask-pr.rb:213	old_cask.version is nil when no on_system block applies: NoMethodError latest?
+6597ee6fd3a21a20f6f96d5e0d3a63745dc989c5	bug	nil	Library/Homebrew/livecheck/strategy/sparkle.rb:194	content is nil when the request fails; the sig says String: TypeError
+a2e966c186e0dcdbae0ff17b05e0f752bf7c7f8a	bug	require	Library/Homebrew/livecheck/strategy/xml.rb:56	REXML::Document in a sig before its require: NameError

@@ -30,7 +30,8 @@ require 'fileutils'
 #   single-token-edit a line whose ONLY change is a method-name rename or one
 #                     positional argument added/removed
 #   body              OPT-IN (--signal message,body): the vocabulary, plus
-#                     TypeError/nil wording, appears in the commit BODY.
+#                     TypeError/nil wording, appears anywhere in the commit
+#                     message, body included.
 #                     Repos with terse subjects (Homebrew/brew) quote the
 #                     exception there
 #
@@ -64,7 +65,7 @@ def die(msg)
   exit 2
 end
 
-usage = 'usage: mine.rb CLONE_PATH ID [--out PATH] [--limit N] [--max-hunks K] [--max-hunk-lines L] [--max-files F]'
+usage = 'usage: mine.rb CLONE_PATH ID [--out PATH] [--limit N] [--signal LIST] [--since DATE] [--max-hunks K] [--max-hunk-lines L] [--max-files F]'
 clone_path = ARGV.shift
 id = ARGV.shift
 die(usage) unless clone_path && id
@@ -177,11 +178,12 @@ end
 
 # --- stream `git log -p` newest first ----------------------------------------
 text_only = signals_filter && (signals_filter - %w[message body]).empty?
+wants_body = signals_filter&.include?('body')
 cmd = [
   'git', '-C', clone_path, 'log', '--no-color', '-p', '-U0', '--no-renames',
   '--diff-merges=first-parent',
   '--pretty=format:%x01%H%x01%P%x01%s%x01%b%x02',
-  *(text_only ? ['-E', '-i', "--grep=#{BODY_RE.source}"] : []),
+  *(text_only ? ['-E', '-i', "--grep=#{(wants_body ? BODY_RE : MESSAGE_RE).source}"] : []),
   *(since ? ["--since=#{since}"] : []), '--'
 ] + pathspecs
 
@@ -210,8 +212,8 @@ process_commit = lambda do |c|
   end
 
   signal =
-    if message_hit    then 'message'
-    elsif signals_filter&.include?('body') && "#{c[:subject]}\n#{c[:body].join("\n")}" =~ BODY_RE then 'body'
+    if message_hit && !(wants_body && !signals_filter.include?('message')) then 'message'
+    elsif wants_body && "#{c[:subject]}\n#{c[:body].join("\n")}" =~ BODY_RE then 'body'
     elsif rescue_removal then 'rescue-removal'
     elsif single_token_edit then 'single-token-edit'
     else return

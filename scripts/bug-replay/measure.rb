@@ -118,15 +118,17 @@ def sorbet_binary(version)
 end
 
 # "path:line: message https://srb.help/NNNN". The closing count must be there
-# and must match, so a crash or an unread format never passes for silence.
+# and match, and the exit status must agree with it, so a crash or an unread
+# format never passes for silence.
 def sorbet(root)
-  out, = run(sorbet_binary(sorbet_version(root)), '--color=never', chdir: root)
+  out, status = run(sorbet_binary(sorbet_version(root)), '--color=never', chdir: root)
   diags = out.each_line.filter_map do |line|
     m = line.match(%r{\A([^\s:][^:]*):(\d+): (.*) https://srb\.help/(\d+)}) or next
     Diag.new(m[1].delete_prefix('./'), m[2].to_i, "#{m[4]} #{m[3]}")
   end
   count = out.include?('No errors! Great job.') ? 0 : out[/^Errors: (\d+)/, 1]&.to_i
   die("sorbet in #{root}: read #{diags.size} errors, it reports #{count.inspect}: #{out.lines.last}") unless count == diags.size
+  die("sorbet in #{root}: #{status} with #{count} errors") unless status.exited? && status.success? == count.zero?
   diags
 end
 
@@ -217,13 +219,16 @@ def time
   binary = sorbet_binary(sorbet_version(root))
   puts "tree: brew #{PLANTED_SHA}; sorbet-static #{sorbet_version(root)}; load before: #{`uptime`[/load.*/]}"
   runs = { 'ita' => [ITA, 'check', '--format=json', '.'], 'sorbet' => [binary, '--color=never'] }
-  runs.each_value { |cmd| Open3.capture2e(*cmd, chdir: root) }
+  # The warmup also proves that both invocations work: each dies on a failure.
+  ita(root)
+  sorbet(root)
   walls = Hash.new { |h, k| h[k] = [] }
   10.times do
     runs.each do |tool, cmd|
       start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      Open3.capture2e(*cmd, chdir: root)
+      _, status = Open3.capture2e(*cmd, chdir: root)
       walls[tool] << (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start)
+      die("#{tool}: #{status} while timing") unless status.exited? && status.exitstatus < 126
     end
   end
   walls.each { |tool, w| puts format('%-7s median %.2f s  min %.2f  max %.2f  (10 runs)', tool, w.sort[4..5].sum / 2, w.min, w.max) }

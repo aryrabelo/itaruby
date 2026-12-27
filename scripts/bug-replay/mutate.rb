@@ -97,11 +97,25 @@ Definition = Struct.new(:required, :optional, :open, :keywords, :names, :types)
 # Collects definitions with the sig above each, and names that some other
 # mechanism defines (attr_*, delegate, alias, define_method, T::Struct props).
 class DefinitionIndex < Prism::Visitor
-  attr_reader :defs, :opaque
+  attr_reader :defs, :opaque, :on_nil
 
   def initialize
     @defs = Hash.new { |h, k| h[k] = [] }
     @opaque = {}
+    @on_nil = {}
+    super
+  end
+
+  # Reopenings that nil answers through.
+  NIL_CHAIN = %w[NilClass Object Kernel BasicObject].freeze
+
+  def visit_class_node(node)
+    nil_methods(node)
+    super
+  end
+
+  def visit_module_node(node)
+    nil_methods(node)
     super
   end
 
@@ -141,6 +155,12 @@ class DefinitionIndex < Prism::Visitor
 
   private
 
+  def nil_methods(node)
+    return unless NIL_CHAIN.include?(node.constant_path.slice.delete_prefix('::')) && node.body.is_a?(Prism::StatementsNode)
+
+    node.body.body.each { |n| @on_nil[n.name.to_s] = true if n.is_a?(Prism::DefNode) }
+  end
+
   def symbols(node, &block)
     yield node.unescaped if node.is_a?(Prism::SymbolNode) || node.is_a?(Prism::StringNode)
     node.compact_child_nodes.each { |c| symbols(c, &block) }
@@ -167,11 +187,12 @@ class DefinitionIndex < Prism::Visitor
                                             keywords, names, types)
   end
 
-  # `sig { ...params(a: X)... }` -> {"a" => "X"}; WithoutRuntime and
-  # `.checked` sigs are never enforced, so they type nothing here.
+  # `sig { ...params(a: X)... }` -> {"a" => "X"}; WithoutRuntime,
+  # `.checked(:never)` and `.checked(:tests)` sigs are not always enforced, so
+  # they type nothing here.
   def read_sig(node)
     return unless node.is_a?(Prism::CallNode) && node.name == :sig && node.block.is_a?(Prism::BlockNode)
-    return Sig.new(nil, false) if node.receiver || node.block.slice.include?('.checked')
+    return Sig.new(nil, false) if node.receiver || node.block.slice.match?(/\.checked\(:(never|tests)\)/)
 
     params = {}
     call = node.block.body&.body&.first
@@ -386,13 +407,16 @@ class Points < Prism::Visitor
   end
 
   def nil_guard(node, name)
-    return unless node.safe_navigation? && !NIL_ANSWERS[name] && !INDEX.opaque.key?("nil.#{name}")
+    return unless node.safe_navigation? && !NIL_ANSWERS[name]
     return if name.end_with?('=')
 
-    add('nil_guard', node, node.call_operator_loc, '.', "#{node.receiver.slice.lines.first.strip} can be nil, and nil has no #{name}: NoMethodError")
+    add('nil_guard', node, node.call_operator_loc, '.', "#{node.receiver.slice.lines.first.strip} can be nil, and nil has no #{name}: NoMethodError",
+        void: INDEX.on_nil[name])
   end
 
-  def add(family, node, loc, text, why, range: nil)
+  # `void` points stay in the pool and are skipped when drawn: taking them out
+  # would reshuffle a draw that was registered before the results were seen.
+  def add(family, node, loc, text, why, range: nil, void: false)
     return if @muted.positive?
 
     start, stop = range || [loc.start_offset, loc.end_offset]
@@ -401,7 +425,7 @@ class Points < Prism::Visitor
     @found << {
       'family' => family, 'path' => @path, 'start' => start, 'stop' => stop, 'text' => text,
       'lines' => [node.location.start_line, last.end_line], 'why' => why,
-      'line' => @src.byteslice(0, start).count("\n") + 1
+      'line' => @src.byteslice(0, start).count("\n") + 1, 'void' => void ? true : false
     }
   end
 end
@@ -416,6 +440,7 @@ FAMILIES.each_with_index do |family, index|
   pool = all.select { |c| c['family'] == family }.sort_by { |c| [c['path'], c['start'], c['stop'], c['text']] }
   taken = {}
   drawn = pool.shuffle(random: Random.new(SEED + index)).select do |c|
+    next if c.delete('void')
     next if !every_point && (taken.size >= per_family || taken[c['path']])
 
     src = SOURCES.fetch(c['path'])

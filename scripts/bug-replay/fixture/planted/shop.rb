@@ -6,6 +6,10 @@
 # `# never` must yield no candidate of the family they name.
 require "pathname"
 
+class NilClass
+  def shop_blank = true
+end
+
 module Shop
   SHOP_RATE = 3
 
@@ -41,6 +45,7 @@ cart.shop_price("tea", Shop::SHOP_RATE)
 cart.shop_label("tea")
 cart.shop_owner&.length
 cart.shop_owner&.to_s # never: nil_guard
+cart.shop_owner&.shop_blank # never: nil_guard
 cart.shop_total(1) # never: arg_drop arg_extra
 cart.shop_any(1) # never: arg_drop arg_extra
 cart.shop_quiet

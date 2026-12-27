@@ -152,8 +152,8 @@ if $PROGRAM_NAME == __FILE__
   mutants = File.readlines(File.join(HERE, 'mutations', 'brew.jsonl')).map { |l| JSON.parse(l) }.to_h { |m| [m['id'], m] }
   missed = File.readlines(File.join(HERE, 'measured', 'planted.tsv'), chomp: true).drop(1).map { |l| l.split("\t") }
                .reject { |r| r[3].start_with?('HIT') }
-  # Four copies of the tree, because every probe rewrites a file.
-  tree = checkout('brew', PLANTED_SHA)
+  # Four copies of the whole checkout, because every probe rewrites a file.
+  checkout('brew', PLANTED_SHA)
   queue = Queue.new
   missed.each { |m| queue << m }
   queue.close
@@ -161,10 +161,10 @@ if $PROGRAM_NAME == __FILE__
   4.times.map do |n|
     copy = File.join(WORK, "why-#{n}")
     FileUtils.rm_rf(copy)
-    FileUtils.cp_r(tree, copy)
+    FileUtils.cp_r(File.join(WORK, 'brew'), copy)
     Thread.new do
       while (id, = queue.pop)
-        found[id] = reason(copy, mutants.fetch(id))
+        found[id] = reason(File.join(copy, ROOTS['brew']), mutants.fetch(id))
         warn "#{id} #{found[id]}"
       end
       FileUtils.rm_rf(copy)

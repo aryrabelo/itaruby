@@ -219,7 +219,7 @@ fi
 say 'miner body — only --signal body reads commit bodies, and git filters first'
 printf '# third\n' >>"$MREPO/app/invoice.rb"
 git -C "$MREPO" add app && git -C "$MREPO" commit -qm 'Tidy comment' -m 'It raised undefined method x for nil.'
-for want in 'message,body:body,message' 'message:message'; do
+for want in 'message,body:body,message' 'message:message' 'body:body,body'; do
   ruby "$HERE/mine.rb" "$MREPO" selftest-miner --signal "${want%%:*}" --out "$SCRATCH/miner/body.jsonl" 2>/dev/null
   got=$(ruby -rjson -e 'puts File.readlines(ARGV[0]).map { |l| JSON.parse(l)["signal"] }.join(",")' "$SCRATCH/miner/body.jsonl")
   if [[ $got == "${want#*:}" ]]; then pass "miner --signal ${want%%:*} -> $got"; else fail "miner --signal ${want%%:*}: got ${got:-<none>}"; fi
@@ -236,6 +236,8 @@ bad_sample() { # NAME RUBY_EDIT (ARGV: the discourse tsv, sample.rb)
 bad_sample swapped 'l = File.readlines(ARGV[0]); l[1], l[2] = l[2], l[1]; File.write(ARGV[0], l.join)'
 bad_sample dropped 'l = File.readlines(ARGV[0]); l.pop; File.write(ARGV[0], l.join)'
 bad_sample unjudged 'l = File.readlines(ARGV[0]); l[1] = l[1].split("\t").first + "\tbug\t-\t-\t\n"; File.write(ARGV[0], l.join)'
+bad_sample wide 'l = File.readlines(ARGV[0]); l[1] = l[1].chomp + "\textra\n"; File.write(ARGV[0], l.join)'
+bad_sample line-zero 's = File.read(ARGV[0]); File.write(ARGV[0], s.sub(/\.rb:\d+/, ".rb:0"))'
 bad_sample reseeded 's = File.read(ARGV[1]); File.write(ARGV[1], s.sub("20_261_226", "20_261_227"))'
 
 say 'mutate — Ruby raises on every planted defect, and never on the fixture itself'
@@ -292,18 +294,19 @@ say 'measure — a crashed Sorbet is never silence, and line drift is never a ne
 FAKE=$SCRATCH/clones/sorbet-static/9.9.9/gems/sorbet-static-9.9.9/libexec/sorbet
 mkdir -p "$(dirname "$FAKE")" "$SCRATCH/fake-root"
 printf '    sorbet-static (9.9.9-universal-darwin)\n' >"$SCRATCH/fake-root/Gemfile.lock"
-fake_sorbet() { # NAME OUTPUT WANTED
+fake_sorbet() { # NAME OUTPUT WANTED EXIT
   local got
   printf '%s\n' "$2" >"$SCRATCH/fake-output.txt"
-  printf '#!/bin/sh\ncat "%s"\n' "$SCRATCH/fake-output.txt" >"$FAKE"
+  printf '#!/bin/sh\ncat "%s"\nexit %s\n' "$SCRATCH/fake-output.txt" "$4" >"$FAKE"
   chmod +x "$FAKE"
   got=$(BUG_REPLAY_CLONES=$SCRATCH/clones ruby -r "$HERE/measure.rb" -e 'puts sorbet(ARGV[0]).size' "$SCRATCH/fake-root" 2>/dev/null) || got=died
   if [[ $got == "$3" ]]; then pass "sorbet $1 -> $got"; else fail "sorbet $1: expected $3, got $got"; fi
 }
-fake_sorbet 'clean' 'No errors! Great job.' 0
-fake_sorbet 'one error' $'a.rb:3: Method `x` does not exist https://srb.help/7003\nErrors: 1' 1
-fake_sorbet 'crash' 'Segmentation fault' died
-fake_sorbet 'unread errors' $'a.rb:3: Method `x` does not exist https://srb.help/7003\nErrors: 2' died
+fake_sorbet 'clean' 'No errors! Great job.' 0 0
+fake_sorbet 'clean banner, failed exit' 'No errors! Great job.' died 1
+fake_sorbet 'one error' $'a.rb:3: Method `x` does not exist https://srb.help/7003\nErrors: 1' 1 1
+fake_sorbet 'crash' 'Segmentation fault' died 139
+fake_sorbet 'unread errors' $'a.rb:3: Method `x` does not exist https://srb.help/7003\nErrors: 2' died 1
 drift=$(ruby -r "$HERE/measure.rb" -e '
   a = [Diag.new("a.rb", 3, "k")]
   puts [added(a, [Diag.new("a.rb", 9, "k")]).size, added(a, a + [Diag.new("a.rb", 9, "k")]).map(&:line), added(a, []).size].flatten.join(",")')

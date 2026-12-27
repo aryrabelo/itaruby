@@ -94,8 +94,8 @@ versioned set, and it is what any "itaruby vs Sorbet" number must come from.
 
 ```sh
 cargo build --release --locked --target-dir target
-ruby scripts/bug-replay/measure.rb all             # rewrites measured/*.tsv
-ruby scripts/bug-replay/why.rb                     # why itaruby missed each planted defect
+ruby scripts/bug-replay/measure.rb all             # writes real.tsv, noise.tsv, planted.tsv
+ruby scripts/bug-replay/why.rb                     # writes silence.tsv, from planted.tsv
 ruby scripts/bug-replay/measure.rb all --compare   # a second run must say "same as measured/"
 ```
 
@@ -113,11 +113,19 @@ Sorbet that brew pinned until 2024 is x86_64 only.
   pinned brew tree by `mutate.rb`; `brew-excluded.tsv` lists the doubtful
   ones. They correct the bias below.
 - `measured/` — one row per pair and per mutant, both checkers.
+  `real-silence.tsv` is written by hand: `nil` and `require` by family, the
+  rest by reading each site with the probe of `why.rb`.
+
+The brew pairs were mined with `mine.rb <clone> brew --signal message,body
+--since 2021-01-01`.
 
 **The bias of the real pairs.** brew runs Sorbet in CI, so a bug Sorbet
 reports rarely reaches `main`: brew's history is what Sorbet let through.
 The real pairs favour itaruby. The planted defects have no such filter, but
-`literal_sig` is defined by a `sig`, which favours Sorbet.
+`literal_sig` is defined by a `sig`, which favours Sorbet, and it raises only
+where sorbet-runtime is on (brew: developers and its own tests). No mutant is
+executed inside brew: that its line raises follows from the family's rule,
+which the selftest executes on a fixture, and from reading each one.
 
 ### Result of 2026-12-26 (itaruby `51e3cd9`)
 
@@ -153,7 +161,7 @@ No mutant is caught by itaruby and missed by Sorbet.
 |---|---:|---:|
 | new diagnostics on fixed code, touched files (brew pairs) | 0 | 0 |
 | diagnostics on the clean brew tree | 118 (5 errors, 113 warnings) | 4 |
-| wall time on brew, median of 10 (Apple M5, load 4 to 8) | 0.99 s | 0.28 s |
+| wall time on brew, median of 10 (Apple M5, load 3) | 0.99 s | 0.28 s |
 
 The 118 are false positives by the ledger in `scripts/public-baseline/`. The
 4 are one spec whose class lives outside the checked directory; itaruby warns

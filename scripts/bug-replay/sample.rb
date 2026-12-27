@@ -50,10 +50,11 @@ def problems(id)
   got = rows(id)
   out = []
   out << "#{id}: shas differ from the draw" unless got.map(&:first) == want
-  got.each do |sha, verdict, family, site, reason|
-    ok = reason.to_s.length > 5 &&
+  got.each do |row|
+    sha, verdict, family, site, reason = row
+    ok = row.size == 5 && reason.length > 5 &&
          case verdict
-         when 'bug' then FAMILIES.include?(family) && site =~ /\A[^\s,]+\.rb:\d+(,[^\s,]+\.rb:\d+)*\z/
+         when 'bug' then FAMILIES.include?(family) && site =~ /\A[^\s,]+\.rb:[1-9]\d*(,[^\s,]+\.rb:[1-9]\d*)*\z/
          when 'excluded' then family == '-' && site == '-'
          end
     out << "#{id}: #{sha[0, 10]} is not judged" unless ok

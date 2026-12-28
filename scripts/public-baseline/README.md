@@ -957,3 +957,18 @@ warnings the same names already gave: 18 lines gone, none new.
 mastodon and brew are unmoved. **TRUE POSITIVES lost: 0**; no error line
 moved. Each `sort -u` set equals the fresh output of the release binary,
 line by line.
+
+## Regeneration 2026-12-28 — a reopened Ruby module keeps its own methods
+
+`module X` naming a core or stdlib module now counts as a reopening, as
+`class X` already did. 8 E0101 lines gone, none new, every one read and
+FALSE POSITIVE:
+
+| corpus | gone | lines |
+|---|---:|---|
+| brew | 5 | `to_a`, `map` and `any?` on `Options` at `options/options.rb:75` (twice), `89`, `94`, `106`: the class includes `Enumerable` and defines `each`; brew reopens `Enumerable` in `extend/enumerable.rb` |
+| zammad | 3 | family Z4, `Kernel.silence_warnings`: ActiveSupport's `module_function`; zammad reopens `Kernel` in `lib/core_ext/kernel.rb` |
+
+rails, mastodon and discourse are unmoved. **TRUE POSITIVES lost on clean
+code: 0.** The cost shows on planted defects: a misspelled method on a class
+that includes a module the project reopens is now silent.

@@ -3,7 +3,7 @@
 //! counts every needle without building).
 //! No Sorbet runtime, generated RBI refresh, or private corpus is required.
 
-use itaruby_semantic::{check_file, ClosedWorld, Db, Diagnostic, ProjectFiles, RbiProject, SourceFile};
+use itaruby_semantic::{check_file, ClosedWorld, Db, Diagnostic, ProjectFiles, RbiProject, SourceFile, TrustSigs};
 
 fn check(name: &str, source: &str, rbi: Option<&str>) -> Vec<Diagnostic> {
     let db = Db::default();
@@ -5220,4 +5220,85 @@ fn mixin_into_an_anonymous_object_takes_module_contracts_off() {
         assert_eq!(accused(&format!("anonymous-module-{i}"), "", outside), 0, "{outside}");
         assert_eq!(accused(&format!("anonymous-singleton-{i}"), "self.", outside), 1, "control: {outside}");
     }
+}
+
+const TRUST_CLASS: &str = "class TrustScale\n  extend T::Sig\n  sig { params(n: Integer).returns(Integer) }\n  def self.grow(n) = n\n  sig { returns(Integer) }\n  def self.size = \"big\"\nend\nTrustScale.grow(\"x\")\nT.let(\"y\", Integer)\n";
+
+fn trusting(name: &str, source: &str, trust: bool) -> Vec<(String, String)> {
+    let db = Db::default();
+    let file = SourceFile::new(&db, format!("trust-{name}.rb").into(), source.to_owned());
+    ProjectFiles::new(&db, vec![file]);
+    ClosedWorld::new(&db, true);
+    if trust {
+        TrustSigs::new(&db, true);
+    }
+    check_file(&db, file).iter().map(|d| (d.code.to_owned(), d.message.clone())).collect()
+}
+
+const UNPROVEN: &str = "(declared type; the runtime is not proven to enforce it)";
+
+/// Each of these makes every sig inert; `--trust-sigs` checks them anyway
+/// and says the program may still run.
+#[test]
+fn trusted_sigs_accuse_where_the_runtime_is_unproven() {
+    for (i, unproven) in [
+        "module T::Sig\n  def sig(*) = nil\nend\n",
+        "T::Configuration.default_checked_level = :never\n",
+        "def patch(k, name) = k.define_method(name) { 1 }\n",
+        "def patch(k) = k.define_method(:is_a?) { |_| true }\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let source = format!("{TRUST_CLASS}{unproven}");
+        assert_eq!(trusting(&format!("off{i}"), &source, false).iter().filter(|d| d.0 == "E0103" || d.0 == "E0109").filter(|d| !d.1.contains("T.let")).count(), 0, "{unproven}");
+        let on = trusting(&format!("on{i}"), &source, true);
+        let codes: Vec<&str> = on.iter().map(|d| d.0.as_str()).filter(|c| *c != "E0104").collect();
+        assert_eq!(codes, ["E0109", "E0103", "E0103"], "{unproven}: {on:?}");
+        assert!(on.iter().filter(|d| d.0 != "E0104").all(|d| d.1.ends_with(UNPROVEN)), "{on:?}");
+    }
+}
+
+#[test]
+fn trusted_sigs_change_nothing_where_the_runtime_is_proven() {
+    let off = trusting("proven-off", TRUST_CLASS, false);
+    assert_eq!(off.iter().filter(|d| d.0 != "E0104").count(), 3, "{off:?}");
+    assert_eq!(off, trusting("proven-on", TRUST_CLASS, true));
+}
+
+/// Trust is in the declaration, never in which method runs: one that names
+/// the method it redefines still takes its sig off, and only a literal is
+/// ever judged.
+#[test]
+fn trusted_sigs_keep_every_other_guard() {
+    let source = format!("{TRUST_CLASS}def patch(k) = k.define_method(:grow) {{ |n| n }}\n");
+    let on = trusting("named", &source, true);
+    assert!(!on.iter().any(|d| d.1.contains("grow")), "{on:?}");
+    assert!(on.iter().any(|d| d.1.contains("size")), "{on:?}");
+    let source = format!("{}T::Configuration.default_checked_level = :never\nx = [\"x\"].first\nTrustScale.grow(x)\n", TRUST_CLASS.replace("TrustScale.grow(\"x\")\n", ""));
+    let on = trusting("inferred", &source, true);
+    assert!(!on.iter().any(|d| d.1.contains("grow")), "{on:?}");
+}
+
+/// A project adding a method to a module Ruby ships does not own its other
+/// methods. Every line here runs clean on MRI.
+#[test]
+fn reopened_ruby_module_keeps_its_own_methods() {
+    for (i, source) in [
+        "module Enumerable\n  def cb = 1\nend\nclass Bag\n  include Enumerable\n  def each = yield(1)\nend\nBag.new.to_a\n",
+        "module Enumerable\nend\nclass Bag\n  include Enumerable\n  def each = yield(1)\nend\nBag.new.to_a\n",
+        "module Enumerable\n  def cb = 1\nend\nclass Bag\n  extend Enumerable\n  def self.each = yield(1)\nend\nBag.to_a\n",
+        "module Comparable\n  def cb = 1\nend\nclass Bag\n  include Comparable\n  def <=>(o) = 0\nend\nBag.new.clamp(Bag.new, Bag.new)\n",
+        "module Math\n  def cb = 1\nend\nclass Bag\n  include Math\n  def go = sqrt(4)\nend\nBag.new.go\n",
+        "require \"fileutils\"\nmodule FileUtils\n  def cb = 1\nend\nclass Bag\n  include FileUtils\n  def go = pwd\nend\nBag.new.go\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let found = trusting(&format!("module{i}"), source, false);
+        assert!(!found.iter().any(|d| d.0 == "E0101"), "{source}: {found:?}");
+    }
+    // The project's own module is still fully known.
+    let own = trusting("module-own", "module TrustOwn\n  def cb = 1\nend\nclass Bag\n  include TrustOwn\nend\nBag.new.zork\n", false);
+    assert!(own.iter().any(|d| d.0 == "E0101"), "{own:?}");
 }

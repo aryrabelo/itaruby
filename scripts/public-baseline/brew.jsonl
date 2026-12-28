@@ -1,6 +1,1 @@
-{"code":"E0101","column":36,"line":75,"message":"undefined method `to_a` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
-{"code":"E0101","column":50,"line":75,"message":"undefined method `to_a` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
-{"code":"E0101","column":5,"line":89,"message":"undefined method `map` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
-{"code":"E0101","column":5,"line":94,"message":"undefined method `any?` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
-{"code":"E0101","column":30,"line":106,"message":"undefined method `to_a` for `Options`","path":"brew/Library/Homebrew/options/options.rb","severity":"error"}
 {"code":"E0104","column":16,"line":7,"message":"unresolved constant `StaleLeadMaintainerPrApproval`","path":"brew/Library/Homebrew/test/stale_lead_maintainer_pr_approval_spec.rb","severity":"warning"}

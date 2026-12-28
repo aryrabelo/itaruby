@@ -447,6 +447,8 @@ pub struct ClassFragment {
     /// annotation: it defines nothing). First-reason-wins cannot answer
     /// that, so the Tapioca open-world surface reads this instead.
     pub body_unreadable: bool,
+    /// What this body may do to its own `def`s after writing them.
+    pub rewrites: Rewrites,
     /// `self.table_name = ...` as written in this fragment, if any.
     pub table_name: Option<TableNameDecl>,
     /// This fragment was NOT written by a `class`/`module` keyword: it
@@ -507,6 +509,7 @@ impl ClassFragment {
             open: false,
             open_reason: None,
             body_unreadable: false,
+            rewrites: Rewrites::default(),
             table_name: None,
             mixes_in_class_methods: Vec::new(),
             declared_owner_required: false,
@@ -515,6 +518,40 @@ impl ClassFragment {
             hook_installs_opaque: false,
             hook_base_singleton: Vec::new(),
         }
+    }
+}
+
+/// What may replace a `def` of a class that is open: asked only by
+/// `ProjectIndex::definition_is_proven`, which counts arguments against a
+/// `def` an open class writes. Absence of a name is never read from here.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Rewrites {
+    /// Something defines names nobody can read, or the class has a body
+    /// this index did not read: no `def` of the class is proven.
+    pub any: bool,
+    /// Every name the class body spells outside its `def`s as a symbol or
+    /// a string (`memoize :h`), or defines in a block.
+    pub names: FxHashSet<String>,
+}
+
+impl Rewrites {
+    /// Does the body spell `name`, or a name a macro derives it from
+    /// (`flag :ready` may define `ready?`, `reset_ready` or `ready_at`)?
+    fn spells(&self, name: &str) -> bool {
+        let bare = name.trim_end_matches(['?', '!', '=']);
+        self.names.iter().any(|n| {
+            let n = n.trim_end_matches(['?', '!', '=']);
+            !n.is_empty()
+                && bare.match_indices(n).any(|(at, _)| {
+                    bare[..at].chars().next_back().is_none_or(|c| c == '_')
+                        && bare[at + n.len()..].chars().next().is_none_or(|c| c == '_')
+                })
+        })
+    }
+
+    fn merge(&mut self, other: &Rewrites) {
+        self.any |= other.any;
+        self.names.extend(other.names.iter().cloned());
     }
 }
 
@@ -2727,6 +2764,12 @@ impl DefWalker<'_> {
             Some(self.fragments.len() - 1)
         };
         self.walk_stmts(scope, nesting, frag_idx, in_singleton, node);
+        // A closed body made no call this walk does not model.
+        if let Some(i) = frag_idx.filter(|&i| self.fragments[i].open) {
+            let mut scan = RewriteScan { found: std::mem::take(&mut self.fragments[i].rewrites), blocks: 0 };
+            scan.visit(node);
+            self.fragments[i].rewrites = scan.found;
+        }
     }
 
     /// Mark fragment `i` open for `reason` (bead ita-anc). First-reason-wins
@@ -2803,6 +2846,7 @@ impl DefWalker<'_> {
         };
         if !self_is_the_class {
             self.open_class(i, OpenReason::DynamicDefineMethod);
+            self.fragments[i].rewrites.names.insert(lit.name);
             return;
         }
         let mut md = MethodDef::synthetic(lit.name, lit.required, span);
@@ -2975,6 +3019,7 @@ impl DefWalker<'_> {
             let mut frag = ClassFragment::new(path, is_module, nest);
             frag.open = true;
             frag.open_reason = Some(OpenReason::BlockNestedDefinition);
+            frag.rewrites.any = true;
             frag.body_unreadable = true;
             self.fragments.push(frag);
         }
@@ -3657,16 +3702,21 @@ impl DefWalker<'_> {
                         || body_text.contains("def ")
                         || body_text.contains("def\n")
                         || body_text.contains("def\t")
+                        || body_text.contains(if treated_as_singleton { "prepend" } else { "extend" })
                     {
                         let defs = dynamic_defs_in_body(
                             &def,
                             self.text,
                             self.line_index,
                             self.sig_comments,
+                            treated_as_singleton,
                         );
                         for (target, reason) in defs.opens {
                             match target {
-                                DefTarget::Enclosing => self.open_class(i, reason),
+                                DefTarget::Enclosing => {
+                                    self.open_class(i, reason);
+                                    self.fragments[i].rewrites.any = true;
+                                }
                                 DefTarget::Named(path) => {
                                     let oi = self.fragment_idx_for(&path, nesting);
                                     self.open_class(oi, reason);
@@ -3704,6 +3754,7 @@ impl DefWalker<'_> {
                         // `EmotionDashboardReport.fetch_data`, defined in
                         // a plain-yield block inside `def self.register!`
                         // this filing.
+                        self.fragments[i].rewrites.any |= if treated_as_singleton { defs.prepends } else { defs.extends };
                         for nd in defs.nested_defs {
                             let nested_name = nd.md.name.clone();
                             if nested_name == "method_missing" || nested_name == "respond_to_missing?" {
@@ -3713,6 +3764,7 @@ impl DefWalker<'_> {
                                 self.fragments[i].singleton_methods.push(nd.md);
                             } else if nd.receiver_self {
                                 self.open_class(i, OpenReason::NestedDefOwner);
+                                self.fragments[i].rewrites.names.insert(nested_name);
                             } else {
                                 self.fragments[i].methods.push(nd.md);
                             }
@@ -5171,12 +5223,16 @@ fn dynamic_defs_in_body(
     text: &str,
     line_index: &LineIndex,
     sig_comments: &SigComments,
+    self_is_the_class: bool,
 ) -> BodyDefs {
     struct Scan<'pr> {
         found: BodyDefs,
         text: &'pr str,
         line_index: &'pr LineIndex,
         sig_comments: &'pr SigComments,
+        /// Inside a block that defines methods elsewhere.
+        elsewhere: bool,
+        self_is_the_class: bool,
     }
     impl Scan<'_> {
         fn note(&mut self, target: DefTarget, reason: OpenReason) {
@@ -5198,10 +5254,19 @@ fn dynamic_defs_in_body(
         /// what keeps a half-literal `attr_accessor :a, b` from filing
         /// `a` while its own blanket is the honest answer.
         fn consume(&mut self, node: &ruby_prism::CallNode<'_>) -> bool {
+            if node.receiver().is_none_or(|r| r.as_self_node().is_some()) {
+                self.found.prepends |= node.name().as_slice() == b"prepend";
+                self.found.extends |= node.name().as_slice() == b"extend";
+            }
             let Some(target) = body_def_target(node) else { return false };
             let names_its_target = matches!(target, DefTarget::Named(_));
             match body_def_reason(node) {
                 Some(reason) => self.note(target, reason),
+                // Defined elsewhere, so no name of this class. In an
+                // instance body the literal below only opens the class, and
+                // that stays: closing it accuses names a gem puts on
+                // `Object` (canvas-lms' `delay`).
+                None if self.elsewhere && self.self_is_the_class && !names_its_target => {}
                 None => {
                     for lit in body_def_literals(node) {
                         self.found.literals.push((target.clone(), lit));
@@ -5216,7 +5281,10 @@ fn dynamic_defs_in_body(
             if self.consume(node) {
                 return;
             }
+            let saved = self.elsewhere;
+            self.elsewhere |= block_defines_elsewhere(node);
             ruby_prism::visit_call_node(self, node);
+            self.elsewhere = saved;
         }
 
         /// Bead ita-nst: a `def` KEYWORD nested anywhere in the body
@@ -5228,7 +5296,15 @@ fn dynamic_defs_in_body(
         /// filing rules only read `receiver_self` and the def itself's
         /// data. Recursion continues — defs inside defs run under the
         /// same self-binding rules.
+        ///
+        /// A `def` in a block that runs on another object is not a method
+        /// of the enclosing class: an anonymous class keeps it (rails'
+        /// `Class.new(ActiveSupport::TestCase) do def fixture ...`), and an
+        /// eval block hands it to an object no index position names.
         fn visit_def_node(&mut self, node: &ruby_prism::DefNode<'pr>) {
+            if self.elsewhere {
+                return;
+            }
             let md = build_method_def(
                 node,
                 self.text,
@@ -5250,6 +5326,8 @@ fn dynamic_defs_in_body(
         text,
         line_index,
         sig_comments,
+        elsewhere: false,
+        self_is_the_class,
     };
     ruby_prism::Visit::visit(&mut scan, &body);
     scan.found
@@ -5266,6 +5344,123 @@ struct BodyDefs {
     /// order — the walker files them per the self-binding rules in
     /// `walk_stmt`'s `Node::DefNode` arm.
     nested_defs: Vec<NestedDef>,
+    /// The body calls `prepend`, or `extend`, on its own `self`. On a class
+    /// the first puts a module in front of the class's `def`s; on an
+    /// instance the second does.
+    prepends: bool,
+    extends: bool,
+}
+
+/// Does this call's block define methods on something other than the class
+/// around it: the class a `Class.new { ... }` builds, or whatever object
+/// `instance_eval` and its siblings run it on? A plain `yield` does not
+/// (run on MRI: `[1].each { def x; end }` defines `x` on the class).
+fn block_defines_elsewhere(node: &ruby_prism::CallNode<'_>) -> bool {
+    if node.block().is_none_or(|b| b.as_block_node().is_none()) {
+        return false;
+    }
+    let id = node.name();
+    let name = id.as_slice();
+    is_eval_name(name)
+        || node.receiver().and_then(|r| const_path_str(&r)).is_some_and(|receiver| {
+            matches!(
+                (receiver.trim_start_matches("::"), name),
+                ("Class" | "Module" | "Struct", b"new") | ("Data", b"define")
+            )
+        })
+}
+
+/// Reads one OPEN class body for `Rewrites`. A `def` written directly in
+/// the body is the definition being asked about; everything else that
+/// spells a name may hand that name to a call this index does not model.
+struct RewriteScan {
+    found: Rewrites,
+    blocks: u32,
+}
+
+impl RewriteScan {
+    fn literal(&mut self, bytes: &[u8]) {
+        self.found.names.insert(String::from_utf8_lossy(bytes).into_owned());
+    }
+
+    /// Calls that take a name and leave its method alone.
+    fn keeps_named_methods(call: &ruby_prism::CallNode<'_>) -> bool {
+        call.receiver().is_none()
+            && (is_visibility_macro(call)
+                || is_sig_call_or_def(&call.as_node())
+                || (call.name().as_slice() == b"alias_method" && !Self::defines_unread_name(call))
+                || matches!(call.name().as_slice(), b"require" | b"require_relative" | b"private_constant" | b"public_constant")
+                || defines_no_method(&String::from_utf8_lossy(call.name().as_slice())))
+    }
+
+    /// Can this call define a name the body does not spell?
+    fn defines_unread_name(call: &ruby_prism::CallNode<'_>) -> bool {
+        let args: Vec<Node<'_>> = call.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default();
+        Self::defines_unread_name_with(call.name().as_slice(), &args)
+    }
+
+    fn defines_unread_name_with(name: &[u8], args: &[Node<'_>]) -> bool {
+        match name {
+            b"eval" => true,
+            b"include" | b"extend" => false,
+            b"prepend" => !args.iter().all(|a| const_path_str(a).is_some()),
+            // The body asks for its own methods: whatever it does with
+            // them, it names none.
+            b"instance_methods" | b"public_instance_methods" | b"private_instance_methods" | b"instance_method" => {
+                args.first().is_none_or(|a| literal_method_name(a).is_none())
+            }
+            b"send" | b"public_send" | b"__send__" => match args.first().and_then(literal_method_name) {
+                Some(inner) => Self::defines_unread_name_with(inner.as_bytes(), &args[1..]),
+                None => true,
+            },
+            b"define_method" | b"define_singleton_method" => {
+                args.first().is_none_or(|a| literal_method_name(a).is_none())
+            }
+            _ if is_definer_name(name) => args
+                .iter()
+                .any(|a| literal_method_name(a).is_none() && a.as_keyword_hash_node().is_none()),
+            _ => false,
+        }
+    }
+}
+
+impl<'pr> Visit<'pr> for RewriteScan {
+    fn visit_class_node(&mut self, _: &ruby_prism::ClassNode<'pr>) {}
+    fn visit_module_node(&mut self, _: &ruby_prism::ModuleNode<'pr>) {}
+    fn visit_alias_method_node(&mut self, _: &ruby_prism::AliasMethodNode<'pr>) {}
+
+    fn visit_def_node(&mut self, node: &ruby_prism::DefNode<'pr>) {
+        if self.blocks > 0 {
+            self.literal(node.name().as_slice());
+        }
+    }
+
+    fn visit_block_node(&mut self, node: &ruby_prism::BlockNode<'pr>) {
+        self.blocks += 1;
+        ruby_prism::visit_block_node(self, node);
+        self.blocks -= 1;
+    }
+
+    fn visit_symbol_node(&mut self, node: &ruby_prism::SymbolNode<'pr>) {
+        self.literal(node.unescaped());
+    }
+
+    fn visit_string_node(&mut self, node: &ruby_prism::StringNode<'pr>) {
+        self.literal(node.unescaped());
+    }
+
+    /// A computed symbol is a name nobody can read.
+    fn visit_interpolated_symbol_node(&mut self, _: &ruby_prism::InterpolatedSymbolNode<'pr>) {
+        self.found.any = true;
+    }
+
+    fn visit_call_node(&mut self, node: &ruby_prism::CallNode<'pr>) {
+        if Self::keeps_named_methods(node) {
+            return;
+        }
+        self.found.any |= Self::defines_unread_name(node);
+        ruby_prism::visit_call_node(self, node);
+    }
 }
 
 /// One nested `def` keyword found by the body scanner (bead ita-nst).
@@ -5791,6 +5986,9 @@ pub struct MethodSig {
     /// any family member redefining the name supplies the signature that
     /// actually runs.
     pub abstract_stub: bool,
+    /// Another definition of this name on this track exists, or something
+    /// outside the class body can install one: which one runs is unproven.
+    pub rewritten: bool,
     /// Where the method is defined, for cross-file return inference.
     pub file: SourceFile,
     pub def_span: (usize, usize),
@@ -5844,8 +6042,24 @@ pub struct ClassDef {
     /// Only the singleton track is unknown (`lookup_singleton`); the
     /// instance track stays checkable.
     pub singleton_unreadable: bool,
+    /// See `Rewrites`, merged across fragments and merge passes.
+    pub rewrites: Rewrites,
+    /// Every file with a body of this path that says something about it
+    /// (a method, a mixin, a superclass, or an open body).
+    pub body_files: Vec<SourceFile>,
     /// Table this class maps to, if it looks like an `ActiveRecord` model.
     pub table_name: Option<TableNameDecl>,
+}
+
+impl ClassDef {
+    fn track(&self, singleton: bool) -> &FxHashMap<String, MethodSig> {
+        if singleton { &self.singleton_methods } else { &self.methods }
+    }
+
+    /// Open for a reason that may add names nobody wrote.
+    fn hides_names(&self) -> bool {
+        self.open && self.open_reason != Some(OpenReason::AbstractRaise)
+    }
 }
 
 /// One reverse mixin edge: `class` includes or prepends the keyed module,
@@ -6648,6 +6862,7 @@ fn merge_file_fragments(
         class.extends.extend(frag.extends.iter().cloned());
         class.singleton_prepends.extend(frag.singleton_prepends.iter().cloned());
         class.consts.extend(frag.consts.iter().cloned());
+        merge_body_facts(class, frag, file);
         for md in &frag.methods {
             merge_source_method(&mut class.methods, md, file, &frag.nesting);
         }
@@ -6655,6 +6870,20 @@ fn merge_file_fragments(
             merge_source_method(&mut class.singleton_methods, md, file, &frag.nesting);
         }
         merge_hook_installs(class, frag, file);
+    }
+}
+
+/// `Rewrites`, and whether this body is more than a namespace around other
+/// definitions (`ClassDef::body_files`).
+fn merge_body_facts(class: &mut ClassDef, frag: &ClassFragment, file: SourceFile) {
+    class.rewrites.merge(&frag.rewrites);
+    let mixins = frag.includes.iter().chain(&frag.prepends).chain(&frag.extends);
+    let says_something = frag.open
+        || frag.superclass.is_some()
+        || frag.methods.iter().chain(&frag.singleton_methods).next().is_some()
+        || mixins.count() > 0;
+    if says_something && !class.body_files.contains(&file) {
+        class.body_files.push(file);
     }
 }
 
@@ -7056,6 +7285,7 @@ fn apply_load_hook_openness(index: &mut ProjectIndex) {
 fn merge_open(index: &mut ProjectIndex, id: ClassId, reason: OpenReason) {
     let class = &mut index.classes[id.0 as usize];
     class.open = true;
+    class.rewrites.any = true;
     if class.open_reason.is_none() || class.open_reason == Some(OpenReason::AbstractRaise) {
         class.open_reason = Some(reason);
     }
@@ -7177,7 +7407,7 @@ fn install_hook_method(
         std::collections::hash_map::Entry::Vacant(slot) => {
             slot.insert(hook_install_sig(span, file));
         }
-        std::collections::hash_map::Entry::Occupied(mut slot) => poison_contract(slot.get_mut()),
+        std::collections::hash_map::Entry::Occupied(mut slot) => poison_rewritten(slot.get_mut()),
     }
 }
 
@@ -7205,6 +7435,7 @@ fn hook_install_sig(span: (usize, usize), file: SourceFile) -> MethodSig {
         def_span: span,
         name_span: span,
         schema_col_type: None,
+        rewritten: false,
     }
 }
 
@@ -7807,11 +8038,12 @@ fn apply_singleton_patches(index: &mut ProjectIndex) {
                 }
                 // The body kept here is still the first one, but the patch
                 // redefined it: no written signature is proven to govern.
-                std::collections::hash_map::Entry::Occupied(mut slot) => poison_contract(slot.get_mut()),
+                std::collections::hash_map::Entry::Occupied(mut slot) => poison_rewritten(slot.get_mut()),
             }
         }
         if frag.open {
             class.open = true;
+            class.rewrites.any = true;
             if let Some(r) = frag.open_reason.filter(|&r| open_reason_replaces(class.open_reason, r)) {
                 class.open_reason = Some(r);
             }
@@ -9265,6 +9497,7 @@ fn method_sig(md: &MethodDef, file: SourceFile, nesting: &[String]) -> MethodSig
         nesting: nesting.to_vec(),
         arity_unknown: md.arity_unknown,
         abstract_stub: md.abstract_stub,
+        rewritten: false,
         file,
         def_span: md.def_span,
         name_span: md.name_span,
@@ -9282,6 +9515,7 @@ fn merge_source_method(
     if methods.contains_key(&definition.name) {
         // The index's historical last-body policy is not evidence of runtime
         // load order. Preserve inference, but never pick a Sorbet contract.
+        method.rewritten = true;
         method.sorbet_sig = None;
     }
     methods.insert(definition.name.clone(), method);
@@ -9291,6 +9525,13 @@ fn merge_source_method(
 /// never a Sorbet contract.
 fn poison_contract(method: &mut MethodSig) {
     method.sorbet_sig = None;
+}
+
+/// `poison_contract` for a source that names this very method: another
+/// body may be the one that runs (`MethodSig::rewritten`).
+fn poison_rewritten(method: &mut MethodSig) {
+    poison_contract(method);
+    method.rewritten = true;
 }
 
 /// Name-keyed redefinitions written from outside the class body
@@ -9336,9 +9577,9 @@ fn poison_injected_contracts(index: &mut ProjectIndex) {
             Some(names) => {
                 for name in &names {
                     if !singleton_only {
-                        class.methods.get_mut(name).map(poison_contract);
+                        class.methods.get_mut(name).map(poison_rewritten);
                     }
-                    class.singleton_methods.get_mut(name).map(poison_contract);
+                    class.singleton_methods.get_mut(name).map(poison_rewritten);
                 }
             }
             None => class
@@ -9392,7 +9633,7 @@ fn poison_prepend_shadowed_contracts(index: &mut ProjectIndex) {
         let track = if singleton { &mut class.singleton_methods } else { &mut class.methods };
         if let Some(names) = names {
             for name in &names {
-                track.get_mut(name).map(poison_contract);
+                track.get_mut(name).map(poison_rewritten);
             }
         } else {
             track.values_mut().for_each(poison_contract);
@@ -9483,7 +9724,9 @@ fn poison_hidden_redefinitions(index: &mut ProjectIndex) {
     for class in &mut index.classes {
         for track in [&mut class.methods, &mut class.singleton_methods] {
             for (name, method) in track.iter_mut() {
-                if every || defines_name(&names, name) {
+                if defines_name(&names, name) {
+                    poison_rewritten(method);
+                } else if every {
                     poison_contract(method);
                 }
             }
@@ -9572,10 +9815,10 @@ fn poison_alias_reopen_redefinitions(index: &mut ProjectIndex) {
         for id in family {
             let class = &mut index.classes[id.0 as usize];
             for name in &instance {
-                class.methods.get_mut(name).map(poison_contract);
+                class.methods.get_mut(name).map(poison_rewritten);
             }
             for name in &singleton {
-                class.singleton_methods.get_mut(name).map(poison_contract);
+                class.singleton_methods.get_mut(name).map(poison_rewritten);
             }
         }
     }
@@ -9663,6 +9906,8 @@ impl ProjectIndex {
             hook_installs_opaque: false,
             hook_base_singleton: Vec::new(),
             singleton_unreadable: false,
+            rewrites: Rewrites::default(),
+            body_files: Vec::new(),
             table_name: None,
         });
         self.by_path.insert(path.to_string(), id);
@@ -10016,6 +10261,139 @@ impl ProjectIndex {
             }
         }
         MethodLookup::Inconclusive
+    }
+
+    /// The `def` an `Inconclusive` lookup of `name` stopped short of: the
+    /// first one written along the chain, when everything before it is
+    /// closed and lacks the name. The class that writes it may be open. It
+    /// proves nothing yet: see `definition_is_proven`.
+    pub fn open_class_definition(&self, id: ClassId, name: &str, singleton: bool) -> Option<(&MethodSig, ClassId)> {
+        for a in self.ancestors(id).0 {
+            let class = self.class(a);
+            // A module's own singleton methods reach no includer.
+            if singleton && class.is_module && a != id {
+                continue;
+            }
+            // A prepend this index cannot read is in the first set too.
+            if self.include_time_code.contains(&a) {
+                return None;
+            }
+            if let Some(m) = class.track(singleton).get(name) {
+                return Some((m, a));
+            }
+            if class.hides_names() {
+                return None;
+            }
+        }
+        None
+    }
+
+    /// Can `open_class_definition` find a `def` that `wrong` holds for?
+    /// Cheap, because it is asked at every call an open class leaves
+    /// unanswered: walking the whole chain at each cost 10% on rails.
+    pub fn may_misfit(&self, id: ClassId, name: &str, singleton: bool, wrong: impl Fn(&MethodSig) -> bool) -> bool {
+        if singleton {
+            // With nothing prepended, the class itself comes first.
+            let class = self.class(id);
+            return match class.singleton_methods.get(name) {
+                Some(m) => wrong(m),
+                None => !(class.hides_names() && class.prepends.is_empty()),
+            };
+        }
+        let writers = self.methods_by_name.get(name).into_iter().flatten();
+        writers.filter_map(|&w| self.class(w).methods.get(name)).any(wrong)
+    }
+
+    /// Between a class and its superclass come the modules it mixes in:
+    /// can one this index does not know answer `name`?
+    fn mixin_may_answer(&self, class: &ClassDef, name: &str, singleton: bool) -> bool {
+        if singleton {
+            self.extended_module_surface(class, name).is_some()
+        } else {
+            class.includes.iter().any(|n| self.resolve_const(&class.nesting, n).is_none())
+        }
+    }
+
+    /// Is `method`, written by `owner`, provably the body a call in
+    /// `caller` runs? Asked only when the argument count is already wrong.
+    ///
+    /// The limit no reading of the project removes: a gem's macro that
+    /// replaces a method the class body never names.
+    pub fn definition_is_proven(
+        &self,
+        method: &MethodSig,
+        owner: ClassId,
+        name: &str,
+        singleton: bool,
+        caller: SourceFile,
+    ) -> bool {
+        let class = self.class(owner);
+        // Two unrelated classes of one project tree can share a path
+        // (rails' `Person` in two gems' tests). The caller's own file, or
+        // the only file with a body, settles which one this is.
+        let same_class = method.file == caller || class.body_files == [method.file];
+        same_class
+            && !method.rewritten
+            && !method.abstract_stub
+            && !class.rewrites.any
+            && !class.rewrites.spells(name)
+            && !self.has_method_added(owner)
+            && !self.family_redefines(owner, name, singleton)
+    }
+
+    /// Does the project define a `method_missing` in the chain of `id`? A
+    /// private `def` called from outside goes there, whatever it is passed.
+    pub fn answers_missing(&self, id: ClassId) -> bool {
+        self.ancestors(id).0.iter().any(|&a| {
+            let class = self.class(a);
+            class.methods.contains_key("method_missing") || class.singleton_methods.contains_key("method_missing")
+        })
+    }
+
+    /// A project `method_added` runs after each `def` and may replace it.
+    fn has_method_added(&self, id: ClassId) -> bool {
+        const HOOKS: [&str; 2] = ["method_added", "singleton_method_added"];
+        self.ancestors(id).0.iter().any(|&a| {
+            let class = self.class(a);
+            HOOKS.iter().any(|h| {
+                class.singleton_methods.contains_key(*h)
+                    || class.extends.iter().filter_map(|e| self.resolve_const(&class.nesting, e)).any(|m| {
+                        self.ancestors(m).0.iter().any(|&x| self.class(x).methods.contains_key(*h))
+                    })
+            })
+        })
+    }
+
+    /// May a subclass or a mixer of `owner` answer `name` before `owner`
+    /// does? A call on `self` in `owner`'s body runs that one. A class in
+    /// front that is open is held to what its body says (`Rewrites`), as
+    /// `owner` is.
+    fn family_redefines(&self, owner: ClassId, name: &str, singleton: bool) -> bool {
+        let answers = |class: &ClassDef| {
+            class.track(singleton).contains_key(name)
+                || class.rewrites.any
+                || class.rewrites.spells(name)
+                || self.mixin_may_answer(class, name, singleton)
+        };
+        let mut stack = vec![owner];
+        let mut seen = FxHashSet::default();
+        while let Some(cur) = stack.pop() {
+            if !seen.insert(cur) {
+                continue;
+            }
+            let kids = self.subclasses.get(&cur).into_iter().flatten().copied();
+            let mixers = self.mixers.get(&cur).into_iter().flatten().filter(|_| !singleton).map(|m| m.class);
+            for kid in kids.chain(mixers) {
+                let front = self.ancestors(kid).0;
+                if self.include_time_code.contains(&kid)
+                    || front.iter().take_while(|&&a| a != owner).any(|&a| answers(self.class(a)))
+                {
+                    return true;
+                }
+                stack.push(kid);
+            }
+        }
+        false
     }
 
     /// Does any descendant of `id` define `name`? A self-send inside a

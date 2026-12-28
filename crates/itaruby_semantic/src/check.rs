@@ -359,6 +359,7 @@ fn check_file_inner(
         index,
         rbi_map,
         cast_comments,
+        file,
         diags,
         silent: false,
         world_closed: closed_world_for(db, file),
@@ -705,6 +706,7 @@ pub fn call_stats(db: &dyn salsa::Database, file: SourceFile) -> CallStats {
         index,
         rbi_map,
         cast_comments,
+        file,
         diags: Vec::new(),
         silent: false,
         world_closed: closed_world_for(db, file),
@@ -782,6 +784,7 @@ pub fn definition_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) 
         index,
         rbi_map,
         cast_comments,
+        file,
         diags: Vec::new(),
         silent: true,
         world_closed: closed_world_for(db, file),
@@ -887,6 +890,7 @@ pub fn hover_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) -> Op
         index,
         rbi_map,
         cast_comments,
+        file,
         diags: Vec::new(),
         silent: true,
         world_closed: closed_world_for(db, file),
@@ -972,6 +976,7 @@ pub fn constraint_report(db: &dyn salsa::Database, file: SourceFile) -> Vec<Cons
         index,
         rbi_map,
         cast_comments,
+        file,
         diags: Vec::new(),
         silent: false,
         world_closed: closed_world_for(db, file),
@@ -1162,6 +1167,8 @@ struct Checker<'db> {
     /// `index::rbi_declares` for a hit, never mutating `index` itself —
     /// see that function's doc comment for why.
     rbi_map: Option<&'db std::collections::HashMap<String, Vec<std::path::PathBuf>>>,
+    /// The file being checked: the caller of every call it reports on.
+    file: SourceFile,
     diags: Vec<Diagnostic>,
     /// Foreign-body return inference runs silent: no diagnostics emitted.
     silent: bool,
@@ -2221,6 +2228,9 @@ impl Checker<'_> {
             // No modeled type is a `Rational` or a `Complex`.
             Node::RationalNode { .. } | Node::ImaginaryNode { .. } => Ty::Unknown,
             Node::XStringNode { .. } => Ty::Str,
+            // A block some call may run on another object: `self.x` there is
+            // no call on the class around it (bead ita-slf).
+            Node::SelfNode { .. } if self.rebindable_block_depth > 0 => Ty::Unknown,
             Node::SelfNode { .. } => self_ty.as_ty(),
             Node::SourceEncodingNode { .. } => Ty::Unknown,
 
@@ -3707,25 +3717,24 @@ impl Checker<'_> {
         let mut kw_args: Vec<KeywordArg> = Vec::new();
         let mut literals: Vec<((usize, usize), LiteralClass)> = Vec::new();
         let mut sorbet_args_known = call.block().is_none();
-        let mut exact_arity = true;
+        let mut splatted = false;
+        let mut kw_hash = KeywordHash::Absent;
         if let Some(args) = call.arguments() {
             for a in &args.arguments() {
                 match &a {
                     Node::SplatNode { .. } | Node::ForwardingArgumentsNode { .. } => {
-                        exact_arity = false;
+                        splatted = true;
                         sorbet_args_known = false;
                         self.infer_expr(&a, env, self_ty, scope);
                     }
                     Node::KeywordHashNode { .. } => {
-                        // `**kwargs` can collapse into a positional hash
-                        // when the callee has no keyword params: positional
-                        // arity is no longer knowable here.
-                        exact_arity = false;
+                        kw_hash = KeywordHash::Unreadable;
                         let Some(hash) = a.as_keyword_hash_node() else {
                             sorbet_args_known = false;
                             self.infer_expr(&a, env, self_ty, scope);
                             continue;
                         };
+                        kw_hash = KeywordHash::of(&hash);
                         for element in &hash.elements() {
                             if let Some(assoc) = element.as_assoc_node() {
                                 if let Some(key) = assoc.key().as_symbol_node() {
@@ -3816,6 +3825,9 @@ impl Checker<'_> {
             }
         }
 
+        let given = CallArity { positional: (!splatted).then_some(pos_args.len()), keywords: kw_hash };
+        // Core arities count positionals only: no keyword hash is read there.
+        let exact_arity = !splatted && kw_hash == KeywordHash::Absent;
         let msg_loc = call.message_loc().map_or_else(
             || span_of_call(call),
             |l| (l.start_offset(), l.end_offset()),
@@ -3873,9 +3885,7 @@ impl Checker<'_> {
         // `self` does not move a local, which is exactly what
         // `testdata/rebindable_guard/
         // explicit_receiver_in_rebindable_block_accuses.rb` pins.
-        if self.rebindable_block_depth > 0
-            && call.receiver().is_none_or(|r| r.as_self_node().is_some())
-        {
+        if self.rebindable_block_depth > 0 && call.receiver().is_none() {
             self.tally_inconclusive(None);
             self.note_unknown_origin(call, UnkOrigin::ProjectRet, None);
             return Ty::Unknown;
@@ -3904,11 +3914,8 @@ impl Checker<'_> {
                     // in the base's own body. No family redefinition means
                     // the stub IS the effective method — its arity check
                     // is then a real latent-ArgumentError guard.
-                    if exact_arity
-                        && !(m.abstract_stub
-                            && self.index.descendant_defines(owner, &name, false))
-                    {
-                        self.check_arity(&m, &name, pos_args.len(), msg_loc);
+                    if !(m.abstract_stub && self.index.descendant_defines(owner, &name, false)) {
+                        self.check_arity(&m, &name, given, msg_loc);
                     }
                     self.check_sig_args(&m, &name, &typed_args, Some(owner), scope);
                     if let Some(col_type) = &m.schema_col_type {
@@ -3973,14 +3980,17 @@ impl Checker<'_> {
                     );
                     Ty::Unknown
                 },
-                MethodLookup::Inconclusive => if let Some(ty) = self.rbi_escalate(c, &name, false) {
-                    ty
-                } else {
-                    let blocker = self.index.inconclusive_reason(c, false);
-                    self.tally_inconclusive(blocker);
-                    self.tally_ar_base(blocker, c);
-                    self.note_unknown_origin(call, UnkOrigin::ProjectRet, None);
-                    Ty::Unknown
+                MethodLookup::Inconclusive => {
+                    self.check_open_arity(call, (c, false), &name, given, msg_loc);
+                    if let Some(ty) = self.rbi_escalate(c, &name, false) {
+                        ty
+                    } else {
+                        let blocker = self.index.inconclusive_reason(c, false);
+                        self.tally_inconclusive(blocker);
+                        self.tally_ar_base(blocker, c);
+                        self.note_unknown_origin(call, UnkOrigin::ProjectRet, None);
+                        Ty::Unknown
+                    }
                 },
             },
             Ty::Class(c) => {
@@ -4088,9 +4098,7 @@ impl Checker<'_> {
                             self.tally(Bucket::Resolved);
                             let m = m.clone();
                             self.maybe_goto(msg_loc, &m, "new");
-                            if exact_arity {
-                                self.check_arity(&m, "new", pos_args.len(), msg_loc);
-                            }
+                            self.check_arity(&m, "new", given, msg_loc);
                             self.check_sig_args(&m, "new", &typed_args, Some(owner), scope);
                             // A project `self.new` may return anything, so
                             // nothing downstream is judged against `c`.
@@ -4119,9 +4127,7 @@ impl Checker<'_> {
                             self.tally(Bucket::Resolved);
                             let m = m.clone();
                             self.maybe_goto(msg_loc, &m, "initialize");
-                            if exact_arity {
-                                self.check_arity(&m, "new", pos_args.len(), msg_loc);
-                            }
+                            self.check_arity(&m, "new", given, msg_loc);
                             self.check_sig_args(&m, "new", &typed_args, Some(owner), scope);
                         }
                         MethodLookup::NotFound => {
@@ -4163,9 +4169,7 @@ impl Checker<'_> {
                         self.tally(Bucket::Resolved);
                         let m = m.clone();
                         self.maybe_goto(msg_loc, &m, &name);
-                        if exact_arity {
-                            self.check_arity(&m, &name, pos_args.len(), msg_loc);
-                        }
+                        self.check_arity(&m, &name, given, msg_loc);
                         self.check_sig_args(&m, &name, &typed_args, Some(c), scope);
                         let ret = self.method_return(c, &name, true, &m, scope);
                         if ret == Ty::Unknown {
@@ -4179,33 +4183,36 @@ impl Checker<'_> {
                     }
                     // Class objects have a large builtin surface (name,
                     // ancestors, ...): never unknown-method here.
-                    MethodLookup::Inconclusive => if let Some(ty) = self.rbi_escalate(c, &name, true) {
-                        ty
-                    } else {
-                        let blocker = self.index.inconclusive_reason(c, true);
-                        let receiver = self.index.class(c).path.clone();
-                        // bead ita-tail: name-keyed label. When the name is
-                        // the core bare-call tail, the silence is INVENTORY
-                        // silence — record it as such instead of the
-                        // unattributable `inconclusive_no_blocker`, so the
-                        // JSONL self-describes why the site never accuses.
-                        let verdict = if kernel_bare_call_method(&name) {
-                            DarkVerdict::KnownTail
+                    MethodLookup::Inconclusive => {
+                        self.check_open_arity(call, (c, true), &name, given, msg_loc);
+                        if let Some(ty) = self.rbi_escalate(c, &name, true) {
+                            ty
                         } else {
-                            DarkVerdict::Open(blocker.map_or_else(
-                                // Chain closed, lookup still Inconclusive: the
-                                // missing Class/Module tail surface (`extend`,
-                                // `include`, `name`, ...) — the census's own
-                                // measurement of that inventory gap.
-                                || "inconclusive_no_blocker".into(),
-                                |b| format!("{b:?}"),
-                            ))
-                        };
-                        self.dark_record(msg_loc, &receiver, &name, verdict);
-                        self.tally_inconclusive(blocker);
-                        self.tally_ar_base(blocker, c);
-                        self.note_unknown_origin(call, UnkOrigin::ProjectRet, None);
-                        Ty::Unknown
+                            let blocker = self.index.inconclusive_reason(c, true);
+                            let receiver = self.index.class(c).path.clone();
+                            // bead ita-tail: name-keyed label. When the name is
+                            // the core bare-call tail, the silence is INVENTORY
+                            // silence — record it as such instead of the
+                            // unattributable `inconclusive_no_blocker`, so the
+                            // JSONL self-describes why the site never accuses.
+                            let verdict = if kernel_bare_call_method(&name) {
+                                DarkVerdict::KnownTail
+                            } else {
+                                DarkVerdict::Open(blocker.map_or_else(
+                                    // Chain closed, lookup still Inconclusive: the
+                                    // missing Class/Module tail surface (`extend`,
+                                    // `include`, `name`, ...) — the census's own
+                                    // measurement of that inventory gap.
+                                    || "inconclusive_no_blocker".into(),
+                                    |b| format!("{b:?}"),
+                                ))
+                            };
+                            self.dark_record(msg_loc, &receiver, &name, verdict);
+                            self.tally_inconclusive(blocker);
+                            self.tally_ar_base(blocker, c);
+                            self.note_unknown_origin(call, UnkOrigin::ProjectRet, None);
+                            Ty::Unknown
+                        }
                     },
                     // THE CLASS-OBJECT FLIP (2026-09-21). A conclusive
                     // `NotFound` here is a certain `NoMethodError` — the
@@ -5231,22 +5238,36 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         (env.get(&name) == Some(&proven)).then_some(proven)
     }
 
-    fn check_arity(&mut self, m: &MethodSig, name: &str, given: usize, loc: (usize, usize)) {
-        if m.arity_unknown || m.rest {
+    fn check_arity(&mut self, m: &MethodSig, name: &str, given: CallArity, loc: (usize, usize)) {
+        if let Some(message) = arity_error(m, name, given) {
+            self.emit(loc.0, loc.1, E0102_WRONG_ARITY, Severity::Error, message);
+        }
+    }
+
+    /// An open class still writes its own `def`s. A call that passes one
+    /// the wrong number of arguments is reported when nothing the project
+    /// shows can have replaced it (`definition_is_proven`). Nothing else is
+    /// read from it: the call stays `Unknown`, and an absent name says
+    /// nothing.
+    fn check_open_arity(
+        &mut self,
+        call: &CallNode<'_>,
+        (c, singleton): (ClassId, bool),
+        name: &str,
+        given: CallArity,
+        loc: (usize, usize),
+    ) {
+        if self.silent || !self.index.may_misfit(c, name, singleton, |m| misfit(m, given).is_some()) {
             return;
         }
-        let min = m.required as usize;
-        let max = min + m.optional as usize;
-        if given >= min && given <= max {
-            return;
+        let Some((m, owner)) = self.index.open_class_definition(c, name, singleton) else { return };
+        let Some(message) = arity_error(m, name, given) else { return };
+        let outside = call.receiver().is_some_and(|r| r.as_self_node().is_none());
+        if !(outside && self.index.answers_missing(c))
+            && self.index.definition_is_proven(m, owner, name, singleton, self.file)
+        {
+            self.emit(loc.0, loc.1, E0102_WRONG_ARITY, Severity::Error, message);
         }
-        let expects = if m.optional == 0 {
-            format!("{min} argument{}", if min == 1 { "" } else { "s" })
-        } else {
-            format!("{min} to {max} arguments")
-        };
-        let message = format!("`{name}` expects {expects}, got {given}");
-        self.emit(loc.0, loc.1, E0102_WRONG_ARITY, Severity::Error, message);
     }
 
     fn check_core_arity(
@@ -8164,4 +8185,73 @@ mod union_elimination_tests {
             "a union containing Unknown must never be eliminated from, even when `tested` matches a concrete member"
         );
     }
+}
+
+/// The keywords one call writes, as far as counting its positional
+/// arguments goes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeywordHash {
+    Absent,
+    /// Every key is a literal symbol.
+    Symbols,
+    /// `**opts`, or a key that is no literal symbol.
+    Unreadable,
+}
+
+impl KeywordHash {
+    fn of(hash: &ruby_prism::KeywordHashNode<'_>) -> Self {
+        let symbols = hash
+            .elements()
+            .iter()
+            .all(|e| e.as_assoc_node().is_some_and(|a| a.key().as_symbol_node().is_some()));
+        if symbols { Self::Symbols } else { Self::Unreadable }
+    }
+}
+
+/// What one call passes, for `arity_error`.
+#[derive(Clone, Copy)]
+struct CallArity {
+    /// `None` when a splat or `...` hides the count.
+    positional: Option<usize>,
+    keywords: KeywordHash,
+}
+
+impl CallArity {
+    /// How many positional arguments `m` receives, as MRI counts them:
+    /// keywords stay keywords when `m` takes any, and become one more
+    /// positional hash when it takes none.
+    fn positional_for(self, m: &MethodSig) -> Option<usize> {
+        let positional = self.positional?;
+        match self.keywords {
+            KeywordHash::Absent => Some(positional),
+            KeywordHash::Unreadable => None,
+            // Which of two bodies runs decides whether it takes keywords.
+            KeywordHash::Symbols if m.rewritten => None,
+            KeywordHash::Symbols if m.keywords.is_empty() && !m.kwrest => Some(positional + 1),
+            KeywordHash::Symbols => Some(positional),
+        }
+    }
+}
+
+/// The count `m` receives when `given` cannot fit it.
+fn misfit(m: &MethodSig, given: CallArity) -> Option<usize> {
+    if m.arity_unknown || m.rest {
+        return None;
+    }
+    let given = given.positional_for(m)?;
+    let min = m.required as usize;
+    (given < min || given > min + m.optional as usize).then_some(given)
+}
+
+/// The E0102 message when `given` cannot fit `m`.
+fn arity_error(m: &MethodSig, name: &str, given: CallArity) -> Option<String> {
+    let given = misfit(m, given)?;
+    let min = m.required as usize;
+    let max = min + m.optional as usize;
+    let expects = if m.optional == 0 {
+        format!("{min} argument{}", if min == 1 { "" } else { "s" })
+    } else {
+        format!("{min} to {max} arguments")
+    };
+    Some(format!("`{name}` expects {expects}, got {given}"))
 }

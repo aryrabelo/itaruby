@@ -845,6 +845,7 @@ fn defs_of(text: &str, parse: &ruby_prism::ParseResult<'_>) -> FileDefs {
         ambiguous_mixins: Vec::new(),
         hidden_definitions: Vec::new(),
         hook_installs: Vec::new(),
+        rspec_mixins: FxHashSet::default(),
         hook_frames: Vec::new(),
         self_singleton_depths: Vec::new(),
         unproven_singleton_defs: Vec::new(),
@@ -1030,6 +1031,11 @@ pub enum PollutionSource {
     /// never an instance operator or coercion hook, so core pollution
     /// ignores it; it only takes written contracts off.
     Singleton(Box<PollutionSource>),
+    /// The inner source, landing on an object proven to be no project class:
+    /// an `RSpec.configure` block's example groups (`"RSpec"`), or what
+    /// `Object.new`, `Class.new` or `Module.new` just built. The name is the
+    /// constant that proof rests on — see `anonymous_target_holds`.
+    Anonymous(&'static str, Box<PollutionSource>),
     /// A body no AST here can read (a string eval, a dynamic
     /// `define_method`, a class-body block, an unrecognized macro): any
     /// method name at all.
@@ -1142,6 +1148,9 @@ struct FileScan {
     ambiguous_mixins: Vec<(String, Vec<String>)>,
     hidden_definitions: Vec<(Vec<String>, PollutionSource)>,
     hook_installs: Vec<(Vec<String>, PollutionSource)>,
+    /// The mixin calls on an `RSpec.configure` block's own parameter, by
+    /// span — see `note_rspec_configure`.
+    rspec_mixins: FxHashSet<(usize, usize)>,
     /// The `ivar_scopes` depth of each `class << self` body written
     /// directly in a class or module body: a `def included(base)` there is
     /// the module's own hook (`mixin_hook_param`).
@@ -1367,6 +1376,7 @@ impl<'pr> Visit<'pr> for FileScan {
         self.note_stub_const(node);
         self.note_injection(node);
         self.note_define_singleton(node);
+        self.note_rspec_configure(node);
         self.note_hidden_call(node);
         self.note_load_hook_base(node);
         self.note_sorbet_runtime_hazard(node);
@@ -2066,10 +2076,47 @@ impl FileScan {
         }
         let Some(recv) = node.receiver() else { return };
         if self.hidden_receiver(&recv) {
-            self.note_hidden(hidden_call_sources(node, has_arg));
+            let mut sources = hidden_call_sources(node, has_arg);
+            if let Some(root) = self.anonymous_target(node, &recv) {
+                sources = sources.into_iter().map(|s| PollutionSource::Anonymous(root, Box::new(s))).collect();
+            }
+            self.note_hidden(sources);
         } else if self.hook_param_read(&recv) {
             self.hook_installs_push(hidden_call_sources(node, has_arg));
         }
+    }
+
+    /// The constant proving that a mixin call lands on no project class, if
+    /// one does (`PollutionSource::Anonymous`).
+    fn anonymous_target(&self, node: &ruby_prism::CallNode<'_>, recv: &Node<'_>) -> Option<&'static str> {
+        if self.rspec_mixins.contains(&span_of(&node.as_node())) {
+            return Some("RSpec");
+        }
+        if node.name().as_slice() != b"extend" {
+            return None;
+        }
+        // An argument may be a superclass, whose methods the new class
+        // answers: only a bare `new` is a fresh object of a known chain.
+        let new = recv.as_call_node().filter(|c| c.name().as_slice() == b"new" && c.arguments().is_none())?;
+        let path = const_path_str(&new.receiver()?)?;
+        ["Object", "Class", "Module"].into_iter().find(|root| path.trim_start_matches("::") == *root)
+    }
+
+    /// `RSpec.configure do |config|`: `config.include M` and its `extend`
+    /// and `prepend` siblings reach example groups only.
+    fn note_rspec_configure(&mut self, node: &ruby_prism::CallNode<'_>) {
+        if node.name().as_slice() != b"configure"
+            || node.receiver().as_ref().and_then(const_path_str).is_none_or(|p| p.trim_start_matches("::") != "RSpec")
+        {
+            return;
+        }
+        let Some(block) = node.block().and_then(|b| b.as_block_node()) else { return };
+        let (Some(param), Some(body)) = (sole_block_param(&block), block.body()) else { return };
+        if local_rebound(&body, &param) {
+            return;
+        }
+        let mut mixins = ParamMixins { param: &param, blocks: 0, spans: &mut self.rspec_mixins };
+        mixins.visit(&body);
     }
 
     /// `X.define_singleton_method(:m)` with a literal name.
@@ -2142,6 +2189,44 @@ impl FileScan {
             self.hidden_definitions.push((self.nesting.clone(), source));
         }
     }
+}
+
+/// The `include`/`extend`/`prepend` calls whose receiver is the block
+/// parameter `param`. A `def`, class or module body starts a scope of its
+/// own, where the same name is another local.
+struct ParamMixins<'a> {
+    param: &'a str,
+    blocks: u32,
+    spans: &'a mut FxHashSet<(usize, usize)>,
+}
+
+impl<'pr> Visit<'pr> for ParamMixins<'_> {
+    fn visit_call_node(&mut self, node: &ruby_prism::CallNode<'pr>) {
+        let on_param = node.receiver().and_then(|r| r.as_local_variable_read_node()).is_some_and(|read| {
+            read.name().as_slice() == self.param.as_bytes() && read.depth() == self.blocks
+        });
+        if on_param && matches!(node.name().as_slice(), b"include" | b"extend" | b"prepend") {
+            self.spans.insert(span_of(&node.as_node()));
+        }
+        ruby_prism::visit_call_node(self, node);
+    }
+
+    fn visit_block_node(&mut self, node: &ruby_prism::BlockNode<'pr>) {
+        self.blocks += 1;
+        ruby_prism::visit_block_node(self, node);
+        self.blocks -= 1;
+    }
+
+    fn visit_lambda_node(&mut self, node: &ruby_prism::LambdaNode<'pr>) {
+        self.blocks += 1;
+        ruby_prism::visit_lambda_node(self, node);
+        self.blocks -= 1;
+    }
+
+    fn visit_def_node(&mut self, _: &ruby_prism::DefNode<'pr>) {}
+    fn visit_class_node(&mut self, _: &ruby_prism::ClassNode<'pr>) {}
+    fn visit_module_node(&mut self, _: &ruby_prism::ModuleNode<'pr>) {}
+    fn visit_singleton_class_node(&mut self, _: &ruby_prism::SingletonClassNode<'pr>) {}
 }
 
 /// What one call on an unnamed receiver can define — see
@@ -6252,6 +6337,11 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     // one that reads other classes' method sets (`Module(...)`), so
     // every fragment, declaration and gem-reopening pass must already
     // have landed.
+    let injected: FxHashSet<String> = index
+        .keyed_raw
+        .iter()
+        .filter_map(|(target, _, _)| target.as_deref().map(|t| t.trim_start_matches("::").to_owned()))
+        .collect();
     resolve_keyed_pollution(&mut index);
     // Bead B of onda 2: `run_load_hooks(:sym, Base)` hands `Base` to a
     // block registered under that symbol, and the library runs that
@@ -6297,7 +6387,7 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     poison_ambiguous_mixin_contracts(&mut index);
     poison_runtime_inert_contracts(&mut index);
     poison_hook_installs(&mut index);
-    poison_hidden_redefinitions(&mut index);
+    poison_hidden_redefinitions(&mut index, &injected);
     poison_alias_reopen_redefinitions(&mut index);
     crate::props::apply_typed_bodies(&mut index);
     build_methods_by_name(&mut index);
@@ -7891,7 +7981,8 @@ fn resolve_keyed_pollution(index: &mut ProjectIndex) {
         let names: Vec<String> = match &source {
             PollutionSource::Names(n) => n.clone(),
             PollutionSource::Singleton(_) => continue,
-            PollutionSource::Opaque => Vec::new(),
+            // `keyed_raw` never holds an `Anonymous`; read as unreadable.
+            PollutionSource::Opaque | PollutionSource::Anonymous(..) => Vec::new(),
             // An unresolvable module — a gem's, a `DeclaredExternal`
             // namespace's, or one this project reopens dynamically — can
             // carry any method at all.
@@ -7904,7 +7995,7 @@ fn resolve_keyed_pollution(index: &mut ProjectIndex) {
                 }
             }
         };
-        if matches!(source, PollutionSource::Opaque) {
+        if matches!(source, PollutionSource::Opaque | PollutionSource::Anonymous(..)) {
             mark_opaque(index, target.as_ref(), &nesting);
             continue;
         }
@@ -9321,7 +9412,7 @@ fn poison_injected_contracts(index: &mut ProjectIndex) {
             let names = match source {
                 PollutionSource::Names(n) => Some(n.clone()),
                 PollutionSource::Module(path) => known_mixin_names(index, nesting, path),
-                PollutionSource::Opaque | PollutionSource::Singleton(_) => None,
+                PollutionSource::Opaque | PollutionSource::Singleton(_) | PollutionSource::Anonymous(..) => None,
             };
             Some((id, names, singleton_only))
         })
@@ -9465,17 +9556,14 @@ pub const TYPE_TEST_NAMES: &[&str] = &["is_a?", "kind_of?", "instance_of?"];
 /// `eval`. A mixin hook's own receiver parameter is bounded by the
 /// module's includers and extenders (`poison_hook_installs`); a literal
 /// that is never a module makes no mixin; Rails' route helpers define
-/// route-helper names only (`hidden_mixin_source`).
-fn poison_hidden_redefinitions(index: &mut ProjectIndex) {
-    let mut names: FxHashSet<String> = FxHashSet::default();
-    let mut every = false;
-    for (nesting, source) in std::mem::take(&mut index.hidden_raw) {
-        match hidden_names(index, &nesting, &source) {
-            Some(defined) => names.extend(defined),
-            None => every = true,
-        }
-    }
-    every |= TYPE_TEST_NAMES.iter().any(|n| names.contains(*n));
+/// route-helper names only (`hidden_mixin_source`); a mixin into an object
+/// that is no project class reaches what that object can answer
+/// (`poison_anonymous_target`).
+///
+/// `injected` holds every constant some call or `def X.m` defines on from
+/// outside its body.
+fn poison_hidden_redefinitions(index: &mut ProjectIndex, injected: &FxHashSet<String>) {
+    let (every, names) = take_hidden_names(index, injected);
     index.hidden_names = crate::props::HiddenNames { every, names: names.clone() };
     if !every && names.is_empty() {
         return;
@@ -9486,6 +9574,82 @@ fn poison_hidden_redefinitions(index: &mut ProjectIndex) {
                 if every || defines_name(&names, name) {
                     poison_contract(method);
                 }
+            }
+        }
+    }
+}
+
+/// Every name the hidden sources can define on any class, and whether one
+/// of them can define anything. A source whose target is no project class
+/// is settled here (`poison_anonymous_target`) and adds nothing.
+fn take_hidden_names(index: &mut ProjectIndex, injected: &FxHashSet<String>) -> (bool, FxHashSet<String>) {
+    let mut names: FxHashSet<String> = FxHashSet::default();
+    let mut every = false;
+    for (nesting, source) in std::mem::take(&mut index.hidden_raw) {
+        if let PollutionSource::Anonymous(root, inner) = &source {
+            if anonymous_target_holds(index, &nesting, injected, root) {
+                let defined = hidden_names(index, &nesting, inner);
+                poison_anonymous_target(index, defined);
+                continue;
+            }
+        }
+        match hidden_names(index, &nesting, &source) {
+            Some(defined) => names.extend(defined),
+            None => every = true,
+        }
+    }
+    every |= TYPE_TEST_NAMES.iter().any(|n| names.contains(*n));
+    (every, names)
+}
+
+/// Does `root`, written in `nesting`, still mean what
+/// `PollutionSource::Anonymous` read it as? Not when it names a project
+/// class of its own there, or some constant of that name is written as a
+/// value, or the project gives it another `configure`/`new`, or replaces
+/// the mixin call itself.
+fn anonymous_target_holds(index: &ProjectIndex, nesting: &[String], injected: &FxHashSet<String>, root: &str) -> bool {
+    let rebound = index.resolve_const(nesting, root).is_some_and(|id| index.class(id).path != root)
+        || index.toplevel_consts.iter().any(|name| name == root)
+        || index.classes.iter().any(|class| class.consts.iter().any(|name| name == root));
+    let class = |path: &str| index.by_path.get(path).map(|&id| index.class(id));
+    let replaced = if root == "RSpec" {
+        let config = "RSpec::Core::Configuration";
+        injected.contains(config)
+            || class(config).is_some()
+            || class(root).is_some_and(|c| c.singleton_methods.contains_key("configure") || has_mixin_edge(c))
+    } else {
+        CLASS_OBJECT_CHAIN.iter().any(|path| {
+            injected.contains(*path)
+                || class(path).is_some_and(|c| {
+                    has_mixin_edge(c)
+                        || c.singleton_methods.contains_key("new")
+                        || ["new", "extend"].iter().any(|name| c.methods.contains_key(*name))
+                })
+        })
+    };
+    !(rebound || replaced || injected.contains(root))
+}
+
+/// Does the project mix anything into this class or its class object? The
+/// module may answer `new`, `extend` or `configure` in its place. Every
+/// `singleton_prepends` entry is an `extends` edge too.
+fn has_mixin_edge(class: &ClassDef) -> bool {
+    [&class.includes, &class.extends, &class.prepends].iter().any(|edges| !edges.is_empty())
+}
+
+/// A mixin into an object that is no project class can still shadow another
+/// module mixed into the same object. Measured on MRI: `config.include
+/// Signed; config.include Hidden` runs `Hidden#grow` for a `grow` called
+/// inside `Signed`. So the instance contracts of modules come off, by name
+/// when the names are known. A class's own never do, nor a module's
+/// singleton ones, which only the module itself answers. `Object` and the
+/// class-object chain need no arm: no sig written there accuses or types.
+fn poison_anonymous_target(index: &mut ProjectIndex, names: Option<Vec<String>>) {
+    let names: Option<FxHashSet<String>> = names.map(|n| n.into_iter().collect());
+    for class in index.classes.iter_mut().filter(|class| class.is_module) {
+        for (name, method) in &mut class.methods {
+            if names.as_ref().is_none_or(|n| defines_name(n, name)) {
+                poison_contract(method);
             }
         }
     }
@@ -9544,7 +9708,7 @@ fn hidden_names(index: &ProjectIndex, nesting: &[String], source: &PollutionSour
         PollutionSource::Names(n) if n.iter().any(|name| name == ROUTE_HELPERS) && project_defines(index, "url_helpers") => None,
         PollutionSource::Names(n) => Some(n.clone()),
         PollutionSource::Module(path) => known_mixin_names(index, nesting, path),
-        PollutionSource::Singleton(inner) => hidden_names(index, nesting, inner),
+        PollutionSource::Singleton(inner) | PollutionSource::Anonymous(_, inner) => hidden_names(index, nesting, inner),
         PollutionSource::Opaque => None,
     }
 }

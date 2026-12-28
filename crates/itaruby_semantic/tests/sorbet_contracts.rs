@@ -5119,3 +5119,105 @@ o.later(:later)
     let first = diags.iter().find(|d| d.code == "E0101").unwrap();
     assert!(first.start > source.find("o.r.upcase").unwrap() && first.start < source.find("o.bad").unwrap());
 }
+
+// -- a mixin into an object that is no project class --
+
+/// `config.include M` in `RSpec.configure` lands on example groups, and
+/// `Object.new.extend(m)` on one new object: neither can redefine a
+/// project class's method, even when the module is unreadable.
+#[test]
+fn mixin_into_an_anonymous_object_spares_class_contracts() {
+    let configure = |body: &str| format!("def boot(mod)\n  RSpec.configure do |config|\n    {body}\n  end\nend\n");
+    let bounded = [
+        configure("config.include ContractGem::Helpers, type: :system"),
+        configure("config.include mod\n    config.extend mod\n    config.prepend mod"),
+        configure("[mod].each { |m| config.include m }\n    ->(m) { config.include m }.call(mod)"),
+        configure("config.include ContractStringGrow\n    config.extend ContractStringScale"),
+        "::RSpec.configure { |config| config.include ContractGem::Helpers }\n".to_owned(),
+        // The namespace reopened, its `configure` untouched.
+        "module RSpec\n  module ContractExtra\n  end\nend\n".to_owned() + &configure("config.include mod"),
+        hidden_patch("Object.new.extend(name)"),
+        hidden_patch("Class.new.extend(name)"),
+        hidden_patch("Module.new { def quiet; end }.extend(name)"),
+    ];
+    for (i, outside) in bounded.iter().enumerate() {
+        assert_hidden_untouched(&format!("anonymous-{i}"), outside);
+    }
+}
+
+/// Every shape that may still reach a project class takes every contract
+/// off, as any unnamed receiver does.
+#[test]
+fn mixin_target_that_may_be_a_project_class_is_not_anonymous() {
+    let configure = "RSpec.configure do |config|\n  config.include ContractGem::Helpers\nend\n";
+    let fresh = hidden_patch("Object.new.extend(name)");
+    let unbounded = [
+        "RSpec.configure do |config|\n  config = ContractScaleCfg\n  config.include ContractGem::Helpers\nend\n".to_owned(),
+        "RSpec.configure do |config|\n  [ContractScaleCfg].each { |config| config.include ContractGem::Helpers }\nend\n".to_owned(),
+        "RSpec.configure do |config|\n  def patch(config)\n    config.include ContractGem::Helpers\n  end\nend\n".to_owned(),
+        "RSpec.configure do |config, other|\n  config.include ContractGem::Helpers\nend\n".to_owned(),
+        "RSpec.configure do |config|\n  config.klass.include ContractGem::Helpers\nend\n".to_owned(),
+        "ContractOther.configure do |config|\n  config.include ContractGem::Helpers\nend\n".to_owned(),
+        "module RSpec\n  def self.configure\n    yield ContractScaleCfg\n  end\nend\n".to_owned() + configure,
+        "def RSpec.configure\n  yield ContractScaleCfg\nend\n".to_owned() + configure,
+        "RSpec.define_singleton_method(:configure) { |&b| b.call(ContractScaleCfg) }\n".to_owned() + configure,
+        "RSpec.define_singleton_method(ContractGem.hook) { |&b| b.call(ContractScaleCfg) }\n".to_owned() + configure,
+        "module RSpec\n  class << self\n    prepend ContractGem::Swap\n  end\nend\n".to_owned() + configure,
+        "module RSpec\n  extend ContractGem::Swap\nend\n".to_owned() + configure,
+        "RSpec.extend(ContractGem::Swap)\n".to_owned() + configure,
+        "class Object\n  include ContractGem::Swap\nend\n".to_owned() + &fresh,
+        "class Object\n  extend ContractGem::Swap\nend\n".to_owned() + &fresh,
+        "module RSpec\n  module Core\n    class Configuration\n      def include(m, *)\n        ContractGem.install(m)\n      end\n    end\n  end\nend\n".to_owned() + configure,
+        "RSpec::Core::Configuration.define_method(:include) { |m| ContractGem.install(m) }\n".to_owned() + configure,
+        format!("module ContractOwn\n  module RSpec\n  end\n  {configure}end\n"),
+        "module ContractOwn\n  class Object\n  end\n  def self.patch(name)\n    Object.new.extend(name)\n  end\nend\n".to_owned(),
+        "RSpec = ContractGem::Runner\n".to_owned() + configure,
+        "RSpec = build_runner\n".to_owned() + configure,
+        "class ContractOwn\n  RSpec = build_runner\nend\n".to_owned() + configure,
+        "class ContractOwn\n  RSpec = ContractGem::Runner\nend\n".to_owned() + configure,
+        hidden_patch("Class.new(ContractScaleCfg).extend(name)"),
+        hidden_patch("Class.new.include(name)"),
+        hidden_patch("k.new.extend(name)"),
+        hidden_patch("Object.build.extend(name)"),
+        "class Object\n  def self.new\n    ContractScaleCfg\n  end\nend\n".to_owned() + &fresh,
+        "class Class\n  def new(*)\n    ContractScaleCfg\n  end\nend\n".to_owned() + &fresh,
+        "class Class\n  prepend ContractGem::Swap\nend\n".to_owned() + &fresh,
+        "class Object\n  class << self\n    prepend ContractGem::Swap\n  end\nend\n".to_owned() + &fresh,
+        "Object.define_singleton_method(:new) { ContractScaleCfg }\n".to_owned() + &fresh,
+        "Class.define_method(:new) { |*| ContractScaleCfg }\n".to_owned() + &fresh,
+        "module Kernel\n  def extend(m)\n    ContractGem.install(m)\n  end\nend\n".to_owned() + &fresh,
+    ];
+    for (i, outside) in unbounded.iter().enumerate() {
+        let (accused, typed) = hidden_outcome(&format!("anonymous-control-{i}"), outside);
+        assert!(accused.is_empty(), "{i}: {outside}: {accused:?}");
+        assert_eq!(typed, [None, None], "{i}: {outside}");
+    }
+}
+
+/// On MRI, `config.include Signed; config.include Hidden` runs
+/// `Hidden#grow` for the `grow("text")` written inside `Signed`: a module's
+/// instance contract comes off, by name when the mixin is readable. Its
+/// singleton contract stays.
+#[test]
+fn mixin_into_an_anonymous_object_takes_module_contracts_off() {
+    let signed = |on: &str| {
+        format!(
+            "module ContractSigned\n  extend T::Sig\n  sig {{ params(x: Integer).returns(Integer) }}\n  def {on}grow(x)\n    x\n  end\n  def {on}via\n    grow(\"text\")\n  end\nend\n"
+        )
+    };
+    let accused = |name: &str, on: &str, outside: &str| {
+        let source = signed(on);
+        let diags = check_files(name, &[&source, &format!("{STRING_SCALE}{outside}")]);
+        diags.iter().filter(|d| d.code == "E0103").count()
+    };
+    let unknown = "RSpec.configure do |config|\n  config.include ContractGem::Helpers\nend\n";
+    let grow = "RSpec.configure do |config|\n  config.include ContractStringGrow\nend\n";
+    let scale = "RSpec.configure do |config|\n  config.include ContractStringScale\nend\n";
+    let fresh = hidden_patch("Object.new.extend(name)");
+    assert_eq!(accused("anonymous-alone", "", ""), 1);
+    assert_eq!(accused("anonymous-other-name", "", scale), 1);
+    for (i, outside) in [unknown, grow, fresh.as_str()].iter().enumerate() {
+        assert_eq!(accused(&format!("anonymous-module-{i}"), "", outside), 0, "{outside}");
+        assert_eq!(accused(&format!("anonymous-singleton-{i}"), "self.", outside), 1, "control: {outside}");
+    }
+}

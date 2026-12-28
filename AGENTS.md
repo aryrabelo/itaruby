@@ -192,10 +192,15 @@ winning on both.
   cannot be bounded (a method/block param, `ObjectSpace` iteration, a
   computed `const_get`, a bare string `eval`); everything else is bounded:
   a mixin hook's own receiver param (`def self.included(base)`, also `def
-  included(base)` in the module's `class << self`) poisons only the
-  module's direct includers/extenders — the install's names, or all when
+  included(base)` in the module's `class << self`) poisons only   the module's direct includers/extenders — the install's names, or all when
   unknown (`poison_hook_installs`; a type test there stays global; a param
-  the hook can rebind, `local_rebound`, is unnamed again); a
+  the hook can rebind, `local_rebound`, is unnamed again); a mixin into an
+  object that is no project class (`config.include M` on an
+  `RSpec.configure` block's own param, `.extend(m)` on a bare
+  `Object.new`/`Class.new`/`Module.new`; `PollutionSource::Anonymous`)
+  poisons only the instance contracts of modules, which it can shadow on
+  that object, and is global again when the project rebinds `RSpec` or
+  replaces `configure`/`new`/`extend` (`anonymous_target_holds`); a
   literal no module can be (`path.prepend("/")`) makes no mixin; and
   `<x>.routes.url_helpers` poisons only route-helper names
   (`route_helper_name`: url/path/route/polymorphic, a leading `_`,

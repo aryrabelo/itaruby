@@ -781,6 +781,9 @@ fn source_names(
     match source {
         PollutionSource::Names(n) => Some(n.clone()),
         PollutionSource::Singleton(_) => Some(Vec::new()),
+        // Judged as before it was told apart: this harvest decides core
+        // lookups, not contracts.
+        PollutionSource::Anonymous(_, inner) => source_names(inner, modules),
         PollutionSource::Opaque => None,
         PollutionSource::Module(m) => module_names(modules, m, 0).map(|s| s.into_iter().collect()),
     }

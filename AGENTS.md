@@ -72,7 +72,8 @@ winning on both.
   against one is E0102 (2026-12-28, binding). Only the count: the call stays
   `Unknown`, and an absent name in an open class says nothing.
   `open_class_definition` finds the first `def` along the chain and gives up
-  at any open class in front of it; `definition_is_proven`, asked only once
+  at any open class in front of it (one open only for `AbstractRaise` is
+  walked past, as `lookup_method` does); `definition_is_proven`, asked only once
   the count is wrong, stays silent when the project shows another body may
   run: a second definition, a name the class body spells outside its `def`s
   (`memoize :h`, or a derived `h_at`), a definer whose name nobody can read,

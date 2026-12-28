@@ -3702,7 +3702,8 @@ impl DefWalker<'_> {
                         || body_text.contains("def ")
                         || body_text.contains("def\n")
                         || body_text.contains("def\t")
-                        || body_text.contains(if treated_as_singleton { "prepend" } else { "extend" })
+                        || body_text.contains("prepend")
+                        || body_text.contains("extend")
                     {
                         let defs = dynamic_defs_in_body(
                             &def,
@@ -3754,7 +3755,7 @@ impl DefWalker<'_> {
                         // `EmotionDashboardReport.fetch_data`, defined in
                         // a plain-yield block inside `def self.register!`
                         // this filing.
-                        self.fragments[i].rewrites.any |= if treated_as_singleton { defs.prepends } else { defs.extends };
+                        self.fragments[i].rewrites.any |= defs.remixes;
                         for nd in defs.nested_defs {
                             let nested_name = nd.md.name.clone();
                             if nested_name == "method_missing" || nested_name == "respond_to_missing?" {
@@ -5255,8 +5256,7 @@ fn dynamic_defs_in_body(
         /// `a` while its own blanket is the honest answer.
         fn consume(&mut self, node: &ruby_prism::CallNode<'_>) -> bool {
             if node.receiver().is_none_or(|r| r.as_self_node().is_some()) {
-                self.found.prepends |= node.name().as_slice() == b"prepend";
-                self.found.extends |= node.name().as_slice() == b"extend";
+                self.found.remixes |= matches!(node.name().as_slice(), b"prepend" | b"extend");
             }
             let Some(target) = body_def_target(node) else { return false };
             let names_its_target = matches!(target, DefTarget::Named(_));
@@ -5344,11 +5344,10 @@ struct BodyDefs {
     /// order — the walker files them per the self-binding rules in
     /// `walk_stmt`'s `Node::DefNode` arm.
     nested_defs: Vec<NestedDef>,
-    /// The body calls `prepend`, or `extend`, on its own `self`. On a class
-    /// the first puts a module in front of the class's `def`s; on an
-    /// instance the second does.
-    prepends: bool,
-    extends: bool,
+    /// The body calls `prepend` or `extend` on its own `self`. That puts a
+    /// module in front of the `def`s of a class, of one instance, or (an
+    /// inherited class method that extends) of a subclass.
+    remixes: bool,
 }
 
 /// Does this call's block define methods on something other than the class
@@ -5383,14 +5382,27 @@ impl RewriteScan {
         self.found.names.insert(String::from_utf8_lossy(bytes).into_owned());
     }
 
-    /// Calls that take a name and leave its method alone.
-    fn keeps_named_methods(call: &ruby_prism::CallNode<'_>) -> bool {
+    /// Calls that take a name and leave its method alone. A block they are
+    /// given is still read. An alias written in the body is a definition
+    /// the index files itself; it reads neither one in a block nor one
+    /// named by a string.
+    fn keeps_named_methods(&self, call: &ruby_prism::CallNode<'_>) -> bool {
+        let aliases = || {
+            let first = call.arguments().and_then(|a| a.arguments().iter().next());
+            self.blocks == 0 && first.is_some_and(|a| a.as_symbol_node().is_some()) && !Self::defines_unread_name(call)
+        };
         call.receiver().is_none()
-            && (is_visibility_macro(call)
-                || is_sig_call_or_def(&call.as_node())
-                || (call.name().as_slice() == b"alias_method" && !Self::defines_unread_name(call))
-                || matches!(call.name().as_slice(), b"require" | b"require_relative" | b"private_constant" | b"public_constant")
-                || defines_no_method(&String::from_utf8_lossy(call.name().as_slice())))
+            && match call.name().as_slice() {
+                b"alias_method" => aliases(),
+                b"require" | b"require_relative" | b"private_constant" | b"public_constant" => true,
+                name => defines_no_method(&String::from_utf8_lossy(name)),
+            }
+    }
+
+    /// `:a`, `"a"` or a list of them.
+    fn only_names(arg: &Node<'_>) -> bool {
+        literal_method_name(arg).is_some()
+            || arg.as_array_node().is_some_and(|a| a.elements().iter().all(|e| literal_method_name(&e).is_some()))
     }
 
     /// Can this call define a name the body does not spell?
@@ -5427,7 +5439,12 @@ impl RewriteScan {
 impl<'pr> Visit<'pr> for RewriteScan {
     fn visit_class_node(&mut self, _: &ruby_prism::ClassNode<'pr>) {}
     fn visit_module_node(&mut self, _: &ruby_prism::ModuleNode<'pr>) {}
-    fn visit_alias_method_node(&mut self, _: &ruby_prism::AliasMethodNode<'pr>) {}
+
+    fn visit_alias_method_node(&mut self, node: &ruby_prism::AliasMethodNode<'pr>) {
+        if self.blocks > 0 || node.new_name().as_symbol_node().is_none() {
+            ruby_prism::visit_alias_method_node(self, node);
+        }
+    }
 
     fn visit_def_node(&mut self, node: &ruby_prism::DefNode<'pr>) {
         if self.blocks > 0 {
@@ -5455,7 +5472,21 @@ impl<'pr> Visit<'pr> for RewriteScan {
     }
 
     fn visit_call_node(&mut self, node: &ruby_prism::CallNode<'pr>) {
-        if Self::keeps_named_methods(node) {
+        if is_sig_call_or_def(&node.as_node()) {
+            return;
+        }
+        if is_visibility_macro(node) {
+            // `private :a` keeps `a`; `private memoize(:a)` runs `memoize`.
+            let args = node.arguments();
+            for arg in args.iter().flat_map(|a| a.arguments().iter()).filter(|a| !Self::only_names(a)) {
+                self.visit(&arg);
+            }
+            return;
+        }
+        if self.keeps_named_methods(node) {
+            if let Some(block) = node.block() {
+                self.visit(&block);
+            }
             return;
         }
         self.found.any |= Self::defines_unread_name(node);
@@ -10341,27 +10372,30 @@ impl ProjectIndex {
             && !self.family_redefines(owner, name, singleton)
     }
 
-    /// Does the project define a `method_missing` in the chain of `id`? A
-    /// private `def` called from outside goes there, whatever it is passed.
-    pub fn answers_missing(&self, id: ClassId) -> bool {
+    /// Does `method_missing` answer on this track of `id`? A private `def`
+    /// called from outside goes there, whatever it is passed.
+    pub fn answers_missing(&self, id: ClassId, singleton: bool) -> bool {
         self.ancestors(id).0.iter().any(|&a| {
             let class = self.class(a);
-            class.methods.contains_key("method_missing") || class.singleton_methods.contains_key("method_missing")
+            if singleton { self.class_object_writes(class, "method_missing") } else { class.methods.contains_key("method_missing") }
         })
     }
 
-    /// A project `method_added` runs after each `def` and may replace it.
+    /// A project `method_added` runs after each `def` and may replace it,
+    /// on either track (`define_singleton_method` works there too).
     fn has_method_added(&self, id: ClassId) -> bool {
-        const HOOKS: [&str; 2] = ["method_added", "singleton_method_added"];
         self.ancestors(id).0.iter().any(|&a| {
             let class = self.class(a);
-            HOOKS.iter().any(|h| {
-                class.singleton_methods.contains_key(*h)
-                    || class.extends.iter().filter_map(|e| self.resolve_const(&class.nesting, e)).any(|m| {
-                        self.ancestors(m).0.iter().any(|&x| self.class(x).methods.contains_key(*h))
-                    })
-            })
+            self.class_object_writes(class, "method_added") || self.class_object_writes(class, "singleton_method_added")
         })
+    }
+
+    /// Is `name` written as a class method of `class`, or in a module it
+    /// extends?
+    fn class_object_writes(&self, class: &ClassDef, name: &str) -> bool {
+        let mut extended = class.extends.iter().filter_map(|e| self.resolve_const(&class.nesting, e));
+        class.singleton_methods.contains_key(name)
+            || extended.any(|m| self.ancestors(m).0.iter().any(|&x| self.class(x).methods.contains_key(name)))
     }
 
     /// May a subclass or a mixer of `owner` answer `name` before `owner`

@@ -1451,7 +1451,7 @@ mutant CO-OA7 "$CHK" \
   'a splat counts as nothing'
 
 mutant CO-OA8 "$CHK" \
-  'if !(outside && self.index.answers_missing(c))' \
+  'if !(outside && self.index.answers_missing(c, singleton))' \
   'if !(outside && false)' \
   private_with_method_missing \
   'a private `def` called from outside accused past `method_missing`'
@@ -1544,20 +1544,6 @@ mutant CO-OA21 "$IDX" \
   method_added \
   '`method_added` is ignored'
 
-mutant CO-OA22 "$IDX" \
-  'class.singleton_methods.contains_key(*h)
-                    || class.extends' \
-  'false
-                    || class.extends' \
-  method_added \
-  'the class'\''s own hook is ignored'
-
-mutant CO-OA23 "$IDX" \
-  'any(|&x| self.class(x).methods.contains_key(*h))' \
-  'any(|_| false)' \
-  method_added_by_module \
-  'an extended module'\''s hook is ignored'
-
 mutant CO-OA24 "$IDX" \
   '            && !self.family_redefines(owner, name, singleton)
 ' \
@@ -1584,24 +1570,6 @@ mutant CO-OA27 "$IDX" \
   '' \
   own_singleton_method \
   'an object'\''s `define_singleton_method` is forgotten'
-
-mutant CO-OA28 "$IDX" \
-  'if treated_as_singleton { defs.prepends } else { defs.extends }' \
-  'treated_as_singleton && defs.prepends' \
-  extend_later \
-  'an instance'\''s `extend` is ignored'
-
-mutant CO-OA29 "$IDX" \
-  'if treated_as_singleton { defs.prepends } else { defs.extends }' \
-  '!treated_as_singleton && defs.extends' \
-  prepend_later \
-  'a class method'\''s `prepend` is ignored'
-
-mutant CO-OA30 "$IDX" \
-  'body_text.contains(if treated_as_singleton { "prepend" } else { "extend" })' \
-  'false' \
-  prepend_later \
-  'the prefilter drops the body that prepends'
 
 mutant CO-OA31 "$IDX" \
   '            frag.rewrites.any = true;
@@ -1708,27 +1676,6 @@ mutant CO-OA43 "$IDX" \
   constant_lists_the_name \
   'a name spelled as a string is ignored'
 
-mutant CO-OA44 "$IDX" \
-  '            && (is_visibility_macro(call)
-                || is_sig' \
-  '            && (is_sig' \
-  open_class_reports_a_wrong_count \
-  '`private :plain` counts as a macro that may replace `plain`'
-
-mutant CO-OA45 "$IDX" \
-  '                || (call.name().as_slice() == b"alias_method" && !Self::defines_unread_name(call))
-' \
-  '' \
-  open_class_reports_a_wrong_count \
-  '`alias_method :string, :tie` counts as a macro that may replace `tie`'
-
-mutant CO-OA46 "$IDX" \
-  '    fn visit_alias_method_node(&mut self, _: &ruby_prism::AliasMethodNode<'\''pr>) {}
-' \
-  '' \
-  open_class_reports_a_wrong_count \
-  '`alias twine tie` counts as a macro that may replace `tie`'
-
 mutant CO-OA47 "$IDX" \
   '            class.track(singleton).contains_key(name)
                 || class.rewrites.any
@@ -1811,6 +1758,109 @@ mutant CO-OA57 "$IDX" \
   'None if self.elsewhere && !names_its_target' \
   peer_definer_keeps_the_class_open \
   'a definer run on a peer closes the class around it: false E0101'
+
+mutant CO-OA58 "$IDX" \
+  '        class.singleton_methods.contains_key(name)
+            || extended.any(' \
+  '        extended.any(' \
+  method_added \
+  'the class'\''s own hook is ignored'
+
+mutant CO-OA59 "$IDX" \
+  '            || extended.any(|m| self.ancestors(m).0.iter().any(|&x| self.class(x).methods.contains_key(name)))' \
+  '            || extended.any(|_| false)' \
+  method_added_by_module \
+  'an extended module'\''s hook is ignored'
+
+mutant CO-OA60 "$IDX" \
+  'if singleton { self.class_object_writes(class, "method_missing") }' \
+  'if singleton { class.singleton_methods.contains_key("method_missing") }' \
+  extended_method_missing \
+  'an extended module'\''s `method_missing` is ignored'
+
+mutant CO-OA61 "$IDX" \
+  'matches!(node.name().as_slice(), b"prepend" | b"extend")' \
+  'matches!(node.name().as_slice(), b"prepend")' \
+  extend_later \
+  'an `extend` on `self` is ignored'
+
+mutant CO-OA62 "$IDX" \
+  'matches!(node.name().as_slice(), b"prepend" | b"extend")' \
+  'matches!(node.name().as_slice(), b"extend")' \
+  prepend_later \
+  'a `prepend` on `self` is ignored'
+
+mutant CO-OA63 "$IDX" \
+  '                        || body_text.contains("prepend")
+' \
+  '' \
+  prepend_later \
+  'the prefilter drops the body that prepends'
+
+mutant CO-OA64 "$IDX" \
+  '                        || body_text.contains("extend")
+' \
+  '' \
+  extend_on_a_subclass \
+  'the prefilter drops the body that extends'
+
+mutant CO-OA65 "$IDX" \
+  'filter(|a| !Self::only_names(a))' \
+  'filter(|_| true)' \
+  open_class_reports_a_wrong_count \
+  '`private :plain` counts as a macro that may replace `plain`'
+
+mutant CO-OA66 "$IDX" \
+  'filter(|a| !Self::only_names(a))' \
+  'filter(|_| false)' \
+  private_macro_names_the_method \
+  '`private loosen(:tie)` is not read'
+
+mutant CO-OA67 "$IDX" \
+  '                b"alias_method" => aliases(),
+' \
+  '' \
+  open_class_reports_a_wrong_count \
+  '`alias_method :string, :tie` counts as a macro that may replace `tie`'
+
+mutant CO-OA68 "$IDX" \
+  'self.blocks == 0 && first.is_some_and' \
+  'first.is_some_and' \
+  alias_method_in_a_block \
+  'an `alias_method` in a macro'\''s block is not read'
+
+mutant CO-OA69 "$IDX" \
+  'first.is_some_and(|a| a.as_symbol_node().is_some()) &&' \
+  'first.is_some() &&' \
+  alias_method_string \
+  '`alias_method '\''tie'\'', :loose` is not read'
+
+mutant CO-OA70 "$IDX" \
+  '        if self.blocks > 0 || node.new_name().as_symbol_node().is_none() {' \
+  '        if true {' \
+  open_class_reports_a_wrong_count \
+  '`alias twine tie` counts as a macro that may replace `tie`'
+
+mutant CO-OA71 "$IDX" \
+  '        if self.blocks > 0 || node.new_name().as_symbol_node().is_none() {' \
+  '        if node.new_name().as_symbol_node().is_none() {' \
+  alias_in_a_block \
+  'an `alias` in a macro'\''s block is not read'
+
+mutant CO-OA72 "$IDX" \
+  '        if self.blocks > 0 || node.new_name().as_symbol_node().is_none() {' \
+  '        if self.blocks > 0 {' \
+  computed_alias_keyword \
+  'an alias with a computed name is not read'
+
+mutant CO-OA73 "$IDX" \
+  '            if let Some(block) = node.block() {
+                self.visit(&block);
+            }
+            return;' \
+  '            return;' \
+  filter_block_defines_the_name \
+  'the block of a known macro is not read'
 
 echo
 if (( fail )); then

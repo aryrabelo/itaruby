@@ -5263,7 +5263,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         let Some((m, owner)) = self.index.open_class_definition(c, name, singleton) else { return };
         let Some(message) = arity_error(m, name, given) else { return };
         let outside = call.receiver().is_some_and(|r| r.as_self_node().is_none());
-        if !(outside && self.index.answers_missing(c))
+        if !(outside && self.index.answers_missing(c, singleton))
             && self.index.definition_is_proven(m, owner, name, singleton, self.file)
         {
             self.emit(loc.0, loc.1, E0102_WRONG_ARITY, Severity::Error, message);

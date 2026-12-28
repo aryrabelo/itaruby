@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     it. A gem macro that replaces a method without naming it cannot be seen.
   - the call passes keywords (`hang(height: 1)` against
     `def hang(rope, height: 1)`). `**opts` and computed keys are not counted.
+    A method that takes no keywords receives them as one more argument, as
+    in Ruby.
 - `values` on a `T::Enum` is an Array, so an unknown method on it reports
   E0101 where core receivers are checked.
 

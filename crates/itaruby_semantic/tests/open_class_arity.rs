@@ -50,11 +50,15 @@ macro_rules! silent {
 silent! {
     absent_name
     abstract_stub
+    alias_in_a_block
+    alias_method_in_a_block
+    alias_method_string
     anonymous_class
     bare_eval
     block_defines_the_name
     class_in_a_block
     computed_alias
+    computed_alias_keyword
     computed_define_method
     computed_prepend
     computed_send
@@ -64,8 +68,11 @@ silent! {
     eval_string
     evaluated_on_a_peer
     extend_later
+    extend_on_a_subclass
+    extended_method_missing
     extended_module_in_front
     extended_object
+    filter_block_defines_the_name
     include_runs_code
     includer_overrides
     load_hook
@@ -80,6 +87,9 @@ silent! {
     peer_definer_keeps_the_class_open
     prepend_later
     prepended_class
+    private_def_in_a_block
+    private_definer_names_the_method
+    private_macro_names_the_method
     private_with_method_missing
     self_in_a_block
     singleton_class_patch

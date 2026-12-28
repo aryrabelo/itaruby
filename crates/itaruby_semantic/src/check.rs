@@ -8038,6 +8038,75 @@ fn closest_name<'a>(typo: &str, candidates: impl Iterator<Item = &'a str>) -> Op
     best.map(|(_, name)| name)
 }
 
+/// The keywords one call writes, as far as counting its positional
+/// arguments goes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeywordHash {
+    Absent,
+    /// Every key is a literal symbol.
+    Symbols,
+    /// `**opts`, or a key that is no literal symbol.
+    Unreadable,
+}
+
+impl KeywordHash {
+    fn of(hash: &ruby_prism::KeywordHashNode<'_>) -> Self {
+        let symbols = hash
+            .elements()
+            .iter()
+            .all(|e| e.as_assoc_node().is_some_and(|a| a.key().as_symbol_node().is_some()));
+        if symbols { Self::Symbols } else { Self::Unreadable }
+    }
+}
+
+/// What one call passes, for `arity_error`.
+#[derive(Clone, Copy)]
+struct CallArity {
+    /// `None` when a splat or `...` hides the count.
+    positional: Option<usize>,
+    keywords: KeywordHash,
+}
+
+impl CallArity {
+    /// How many positional arguments `m` receives, as MRI counts them:
+    /// keywords stay keywords when `m` takes any, and become one more
+    /// positional hash when it takes none.
+    fn positional_for(self, m: &MethodSig) -> Option<usize> {
+        let positional = self.positional?;
+        match self.keywords {
+            KeywordHash::Absent => Some(positional),
+            KeywordHash::Unreadable => None,
+            // Which of two bodies runs decides whether it takes keywords.
+            KeywordHash::Symbols if m.rewritten => None,
+            KeywordHash::Symbols if m.keywords.is_empty() && !m.kwrest => Some(positional + 1),
+            KeywordHash::Symbols => Some(positional),
+        }
+    }
+}
+
+/// The count `m` receives when `given` cannot fit it.
+fn misfit(m: &MethodSig, given: CallArity) -> Option<usize> {
+    if m.arity_unknown || m.rest {
+        return None;
+    }
+    let given = given.positional_for(m)?;
+    let min = m.required as usize;
+    (given < min || given > min + m.optional as usize).then_some(given)
+}
+
+/// The E0102 message when `given` cannot fit `m`.
+fn arity_error(m: &MethodSig, name: &str, given: CallArity) -> Option<String> {
+    let given = misfit(m, given)?;
+    let min = m.required as usize;
+    let max = min + m.optional as usize;
+    let expects = if m.optional == 0 {
+        format!("{min} argument{}", if min == 1 { "" } else { "s" })
+    } else {
+        format!("{min} to {max} arguments")
+    };
+    Some(format!("`{name}` expects {expects}, got {given}"))
+}
+
 #[cfg(test)]
 mod suggestion_tests {
     use super::{closest_const_key, closest_name, edit_distance};
@@ -8185,73 +8254,4 @@ mod union_elimination_tests {
             "a union containing Unknown must never be eliminated from, even when `tested` matches a concrete member"
         );
     }
-}
-
-/// The keywords one call writes, as far as counting its positional
-/// arguments goes.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum KeywordHash {
-    Absent,
-    /// Every key is a literal symbol.
-    Symbols,
-    /// `**opts`, or a key that is no literal symbol.
-    Unreadable,
-}
-
-impl KeywordHash {
-    fn of(hash: &ruby_prism::KeywordHashNode<'_>) -> Self {
-        let symbols = hash
-            .elements()
-            .iter()
-            .all(|e| e.as_assoc_node().is_some_and(|a| a.key().as_symbol_node().is_some()));
-        if symbols { Self::Symbols } else { Self::Unreadable }
-    }
-}
-
-/// What one call passes, for `arity_error`.
-#[derive(Clone, Copy)]
-struct CallArity {
-    /// `None` when a splat or `...` hides the count.
-    positional: Option<usize>,
-    keywords: KeywordHash,
-}
-
-impl CallArity {
-    /// How many positional arguments `m` receives, as MRI counts them:
-    /// keywords stay keywords when `m` takes any, and become one more
-    /// positional hash when it takes none.
-    fn positional_for(self, m: &MethodSig) -> Option<usize> {
-        let positional = self.positional?;
-        match self.keywords {
-            KeywordHash::Absent => Some(positional),
-            KeywordHash::Unreadable => None,
-            // Which of two bodies runs decides whether it takes keywords.
-            KeywordHash::Symbols if m.rewritten => None,
-            KeywordHash::Symbols if m.keywords.is_empty() && !m.kwrest => Some(positional + 1),
-            KeywordHash::Symbols => Some(positional),
-        }
-    }
-}
-
-/// The count `m` receives when `given` cannot fit it.
-fn misfit(m: &MethodSig, given: CallArity) -> Option<usize> {
-    if m.arity_unknown || m.rest {
-        return None;
-    }
-    let given = given.positional_for(m)?;
-    let min = m.required as usize;
-    (given < min || given > min + m.optional as usize).then_some(given)
-}
-
-/// The E0102 message when `given` cannot fit `m`.
-fn arity_error(m: &MethodSig, name: &str, given: CallArity) -> Option<String> {
-    let given = misfit(m, given)?;
-    let min = m.required as usize;
-    let max = min + m.optional as usize;
-    let expects = if m.optional == 0 {
-        format!("{min} argument{}", if min == 1 { "" } else { "s" })
-    } else {
-        format!("{min} to {max} arguments")
-    };
-    Some(format!("`{name}` expects {expects}, got {given}"))
 }

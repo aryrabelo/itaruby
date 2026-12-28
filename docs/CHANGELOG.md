@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Sorbet `sig` contracts of classes stay checked in projects whose specs
+  call `config.include M` (or `extend`/`prepend`) inside `RSpec.configure`,
+  or call `extend` on a bare `Object.new`, `Class.new` or `Module.new`.
+  One such call with a module itaruby cannot read used to switch off every
+  contract in the project; now it only switches off the instance contracts
+  of modules, which the added module can shadow.
+
 ### Added
 - `T::Struct`, `T::ImmutableStruct` and `T::InexactStruct` are checked the
   way sorbet-runtime runs them. `Pt.new(...)` reports E0103 for a literal

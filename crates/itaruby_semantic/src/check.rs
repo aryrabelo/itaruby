@@ -18,6 +18,7 @@ use crate::index::{
     const_path_str, file_defs, project_index, Blocker, MethodLookup, MethodSig, OpenReason,
     ProjectIndex,
 };
+use crate::props::{Prop, PropDefault, TypedBody, TypedKind};
 use crate::rbs_comment::{parse_cast_comment, CastTarget, RbsParam, RbsSig, RbsTy};
 use crate::schema::cast_risk;
 use crate::types::{
@@ -157,6 +158,63 @@ fn collect_cast_comments(
         out.push(((line_start, line_end), target));
     }
     out
+}
+
+/// What inferring one method's return needs to know about the whole file
+/// its body lives in, computed once per file by `file_defs` (so salsa
+/// drops it with the text it came from): with it, `method_return` parses
+/// the one `def` instead of the whole file again.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BodyWalk {
+    /// Every def span `find_def_at` finds in the whole-file parse, sorted.
+    /// A def it does not find (one inside a block or another def) has
+    /// no inferred return, and parsing it alone must not give it one.
+    reachable: Vec<(usize, usize)>,
+    cast_comments: Vec<((usize, usize), CastTarget)>,
+    /// An `encoding` magic comment may head the file: it changes how every
+    /// later byte is read, so no def is parsed without it.
+    declares_encoding: bool,
+}
+
+impl BodyWalk {
+    pub(crate) fn new(text: &str, parse: &ruby_prism::ParseResult<'_>) -> Self {
+        let mut reachable = Vec::new();
+        collect_reachable_defs(&parse.node(), (0, text.len()), &mut reachable);
+        reachable.sort_unstable();
+        let cast_comments = collect_cast_comments(
+            text,
+            parse.comments().map(|c| {
+                let loc = c.location();
+                (loc.start_offset(), loc.end_offset())
+            }),
+        );
+        let declares_encoding = text.lines().take(2).any(|l| l.to_ascii_lowercase().contains("coding"));
+        Self { reachable, cast_comments, declares_encoding }
+    }
+
+    /// The def at `span` alone, at its own offsets: blanks stand for all
+    /// that precedes it, nothing follows it. `None` when text before the
+    /// span changes how the def reads and the def alone could still parse
+    /// clean: a declared encoding, or a heredoc opened earlier on the
+    /// def's first line, whose body lies inside the span. A heredoc whose
+    /// body lies after the span is a syntax error in the def alone, which
+    /// `parse_reachable_def` answers with the whole file.
+    fn isolated_def(&self, text: &str, span: (usize, usize)) -> Option<Vec<u8>> {
+        let line_start = text[..span.0].rfind('\n').map_or(0, |i| i + 1);
+        if self.declares_encoding || may_open_heredoc(&text[line_start..span.0]) {
+            return None;
+        }
+        let mut source = vec![b' '; span.0];
+        source.extend_from_slice(&text.as_bytes()[span.0..span.1]);
+        Some(source)
+    }
+}
+
+/// `<<` with no blank or `=` after it. Over-inclusive (`class <<self`, a
+/// string holding one): a hit only costs a whole-file parse.
+fn may_open_heredoc(line: &str) -> bool {
+    line.match_indices("<<")
+        .any(|(at, _)| line.as_bytes().get(at + 2).is_none_or(|b| !b.is_ascii_whitespace() && *b != b'='))
 }
 
 /// Bead ita-k9j, entrega 2: mechanically harvested `ActiveRecord::Base`
@@ -334,6 +392,7 @@ fn check_file_inner(
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -349,6 +408,11 @@ fn check_file_inner(
     checker.operand_locals = checker.scope_operand_locals(None, Some(&parse.node()));
     checker.trusted_collections = trusted_collection_locals(None, Some(&parse.node()));
     checker.opaque_locals = opaque_local_scope(None, Some(&parse.node()));
+    // A `stub_const("X", ...)` proves `X` for its whole file, in either
+    // spelling, the way a `defined?(X)` guard does for its branch.
+    for name in &defs.stubbed_consts {
+        checker.defined_guards.extend([name.clone(), format!("::{name}")]);
+    }
     checker.dark = dark;
     checker.walk_scope(&[], None, false, &parse.node(), &mut env);
     let dark_recs = std::mem::take(&mut checker.dark_recs);
@@ -674,6 +738,7 @@ pub fn call_stats(db: &dyn salsa::Database, file: SourceFile) -> CallStats {
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -750,6 +815,7 @@ pub fn definition_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) 
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -854,6 +920,7 @@ pub fn hover_at(db: &dyn salsa::Database, file: SourceFile, offset: usize) -> Op
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -938,6 +1005,7 @@ pub fn constraint_report(db: &dyn salsa::Database, file: SourceFile) -> Vec<Cons
         last_ret_cause: None,
         defined_guards: Vec::new(),
         respond_to_guards: Vec::new(),
+        rescued: 0,
         narrowed_names: Vec::new(),
         asserted_subject_spans: Vec::new(),
         operand_locals: FxHashMap::default(),
@@ -1256,6 +1324,10 @@ struct Checker<'db> {
     /// `x.respond_to?(:m); x.m` stays conclusive. Suppression-only, the
     /// same contract as `defined_guards` beside it (invariant #1).
     respond_to_guards: Vec<String>,
+    /// `begin`/`rescue` bodies around the current expression: a raise in
+    /// one may be the code's own way to ask, so `typed_class_call` neither
+    /// accuses nor types anything there.
+    rescued: u32,
     /// Bead ita-w2c: names whose reads are `Ty::Unknown` for the
     /// sub-expression currently being walked, because a `&&` operand to
     /// the left proved something the checker cannot model — today only
@@ -1642,8 +1714,7 @@ impl Checker<'_> {
             }
             Node::DefNode { .. } => {
                 let def = node.as_def_node().unwrap();
-                let singleton =
-                    in_singleton || def.receiver().is_some_and(|r| r.as_self_node().is_some());
+                let (class, singleton) = def_track(class, in_singleton, &def);
                 let sig = self.sig_of(class, &def, singleton);
                 self.check_method_body(&def, scope, class, singleton, sig.as_ref());
             }
@@ -1654,8 +1725,72 @@ impl Checker<'_> {
                     _ => SelfTy::Unknown,
                 };
                 self.infer_expr(node, env, self_ty, scope);
+                if let Some(call) = node.as_call_node() {
+                    self.check_prefixed_defs(scope, class, in_singleton, &call, true);
+                }
             }
         }
+    }
+
+    /// The bodies of the `def`s passed to a class-body call (`private def
+    /// x`, `memoize def x`, `private memoize def x`). The `def` runs in the
+    /// class body whatever the call is, so its body has the `self` and the
+    /// track it has without the prefix. `kept` is false once any enclosing
+    /// call is not a visibility macro: that call may have replaced the
+    /// method, so its `#:` signature types nothing (`index.rs` already
+    /// filed it without arity or contract).
+    fn check_prefixed_defs(
+        &mut self,
+        scope: &[String],
+        class: Option<ClassId>,
+        in_singleton: bool,
+        call: &CallNode<'_>,
+        kept: bool,
+    ) {
+        let kept = kept && crate::index::is_visibility_macro(call);
+        let Some(args) = call.arguments() else { return };
+        for arg in &args.arguments() {
+            if let Some(def) = arg.as_def_node() {
+                let (class, singleton) = def_track(class, in_singleton, &def);
+                let sig = if kept { self.sig_of(class, &def, singleton) } else { None };
+                self.check_method_body(&def, scope, class, singleton, sig.as_ref());
+            } else if let Some(inner) = arg.as_call_node() {
+                self.check_prefixed_defs(scope, class, in_singleton, &inner, kept);
+            }
+        }
+    }
+
+    /// `recv[args] op= value`. Receiver and arguments always run; under
+    /// `||=`/`&&=` (`conditional`) the value may not, so a local it writes
+    /// keeps its earlier type as a possibility.
+    fn infer_index_write(
+        &mut self,
+        parts: (Option<Node<'_>>, Option<ruby_prism::ArgumentsNode<'_>>, Node<'_>),
+        conditional: bool,
+        env: &mut Env,
+        self_ty: SelfTy,
+        scope: &[String],
+    ) -> Ty {
+        let (receiver, args, value) = parts;
+        if let Some(r) = receiver {
+            self.infer_expr(&r, env, self_ty, scope);
+        }
+        if let Some(args) = args {
+            for a in &args.arguments() {
+                self.infer_expr(&a, env, self_ty, scope);
+            }
+        }
+        if conditional {
+            // `env` stays the merge base, so a local only the value writes
+            // is still nil when it did not run.
+            let mut ran = env.clone();
+            self.infer_expr(&value, &mut ran, self_ty, scope);
+            let skipped = env.clone();
+            join_envs(env, &[skipped, ran]);
+        } else {
+            self.infer_expr(&value, env, self_ty, scope);
+        }
+        Ty::Unknown
     }
 
     fn sig_of(&self, class: Option<ClassId>, def: &DefNode<'_>, singleton: bool) -> Option<RbsSig> {
@@ -2621,10 +2756,13 @@ impl Checker<'_> {
             Node::BeginNode { .. } => {
                 let n = node.as_begin_node().unwrap();
                 let init = env.clone();
+                let rescued = u32::from(n.rescue_clause().is_some());
+                self.rescued += rescued;
                 let mut body_ty = match n.statements() {
                     Some(s) => self.infer_stmts(&s, env, self_ty, scope),
                     None => Ty::Nil,
                 };
+                self.rescued -= rescued;
                 let mut rescue_envs = Vec::new();
                 let mut rescue = n.rescue_clause();
                 while let Some(r) = rescue {
@@ -2667,7 +2805,9 @@ impl Checker<'_> {
             }
             Node::RescueModifierNode { .. } => {
                 let n = node.as_rescue_modifier_node().unwrap();
+                self.rescued += 1;
                 let l = self.infer_expr(&n.expression(), env, self_ty, scope);
+                self.rescued -= 1;
                 let r = self.infer_expr(&n.rescue_expression(), env, self_ty, scope);
                 Ty::union(l, r)
             }
@@ -2751,9 +2891,18 @@ impl Checker<'_> {
                 self.infer_expr(&n.value(), env, self_ty, scope);
                 Ty::Unknown
             }
-            Node::IndexOrWriteNode { .. }
-            | Node::IndexAndWriteNode { .. }
-            | Node::IndexOperatorWriteNode { .. } => Ty::Unknown,
+            Node::IndexOrWriteNode { .. } => {
+                let Some(n) = node.as_index_or_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), true, env, self_ty, scope)
+            }
+            Node::IndexAndWriteNode { .. } => {
+                let Some(n) = node.as_index_and_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), true, env, self_ty, scope)
+            }
+            Node::IndexOperatorWriteNode { .. } => {
+                let Some(n) = node.as_index_operator_write_node() else { return Ty::Unknown };
+                self.infer_index_write((n.receiver(), n.arguments(), n.value()), false, env, self_ty, scope)
+            }
             Node::SuperNode { .. } => {
                 let n = node.as_super_node().unwrap();
                 if let Some(args) = n.arguments() {
@@ -3012,6 +3161,41 @@ impl Checker<'_> {
             || self.rbi_alias_edge_declares(path, map)
     }
 
+    /// The channels only `RbiConstProofs` can answer: `rbi_fallback_declares`
+    /// over its wider map, then a qualified value write below `path` at one
+    /// of Ruby's lexical spellings.
+    fn rbi_proofs_declare(&self, scope: &[String], path: &str) -> bool {
+        let Some(proofs) = crate::RbiConstProofs::try_get(self.db) else {
+            return false;
+        };
+        let map = proofs.map(self.db);
+        self.rbi_fallback_declares(scope, path, map)
+            || crate::index::rbi_write_proves(path, map)
+            || (!path.starts_with("::")
+                && scope.iter().any(|level| crate::index::rbi_write_proves(&format!("{level}::{path}"), map)))
+    }
+
+    /// Could a source nobody can read (`Shim.module_eval(source)`) define
+    /// `path`? The namespace asked is the deepest one the project knows on
+    /// the way to `path`: `Shim` for `Shim::Made::Up`, but `Shim::Real` for
+    /// `Shim::Real::Typo`. When not even the first segment is known, it is
+    /// the innermost cref.
+    fn opaque_eval_may_define(&self, scope: &[String], path: &str) -> bool {
+        let cbase = path.starts_with("::");
+        let lexical: &[String] = if cbase { &[] } else { scope };
+        let mut rest = path.trim_start_matches("::");
+        while let Some((parent, _)) = rest.rsplit_once("::") {
+            if let Some(id) = self.index.resolve_const(lexical, parent) {
+                return self.index.is_opaque_eval_namespace(id);
+            }
+            rest = parent;
+        }
+        lexical
+            .last()
+            .and_then(|cref| self.index.resolve_const(&[], cref))
+            .is_some_and(|id| self.index.is_opaque_eval_namespace(id))
+    }
+
     /// Suppression-only: does a `self.const_missing` hook govern `path`?
     /// Such a namespace autovivifies constants at runtime — the reference
     /// resolves through the hook and the program runs clean — so its
@@ -3082,10 +3266,16 @@ impl Checker<'_> {
         if self.const_missing_namespace(scope, path) {
             return true;
         }
+        if self.opaque_eval_may_define(scope, path) {
+            return true;
+        }
         if let Some(map) = self.rbi_map {
             if self.rbi_fallback_declares(scope, path, map) {
                 return true;
             }
+        }
+        if self.rbi_proofs_declare(scope, path) {
+            return true;
         }
         // H4: a definition living only in a `sorbet/config`-`--ignore`d
         // file is real at runtime. The wider index is asked "does it
@@ -3502,6 +3692,11 @@ impl Checker<'_> {
             .receiver()
             .and_then(|r| self.narrowed_expr_ty(&r))
             .unwrap_or(recv_ty);
+        if recv_ty == Ty::Nil && call.is_safe_navigation() {
+            // `nil&.m(...)` is nil: neither the call nor its arguments run.
+            self.asserted_subject_spans.truncate(saved_subject_len);
+            return Ty::Nil;
+        }
         let name = String::from_utf8_lossy(call.name().as_slice()).into_owned();
         // The `expect` block has been walked: the RSpec arm ends here, so
         // a sibling argument or the matcher call can never ride it.
@@ -3687,6 +3882,10 @@ impl Checker<'_> {
         }
 
         if let Some(ty) = self.sorbet_assertion(call, &name, (&pos_args, &literals), scope) {
+            self.tally(Bucket::Resolved);
+            return ty;
+        }
+        if let Some(ty) = self.typed_class_call(call, &name, &recv_ty, &typed_args, msg_loc) {
             self.tally(Bucket::Resolved);
             return ty;
         }
@@ -5278,6 +5477,175 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         })
     }
 
+    /// W8/W9: a call on a `T::Struct`/`T::Enum` class whose written body
+    /// governs (`crate::props`). `None` leaves the ordinary dispatch to
+    /// answer, after any accusation made here.
+    fn typed_class_call(
+        &mut self,
+        call: &CallNode<'_>,
+        name: &str,
+        recv_ty: &Ty,
+        args: &CallTypeArgs<'_>,
+        msg_loc: (usize, usize),
+    ) -> Option<Ty> {
+        let (Ty::Class(c) | Ty::Instance(c)) = *recv_ty else { return None };
+        let index = self.index;
+        let judged = !index.sorbet_runtime_unchecked && self.rescued == 0;
+        let body = index.typed_classes.get(&c).filter(|_| judged)?;
+        match (recv_ty, body.kind) {
+            (Ty::Class(_), TypedKind::Enum) => {
+                let bare = call.arguments().is_none() && call.block().is_none();
+                (name == "values" && bare).then(|| Ty::Array(Box::new(Ty::Unknown)))
+            }
+            (Ty::Class(_), TypedKind::Struct { subclassable }) => {
+                // `new` on `self` in an inexact struct may build a subclass.
+                let exact = !subclassable || call.receiver().is_some_and(|r| const_path_str(&r).is_some());
+                if name == "new" && exact {
+                    self.check_struct_new(c, body, args, msg_loc);
+                }
+                None
+            }
+            (_, TypedKind::Struct { .. }) => {
+                self.fresh_prop_ty(c, body, call, name).or_else(|| self.struct_setter(c, body, name, args, msg_loc))
+            }
+            _ => None,
+        }
+    }
+
+    /// `Pt.new(...)` with symbol keywords only: each literal against its
+    /// prop's type, each keyword no prop has, and the first prop left out
+    /// that a `nil` would break. The runtime raises on all three.
+    fn check_struct_new(
+        &mut self,
+        c: ClassId,
+        body: &TypedBody,
+        args: &CallTypeArgs<'_>,
+        msg_loc: (usize, usize),
+    ) {
+        let Some(keywords) = args.keywords.filter(|_| args.positional.is_empty()) else { return };
+        let path = &body.path;
+        for (key, _, span) in keywords {
+            if let Some(prop) = body.prop(key) {
+                self.check_prop_literal(c, body, prop, &format!("{path}.new"), args, *span);
+            } else {
+                self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                    format!("`{path}.new` has no prop `{key}`"));
+            }
+        }
+        let missing = body.props.iter().find(|p| {
+            p.default == PropDefault::None
+                && !p.late
+                && !keywords.iter().any(|(key, _, _)| *key == p.name)
+                && self.contract_breaks(&[LiteralClass::Modeled(Ty::Nil)], &self.prop_ty(c, body, p))
+        });
+        if let Some(prop) = missing {
+            self.emit(msg_loc.0, msg_loc.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                format!("`{path}.new` is missing the required prop `{}`", prop.name));
+        }
+    }
+
+    /// `p.x = value`: a literal against the prop's type, or, for a prop
+    /// with no writer, the method the class does not have.
+    fn struct_setter(
+        &mut self,
+        c: ClassId,
+        body: &TypedBody,
+        name: &str,
+        args: &CallTypeArgs<'_>,
+        msg_loc: (usize, usize),
+    ) -> Option<Ty> {
+        let prop = name.strip_suffix('=').and_then(|n| body.prop(n)).filter(|p| p.accessors)?;
+        // A subclass may override the prop with another type.
+        let exact = body.kind != TypedKind::Struct { subclassable: true } || !self.index.subclasses.contains_key(&c);
+        if !exact || self.writer_defined_elsewhere(c, name) {
+            return None;
+        }
+        if prop.writable {
+            if let [(_, span, _)] = args.positional {
+                self.check_prop_literal(c, body, prop, &format!("{}#{name}", body.path), args, *span);
+            }
+            return None;
+        }
+        self.emit(msg_loc.0, msg_loc.1, E0101_UNKNOWN_METHOD, Severity::Error,
+            format!("undefined method `{name}` for `{}`: prop `{}` is read-only", body.path, prop.name));
+        Some(Ty::Unknown)
+    }
+
+    /// Does anything but the prop answer `name` on an instance of `c`: its
+    /// own body or a mixin, a core reopening every object inherits, or a
+    /// source that defines names it does not spell?
+    fn writer_defined_elsewhere(&self, c: ClassId, name: &str) -> bool {
+        const EVERY_OBJECT: [&str; 3] = ["Object", "Kernel", "BasicObject"];
+        let index = self.index;
+        let answers = |id: ClassId| {
+            let methods = &index.class(id).methods;
+            methods.contains_key(name) || methods.contains_key("method_missing")
+        };
+        index.core_mixin
+            || index.probed_writers.contains(name)
+            || index.ancestors(c).0.into_iter().any(answers)
+            || EVERY_OBJECT.iter().any(|path| {
+                index.polluted_opaque.contains(*path)
+                    || index.polluted_methods.get(*path).is_some_and(|m| m.contains(name) || m.contains("method_missing"))
+            })
+    }
+
+    fn prop_ty(&self, c: ClassId, body: &TypedBody, prop: &Prop) -> Ty {
+        crate::sorbet_sig::resolve_sig_ty(&prop.ty, self.index, &body.type_nesting(self.index, c, &prop.ty))
+    }
+
+    fn check_prop_literal(
+        &mut self,
+        c: ClassId,
+        body: &TypedBody,
+        prop: &Prop,
+        method: &str,
+        args: &CallTypeArgs<'_>,
+        span: (usize, usize),
+    ) {
+        let Some((_, literal)) = args.literals.iter().find(|(at, _)| *at == span) else { return };
+        // A nil default makes the setter take nil whatever the type says,
+        // and only a literal proves the default is not nil.
+        if let (PropDefault::Value(text), LiteralClass::Modeled(Ty::Nil)) = (&prop.default, literal) {
+            if matches!(default_ty(text), Ty::Nil | Ty::Unknown) {
+                return;
+            }
+        }
+        let expected = self.prop_ty(c, body, prop);
+        if self.contract_breaks(std::slice::from_ref(literal), &expected) {
+            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                format!("prop `{}` of `{method}` expects {}, got {}",
+                    prop.name, ty_name(&expected, self.index), literal.name(self.index)));
+        }
+    }
+
+    /// `Pt.new(x: 1).x`: what the reader answers on the very object this
+    /// expression builds. Any other instance may come from `from_hash` or
+    /// `with`, which validate nothing, so no other receiver is typed.
+    fn fresh_prop_ty(&self, c: ClassId, body: &TypedBody, call: &CallNode<'_>, name: &str) -> Option<Ty> {
+        let prop = body.prop(name).filter(|p| p.accessors && !p.ifunset)?;
+        if self.index.class(c).methods.contains_key(name) || call.arguments().is_some() || call.block().is_some() {
+            return None;
+        }
+        let written = call.receiver()?.as_call_node()
+            .filter(|new| new.name().as_slice() == b"new" && new.receiver().is_some_and(|r| const_path_str(&r).is_some()))?;
+        let given = written_keyword(&written, name)?;
+        let declared = self.prop_ty(c, body, prop);
+        Some(match (given, &prop.default) {
+            (WrittenKeyword::Literal(LiteralClass::Modeled(ty)), _) => ty,
+            (WrittenKeyword::Literal(LiteralClass::Other(_)), _) => Ty::Unknown,
+            (WrittenKeyword::Computed, _) | (WrittenKeyword::Absent, PropDefault::Factory) => {
+                erase_type_arguments(&declared)
+            }
+            // Stored as written: the runtime never validates a default.
+            (WrittenKeyword::Absent, PropDefault::Value(text)) => default_ty(text),
+            // A required prop left out raised in `new`.
+            (WrittenKeyword::Absent, PropDefault::None) => {
+                if self.contract_breaks(&[LiteralClass::Modeled(Ty::Nil)], &declared) { Ty::Unknown } else { Ty::Nil }
+            }
+        })
+    }
+
     /// The argument nodes of a `T.<assertion>` call on sorbet-runtime's own
     /// lexical `T` (no project `T.<name>`), when their count is exact.
     fn assertion_arguments<'pr>(
@@ -5421,9 +5789,10 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
             self.set_ret_cause(None);
             return Ty::Unknown;
         }
-        let text = m.file.text(self.db);
-        let parse = ruby_prism::parse(text.as_bytes());
-        let mut ty = if let Some(def) = find_def_at(&parse.node(), m.def_span) {
+        let body_walk = &crate::index::file_defs(self.db, m.file).body_walk;
+        let mut isolated = None;
+        let parse = parse_reachable_def(m.file.text(self.db), body_walk, m.def_span, &mut isolated);
+        let mut ty = if let Some(def) = parse.as_ref().and_then(|p| find_def_at(&p.node(), m.def_span)) {
             let was_silent = self.silent;
             self.silent = true;
             // This walks another method's body — byte offsets there
@@ -5446,21 +5815,13 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
             self.dark = false;
             // Bead ita-qst: same file-mismatch guard — `cast_comments`
             // is keyed by BYTE OFFSETS, which are only meaningful
-            // against the file they were collected from. Recompute
-            // for `m.file`, never reuse the cursor file's ranges here
+            // against the file they were collected from. Take
+            // `m.file`'s, never reuse the cursor file's ranges here
             // (a coincidental offset overlap across two unrelated
             // files could otherwise mis-cast an argument in this
             // nested walk and corrupt the return type it feeds back).
-            let saved_cast_comments = std::mem::replace(
-                &mut self.cast_comments,
-                collect_cast_comments(
-                    text,
-                    parse.comments().map(|c| {
-                        let loc = c.location();
-                        (loc.start_offset(), loc.end_offset())
-                    }),
-                ),
-            );
+            let saved_cast_comments =
+                std::mem::replace(&mut self.cast_comments, body_walk.cast_comments.clone());
             let owner_scope = m.nesting.clone();
             let t = self.check_method_body(
                 &def,
@@ -5905,6 +6266,17 @@ fn intersection_outcome(
         });
     }
     None
+}
+
+/// The class and track whose `self` a `def` written in `class`'s body runs
+/// on. `def X.m` runs on whatever object `X` is, not on this class: no
+/// class, so an unknown `self`.
+fn def_track(class: Option<ClassId>, in_singleton: bool, def: &DefNode<'_>) -> (Option<ClassId>, bool) {
+    match def.receiver() {
+        None => (class, in_singleton),
+        Some(r) if r.as_self_node().is_some() => (class, true),
+        Some(_) => (None, false),
+    }
 }
 
 fn self_ty_of(class: Option<ClassId>, singleton: bool) -> SelfTy {
@@ -6676,6 +7048,55 @@ fn literal_class(node: &Node<'_>) -> Option<LiteralClass> {
     if body.next().is_none() { literal_class(&only) } else { None }
 }
 
+/// What a call passes for one keyword.
+enum WrittenKeyword {
+    Absent,
+    Literal(LiteralClass),
+    Computed,
+}
+
+/// The value written for keyword `name`, or `None` unless the call's only
+/// argument is a hash of symbol keys that names it at most once.
+fn written_keyword(call: &CallNode<'_>, name: &str) -> Option<WrittenKeyword> {
+    if call.block().is_some() {
+        return None;
+    }
+    let Some(arguments) = call.arguments() else { return Some(WrittenKeyword::Absent) };
+    let mut arguments = arguments.arguments().iter();
+    let hash = arguments.next()?;
+    let hash = hash.as_keyword_hash_node().filter(|_| arguments.next().is_none())?;
+    let mut found = WrittenKeyword::Absent;
+    for element in &hash.elements() {
+        let assoc = element.as_assoc_node()?;
+        if assoc.key().as_symbol_node()?.unescaped() != name.as_bytes() {
+            continue;
+        }
+        if !matches!(found, WrittenKeyword::Absent) {
+            return None;
+        }
+        found = literal_class(&assoc.value()).map_or(WrittenKeyword::Computed, WrittenKeyword::Literal);
+    }
+    Some(found)
+}
+
+/// The type of a `default:` source text: a literal, frozen or not.
+fn default_ty(text: &str) -> Ty {
+    let parse = ruby_prism::parse(text.as_bytes());
+    let root = parse.node();
+    let Some(value) = root.as_program_node().and_then(|p| p.statements().body().iter().next()) else {
+        return Ty::Unknown;
+    };
+    let frozen = value.as_call_node().filter(|c| c.name().as_slice() == b"freeze" && c.arguments().is_none());
+    let literal = match frozen.and_then(|c| c.receiver()) {
+        Some(receiver) => literal_class(&receiver),
+        None => literal_class(&value),
+    };
+    match literal {
+        Some(LiteralClass::Modeled(ty)) => ty,
+        _ => Ty::Unknown,
+    }
+}
+
 /// An interpolated string or symbol, or a collection literal (its type
 /// arguments are never read: see `LiteralClass::Modeled`).
 fn composite_literal_ty(node: &Node<'_>) -> Option<Ty> {
@@ -7407,35 +7828,7 @@ fn find_def_at<'pr>(node: &Node<'pr>, span: (usize, usize)) -> Option<DefNode<'p
         }
         return None;
     }
-    let children: Vec<Node<'pr>> = if let Some(p) = node.as_program_node() {
-        vec![p.statements().as_node()]
-    } else if let Some(s) = node.as_statements_node() {
-        s.body().iter().collect()
-    } else if let Some(b) = node.as_begin_node() {
-        b.statements().map(|s| s.as_node()).into_iter().collect()
-    } else if let Some(c) = node.as_class_node() {
-        c.body().into_iter().collect()
-    } else if let Some(m) = node.as_module_node() {
-        m.body().into_iter().collect()
-    } else if let Some(sc) = node.as_singleton_class_node() {
-        sc.body().into_iter().collect()
-    } else if let Some(i) = node.as_if_node() {
-        i.statements()
-            .map(|s| s.as_node())
-            .into_iter()
-            .chain(i.subsequent())
-            .collect()
-    } else if let Some(u) = node.as_unless_node() {
-        u.statements()
-            .map(|s| s.as_node())
-            .into_iter()
-            .chain(u.else_clause().map(|e| e.as_node()))
-            .collect()
-    } else {
-        let e = node.as_else_node()?;
-        e.statements().map(|s| s.as_node()).into_iter().collect()
-    };
-    for child in children {
+    for child in def_search_children(node) {
         let loc = child.location();
         if loc.start_offset() <= span.0 && span.1 <= loc.end_offset() {
             if let Some(found) = find_def_at(&child, span) {
@@ -7444,6 +7837,86 @@ fn find_def_at<'pr>(node: &Node<'pr>, span: (usize, usize)) -> Option<DefNode<'p
         }
     }
     None
+}
+
+/// Every span `find_def_at` answers under `node`: the same descent, with
+/// `within` the part of the file every node on the way down covers.
+fn collect_reachable_defs(node: &Node<'_>, within: (usize, usize), out: &mut Vec<(usize, usize)>) {
+    if let Some(def) = node.as_def_node() {
+        let loc = def.location();
+        if within.0 <= loc.start_offset() && loc.end_offset() <= within.1 {
+            out.push((loc.start_offset(), loc.end_offset()));
+        }
+        return;
+    }
+    for child in def_search_children(node) {
+        let loc = child.location();
+        let within = (within.0.max(loc.start_offset()), within.1.min(loc.end_offset()));
+        collect_reachable_defs(&child, within, out);
+    }
+}
+
+/// A parse in which `find_def_at(span)` answers what it answers in the
+/// whole file's: `None` when it finds nothing there, else the def parsed
+/// alone (`isolated` holds its source), or the whole file when the def
+/// cannot be read alone.
+fn parse_reachable_def<'s>(
+    text: &'s str,
+    walk: &BodyWalk,
+    span: (usize, usize),
+    isolated: &'s mut Option<Vec<u8>>,
+) -> Option<ruby_prism::ParseResult<'s>> {
+    walk.reachable.binary_search(&span).ok()?;
+    *isolated = walk.isolated_def(text, span);
+    if let Some(source) = isolated {
+        let alone = ruby_prism::parse(source);
+        if alone.errors().next().is_none() && find_def_at(&alone.node(), span).is_some() {
+            return Some(alone);
+        }
+    }
+    Some(ruby_prism::parse(text.as_bytes()))
+}
+
+/// The nodes `find_def_at` descends into.
+fn def_search_children<'pr>(node: &Node<'pr>) -> Vec<Node<'pr>> {
+    if let Some(p) = node.as_program_node() {
+        vec![p.statements().as_node()]
+    } else if let Some(s) = node.as_statements_node() {
+        s.body().iter().collect()
+    } else if let Some(b) = node.as_begin_node() {
+        b.statements().map(|s| s.as_node()).into_iter().collect()
+    } else if let Some(body) = namespace_body(node) {
+        vec![body]
+    } else if let Some(call) = node.as_call_node() {
+        // `private def x`: the index files the argument's own span.
+        call.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default()
+    } else {
+        conditional_children(node)
+    }
+}
+
+/// The body of a `class`, `module` or `class <<`.
+fn namespace_body<'pr>(node: &Node<'pr>) -> Option<Node<'pr>> {
+    if let Some(c) = node.as_class_node() {
+        c.body()
+    } else if let Some(m) = node.as_module_node() {
+        m.body()
+    } else {
+        node.as_singleton_class_node()?.body()
+    }
+}
+
+/// `def_search_children` for a conditional: every branch, never the
+/// predicate.
+fn conditional_children<'pr>(node: &Node<'pr>) -> Vec<Node<'pr>> {
+    let (statements, next) = if let Some(i) = node.as_if_node() {
+        (i.statements(), i.subsequent())
+    } else if let Some(u) = node.as_unless_node() {
+        (u.statements(), u.else_clause().map(|e| e.as_node()))
+    } else {
+        (node.as_else_node().and_then(|e| e.statements()), None)
+    };
+    statements.map(|s| s.as_node()).into_iter().chain(next).collect()
 }
 
 fn join_path(scope: &str, name: &str) -> String {

@@ -158,6 +158,21 @@ pub fn scan_toplevel_const_write(line: &str) -> Option<&str> {
     }
 }
 
+/// The path a column-0 QUALIFIED value write declares: `A::B = ...`,
+/// `::A::B = ...`. An indented write is relative to its enclosing body, so
+/// it is not read here. A locator like its siblings: phase 2's parse
+/// (`index.rs::rbi_write_proves`) decides.
+pub fn scan_qualified_const_write(line: &str) -> Option<&str> {
+    let line = line.strip_prefix("::").unwrap_or(line);
+    if !line.starts_with(|c: char| c.is_ascii_uppercase()) {
+        return None;
+    }
+    let end = line.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))?;
+    let (name, rest) = line.split_at(end);
+    let value = rest.trim_start().strip_prefix('=')?;
+    (name.contains("::") && !value.starts_with(['=', '~', '>'])).then_some(name)
+}
+
 /// What phase 1 harvests from one RBI tree: the `constant name -> EVERY
 /// declaring file` map (bead ita-k9j.3: exhaustive, never first-wins — a
 /// stub reopening (`class ActiveRecord::Base; include Flipper::Adapters
@@ -196,6 +211,11 @@ pub fn scan_toplevel_const_write(line: &str) -> Option<&str> {
 pub struct RbiIndex {
     pub constants: HashMap<String, Vec<PathBuf>>,
     pub core_reopenings: HashMap<String, Vec<PathBuf>>,
+    /// Every namespace a column-0 qualified value write needs to exist:
+    /// `A::B::C = ...` files `A::B` and `A`, and the same keys locate the
+    /// write itself. Kept apart from `constants`, whose key presence
+    /// means more than "exists" to other consumers; see `RbiConstProofs`.
+    pub written_names: HashMap<String, Vec<PathBuf>>,
     /// W11 (Tapioca open world): every file reopening a namespace on a
     /// core receiver's method chain, keyed by the bare name — the
     /// `core_reopenings` set plus `BasicObject`, and a `::`-rooted header
@@ -207,6 +227,21 @@ pub struct RbiIndex {
     /// such class can pass sorbet-runtime's `is_a?` check for a core type
     /// without being one (see `TapiocaEvidence`).
     pub type_test_files: Vec<PathBuf>,
+}
+
+impl RbiIndex {
+    /// Files `path` under every namespace a qualified value write names;
+    /// see `written_names`.
+    fn note_qualified_write(&mut self, line: &str, path: &Path) {
+        let mut name = scan_qualified_const_write(line).unwrap_or_default();
+        while let Some((owner, _)) = name.rsplit_once("::") {
+            let files = self.written_names.entry(owner.to_string()).or_default();
+            if files.last().is_none_or(|last| last != path) {
+                files.push(path.to_path_buf());
+            }
+            name = owner;
+        }
+    }
 }
 
 /// W11: the bare chain namespace a `class`/`module` header reopens,
@@ -273,6 +308,7 @@ pub fn build_rbi_index(files: &[PathBuf]) -> RbiIndex {
                         .push(path.clone());
                 }
             }
+            index.note_qualified_write(&line, path);
             if let Some(name) = scan_chain_header(&line) {
                 let files = index.chain_reopenings.entry(name.to_string()).or_default();
                 if files.last() != Some(path) {
@@ -314,6 +350,15 @@ mod tests {
         assert_eq!(scan_toplevel_const_write("XClient = T.let(T.unsafe(nil), T.nilable(Integer))"), Some("XClient"));
         assert_eq!(scan_toplevel_const_write("DRbIdConv = DRb::DRbIdConv"), Some("DRbIdConv"));
         assert_eq!(scan_toplevel_const_write("  MODULES = T.let(T.unsafe(nil), T::Array[T.untyped])"), Some("MODULES"));
+    }
+
+    #[test]
+    fn scans_column_zero_qualified_writes_only() {
+        assert_eq!(scan_qualified_const_write("A::B::C = T.let(1, Integer)"), Some("A::B::C"));
+        assert_eq!(scan_qualified_const_write("::A::B = C::D"), Some("A::B"));
+        for line in ["  A::B = 1", "A = 1", "A::B == 1", "A::B => x", "A::B.call(x = 1)", "# A::B = 1", "A::B"] {
+            assert_eq!(scan_qualified_const_write(line), None, "{line}");
+        }
     }
 
     #[test]

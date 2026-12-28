@@ -6,6 +6,7 @@ pub mod declarations;
 pub mod discovery;
 pub mod index;
 pub mod open_world;
+pub mod props;
 pub mod rbi;
 pub mod rbs_comment;
 pub mod runtime_gate;
@@ -91,6 +92,21 @@ pub struct StructureSqlProject {
 /// that function's doc comment for the full contract.
 #[salsa::input(singleton)]
 pub struct RbiProject {
+    #[returns(ref)]
+    pub map: std::collections::HashMap<String, Vec<std::path::PathBuf>>,
+}
+
+/// Singleton input: constant name -> `.rbi` files, wider than `RbiProject`
+/// and read ONLY to keep E0104 silent (`check.rs::const_proven_elsewhere`).
+/// On top of `RbiProject`'s names it carries every `.rbi` the project keeps
+/// outside `sorbet/rbi` (Sorbet reads those too: brew's `extend/ENV.rbi`)
+/// and every name a qualified value write proves
+/// (`rbi::RbiIndex::written_names`). Apart from `RbiProject` on purpose:
+/// that map also softens E0101 by key presence (`gem_reopens`), which a
+/// wider key set would do to project classes. Absent when it would add
+/// nothing.
+#[salsa::input(singleton)]
+pub struct RbiConstProofs {
     #[returns(ref)]
     pub map: std::collections::HashMap<String, Vec<std::path::PathBuf>>,
 }

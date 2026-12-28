@@ -179,7 +179,6 @@
 {"code":"E0104","column":15,"line":34,"message":"unresolved constant `Doorkeeper::Application`","path":"mastodon/spec/requests/api/v1/apps_spec.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":36,"message":"unresolved constant `FileUtils`","path":"mastodon/app/services/update_media_attachments_permissions_service.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":370,"message":"unresolved constant `OpenTelemetry::Trace`","path":"mastodon/spec/services/activitypub/process_activity_service_spec.rb","severity":"warning"}
-{"code":"E0104","column":15,"line":38,"message":"unresolved constant `FakeService`","path":"mastodon/spec/controllers/concerns/api/error_handling_spec.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":42,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_identity.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":44,"message":"unresolved constant `Paperclip::Errors::CommandNotFoundError`","path":"mastodon/lib/paperclip/image_extractor.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":45,"message":"unresolved constant `Sidekiq::ProcessSet`","path":"mastodon/spec/lib/mastodon/cli/maintenance_spec.rb","severity":"warning"}
@@ -191,7 +190,6 @@
 {"code":"E0104","column":15,"line":7,"message":"unresolved constant `Addressable::URI::InvalidURIError`","path":"mastodon/app/controllers/intents_controller.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":7,"message":"unresolved constant `Devise::Controllers::StoreLocation`","path":"mastodon/app/controllers/settings/two_factor_authentication/confirmations_controller.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":7,"message":"unresolved constant `Doorkeeper::Application`","path":"mastodon/db/migrate/20200510110808_reset_web_app_secret.rb","severity":"warning"}
-{"code":"E0104","column":15,"line":7,"message":"unresolved constant `FakeSource`","path":"mastodon/spec/models/account_suggestions/source_spec.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":71,"message":"unresolved constant `FileUtils`","path":"mastodon/app/lib/attachment_batch.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":76,"message":"unresolved constant `SidekiqUniqueJobs::Middleware::Server`","path":"mastodon/config/initializers/sidekiq.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":80,"message":"unresolved constant `SidekiqUniqueJobs::Middleware::Client`","path":"mastodon/config/initializers/sidekiq.rb","severity":"warning"}
@@ -212,7 +210,6 @@
 {"code":"E0104","column":16,"line":37,"message":"unresolved constant `Doorkeeper::OAuth::TokenResponse`","path":"mastodon/app/controllers/api/v1/accounts_controller.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":41,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_security.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":45,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_identity.rb","severity":"warning"}
-{"code":"E0104","column":16,"line":46,"message":"unresolved constant `FakeService`","path":"mastodon/spec/controllers/concerns/api/error_handling_spec.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":46,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_security.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":5,"message":"unresolved constant `Doorkeeper::AccessGrant`","path":"mastodon/spec/models/doorkeeper/access_grant_spec.rb","severity":"warning"}
 {"code":"E0104","column":16,"line":5,"message":"unresolved constant `Doorkeeper::AccessToken`","path":"mastodon/spec/models/doorkeeper/access_token_spec.rb","severity":"warning"}
@@ -234,11 +231,9 @@
 {"code":"E0104","column":17,"line":31,"message":"unresolved constant `Sidekiq::Stats`","path":"mastodon/spec/workers/scheduler/self_destruct_scheduler_spec.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":31,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_identity.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":40,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_security.rb","severity":"warning"}
-{"code":"E0104","column":17,"line":44,"message":"unresolved constant `Rpam2`","path":"mastodon/spec/validators/unreserved_username_validator_spec.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":44,"message":"unresolved constant `WebSocket::Driver`","path":"mastodon/spec/support/streaming_client.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":45,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_security.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":49,"message":"unresolved constant `Sidekiq::Stats`","path":"mastodon/spec/lib/mastodon/cli/main_spec.rb","severity":"warning"}
-{"code":"E0104","column":17,"line":52,"message":"unresolved constant `Rpam2`","path":"mastodon/spec/validators/unreserved_username_validator_spec.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":53,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_identity.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":59,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_identity.rb","severity":"warning"}
 {"code":"E0104","column":17,"line":60,"message":"unresolved constant `InvalidValue`","path":"mastodon/lib/paperclip/gif_transcoder.rb","severity":"warning"}
@@ -574,14 +569,9 @@
 {"code":"E0104","column":32,"line":37,"message":"unresolved constant `Doorkeeper`","path":"mastodon/spec/requests/oauth/authorizations_spec.rb","severity":"warning"}
 {"code":"E0104","column":32,"line":47,"message":"unresolved constant `SimpleDelegator`","path":"mastodon/app/serializers/activitypub/actor_serializer.rb","severity":"warning"}
 {"code":"E0104","column":32,"line":59,"message":"unresolved constant `LinkHeader`","path":"mastodon/app/controllers/statuses_controller.rb","severity":"warning"}
-{"code":"E0104","column":32,"line":59,"message":"unresolved constant `TestWithBasicContextSerializer`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
 {"code":"E0104","column":32,"line":6,"message":"unresolved constant `ActiveModel::Serializer`","path":"mastodon/app/serializers/rest/admin/cohort_serializer.rb","severity":"warning"}
 {"code":"E0104","column":32,"line":64,"message":"unresolved constant `HTTP::Feature`","path":"mastodon/app/lib/request.rb","severity":"warning"}
-{"code":"E0104","column":32,"line":67,"message":"unresolved constant `TestWithNamedContextSerializer`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
 {"code":"E0104","column":32,"line":69,"message":"unresolved constant `Paperclip::Interpolations`","path":"mastodon/app/models/concerns/attachmentable.rb","severity":"warning"}
-{"code":"E0104","column":32,"line":75,"message":"unresolved constant `TestWithNestedNamedContextSerializer`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
-{"code":"E0104","column":32,"line":83,"message":"unresolved constant `TestWithContextExtensionSerializer`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
-{"code":"E0104","column":32,"line":91,"message":"unresolved constant `TestWithNestedContextExtensionSerializer`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
 {"code":"E0104","column":33,"line":125,"message":"unresolved constant `Doorkeeper::Application::APP_NAME_LIMIT`","path":"mastodon/spec/requests/api/v1/apps_spec.rb","severity":"warning"}
 {"code":"E0104","column":33,"line":15,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_cid.rb","severity":"warning"}
 {"code":"E0104","column":33,"line":16,"message":"unresolved constant `TermDefinition`","path":"mastodon/config/initializers/json_ld_cid.rb","severity":"warning"}
@@ -847,15 +837,12 @@
 {"code":"E0104","column":52,"line":3,"message":"unresolved constant `ActiveModel::Serializer`","path":"mastodon/app/serializers/rest/admin/canonical_email_block_serializer.rb","severity":"warning"}
 {"code":"E0104","column":53,"line":8,"message":"unresolved constant `Paperclip::AdapterRegistry::NoHandlerError`","path":"mastodon/app/controllers/concerns/error_responses.rb","severity":"warning"}
 {"code":"E0104","column":54,"line":10,"message":"unresolved constant `Rack::Cors`","path":"mastodon/config/initializers/cors.rb","severity":"warning"}
-{"code":"E0104","column":55,"line":26,"message":"unresolved constant `TestWithNamedContextSerializer`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
 {"code":"E0104","column":55,"line":43,"message":"unresolved constant `HTTP::ConnectionError`","path":"mastodon/spec/services/fetch_resource_service_spec.rb","severity":"warning"}
-{"code":"E0104","column":55,"line":44,"message":"unresolved constant `TestWithContextExtensionSerializer`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
 {"code":"E0104","column":57,"line":3,"message":"unresolved constant `ActiveModel::Serializer`","path":"mastodon/app/serializers/rest/admin/existing_domain_block_error_serializer.rb","severity":"warning"}
 {"code":"E0104","column":58,"line":149,"message":"unresolved constant `Doorkeeper::Application::APP_REDIRECT_URI_LIMIT`","path":"mastodon/spec/requests/api/v1/apps_spec.rb","severity":"warning"}
 {"code":"E0104","column":59,"line":3,"message":"unresolved constant `ActiveModel::Serializer`","path":"mastodon/app/serializers/rest/account_relationship_severance_event_serializer.rb","severity":"warning"}
 {"code":"E0104","column":60,"line":42,"message":"unresolved constant `PrometheusExporter::Instrumentation::Puma`","path":"mastodon/config/puma.rb","severity":"warning"}
 {"code":"E0104","column":64,"line":3,"message":"unresolved constant `Doorkeeper`","path":"mastodon/db/seeds/01_web_app.rb","severity":"warning"}
-{"code":"E0104","column":64,"line":54,"message":"unresolved constant `TestObject`","path":"mastodon/spec/lib/activitypub/adapter_spec.rb","severity":"warning"}
 {"code":"E0104","column":64,"line":64,"message":"unresolved constant `PublicSuffix`","path":"mastodon/app/services/activitypub/process_account_service.rb","severity":"warning"}
 {"code":"E0104","column":65,"line":263,"message":"unresolved constant `Parslet::ParseFailed`","path":"mastodon/app/services/account_search_service.rb","severity":"warning"}
 {"code":"E0104","column":65,"line":35,"message":"unresolved constant `Parslet::ParseFailed`","path":"mastodon/app/services/tag_search_service.rb","severity":"warning"}

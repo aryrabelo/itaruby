@@ -15,6 +15,17 @@
 # require (LoadError, crash) contributes zero lines — never aborts the
 # harvest.
 #
+# `--gem <name>-<version>` harvests ONE bundled gem instead (REXML: shipped
+# with Ruby, outside rubylibdir, so the walk above never sees it):
+#
+#   ruby --disable-gems scripts/gen-stdlib-inventory.rb --gem rexml-3.4.4 > \
+#     crates/itaruby_semantic/declarations/bundled_gem_constants.txt
+#
+# Same child, same line format, two differences: the libs come from that
+# exact installed version's `lib/` (absent -> abort, never another version),
+# and only top-level constants the gem's own files define are kept, so the
+# stdlib it loads on the way is not attributed to it.
+#
 # Guard: same as core_inventory — a Ruby older than the one this file was
 # first generated with (3.4.2) would shrink the constant set and turn
 # suppressed E0104s back on downstream. Refuse instead.
@@ -22,7 +33,14 @@ abort("need Ruby >= 3.0 (generated with 3.4.2); found #{RUBY_VERSION}") if RUBY_
 
 require 'rbconfig'
 
+gem_spec = ARGV[0] == '--gem' ? ARGV.fetch(1) : nil
 dirs = [RbConfig::CONFIG['rubylibdir'], RbConfig::CONFIG['rubyarchdir']].uniq
+if gem_spec
+  gem_lib = File.join(RbConfig::CONFIG['rubylibprefix'], 'gems', RbConfig::CONFIG['ruby_version'],
+                      'gems', gem_spec, 'lib')
+  abort("#{gem_spec} is not installed for this Ruby (#{gem_lib})") unless File.directory?(gem_lib)
+  dirs = [gem_lib]
+end
 libs = {}
 dirs.each do |dir|
   Dir.glob("#{dir}/**/*.rb").each do |f|
@@ -64,6 +82,7 @@ CHILD = <<~RB
   end
   out = []
   (Object.constants - pre).each do |c|
+    next if ARGV[1] && !Object.const_source_location(c)&.first.to_s.start_with?(ARGV[1])
     path = c.to_s
     out << path
     v = Object.const_get(c) rescue nil
@@ -74,14 +93,27 @@ RB
 results = {}
 libs.keys.sort.each do |lib|
   lines = nil
-  IO.popen([RbConfig.ruby, '--disable-gems', '-e', CHILD, lib],
+  IO.popen([RbConfig.ruby, '--disable-gems', *(gem_lib && ['-I', gem_lib]), '-e', CHILD, lib, *gem_lib],
            err: '/dev/null') do |io|
     lines = io.read.to_s.split("\n")
   end
   results[lib] = lines if $?.success? && !lines.empty?
 end
 
-puts <<~HEADER
+puts gem_spec ? <<~GEM_HEADER : <<~HEADER
+  # itaruby bundled-gem constant inventory — GENERATED FILE, do not
+  # hand-edit.
+  #
+  # Same `<lib>\t<Constant::Path>` lines and same consumer as
+  # stdlib_constants.txt (`index.rs::stdlib_declares`): exact paths only,
+  # and only when the project requires `<lib>`.
+  #
+  # Regenerate with:
+  #
+  #   ruby --disable-gems scripts/gen-stdlib-inventory.rb --gem #{gem_spec} > crates/itaruby_semantic/declarations/bundled_gem_constants.txt
+  #
+  # Harvested from #{gem_spec} with Ruby #{RUBY_VERSION}.
+GEM_HEADER
   # itaruby stdlib constant inventory (W3 require/autoload) — GENERATED
   # FILE, do not hand-edit.
   #

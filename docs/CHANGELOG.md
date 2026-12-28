@@ -6,7 +6,63 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `T::Struct`, `T::ImmutableStruct` and `T::InexactStruct` are checked the
+  way sorbet-runtime runs them. `Pt.new(...)` reports E0103 for a literal
+  that breaks its prop's type, for a keyword no prop has and for a required
+  prop left out; `p.x = "s"` reports E0103 for a literal of the wrong type,
+  and writing a `const` reports E0101. `Pt.new(x: 1).x` is typed, `nil`
+  included when a nilable prop is left out. An instance from anywhere else
+  is not typed, because `from_hash` and `with` validate nothing. A class
+  stays unchecked when its props or constructor cannot be fully read (a
+  conditional or computed prop, its own `initialize` or `new`, a reopening,
+  a prop added from outside). None of these checks looks at the protected
+  body of a `begin`/`rescue`.
+- `values` on a `T::Enum` is an Array, so an unknown method on it reports
+  E0101 where core receivers are checked.
+
+### Changed
+- `ita check` is about 3.7 times faster on Homebrew/brew (1.00 s to 0.27 s
+  on an M5) and 1.7 to 2.6 times faster on rails, mastodon, discourse and
+  zammad. The speed work itself changes no diagnostic.
+  Inferring what a method returns parses that method instead of its whole
+  file, Sorbet RBI files are shared instead of copied on each lookup, files
+  are read and indexed on every core, and a slow file no longer holds up a
+  fixed slice of the project.
+
 ### Fixed
+- Constants that exist only at runtime no longer report E0104 (issue #6).
+  Homebrew/brew goes from 118 diagnostics to 6; zammad loses 25, mastodon 13
+  and discourse 1, all false, and nothing is new on any public corpus. A
+  misspelling beside each of these still warns, except the last:
+  - RSpec's `stub_const("A::B", ...)` covers that exact path in the same
+    file. A dynamic name, or a call on another receiver, covers nothing.
+  - `REXML::*`, by exact path (rexml 3.4.4), when the project requires the
+    file that defines it.
+  - An unindented `A::B::C = ...` in an RBI file proves `A::B::C`, `A::B`
+    and `A`, even when no file has a `module A::B` header.
+  - `.rbi` files kept outside `sorbet/rbi` are read, minus the `--ignore`
+    entries of `sorbet/config`. Only E0104 uses them.
+  - `X.module_eval(source)` with a source that is not a literal can define
+    anything under `X`, so an unknown constant there is not reported,
+    misspelled or not.
+- `nil&.m` no longer reports `m` as an undefined method for `nil`.
+- The body of a `def` passed to a class-body call is now checked:
+  `private def x`, `private_class_method def self.x`, `memoize def x`,
+  `private memoize def x`. A visibility macro keeps the method's arity,
+  signature and return type. Any other call may replace the method, so
+  only its name is known.
+- `h[k] ||= v`, `h[k] &&= v` and `h[k] += v` are now checked: receiver,
+  arguments and value.
+- Correct code those two gaps made look wrong no longer reports E0101: a
+  call to a method defined by `private attr_reader :x`, `private memoize
+  def x` or `Registry.add def x`, an instance variable that only a
+  `private def` fills, and a local written inside `h[k] ||= (a = v)`.
+- The body of `def X.m` written inside another class no longer reads `self`
+  as that class: calling a class method of `X` there was a false E0101.
+- `Builder::XmlMarkup`, `DidYouMean::SpellChecker`,
+  `DiscourseAi::Tokenizer::OpenAiCl100kTokenizer` and three
+  `Mysql2::Client` constants no longer warn as unresolved.
 - More ways to define a class method from outside its class no longer make
   the call an undefined method (issue #6): `def X.method_missing`, a
   parenthesized receiver (`def (M::A).f`), `def X.m` inside a method body or

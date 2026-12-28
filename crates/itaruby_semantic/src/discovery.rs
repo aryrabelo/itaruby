@@ -113,6 +113,7 @@ fn wire_structure_sql(db: &Db, sql_path: &Path) {
 fn wire_rbi(db: &Db, rbi_dir: &Path) {
     let files = crate::rbi::discover_rbi_files(rbi_dir);
     let index = crate::rbi::build_rbi_index(&files);
+    wire_rbi_const_proofs(db, rbi_dir, &index);
     if !index.core_reopenings.is_empty() {
         RbiCoreReopenings::new(db, index.core_reopenings);
     }
@@ -122,6 +123,41 @@ fn wire_rbi(db: &Db, rbi_dir: &Path) {
     if !index.chain_reopenings.is_empty() || !index.type_test_files.is_empty() {
         crate::RbiOpenWorld::new(db, index.chain_reopenings, index.type_test_files);
     }
+}
+
+/// Wires `RbiConstProofs`: the names of `sorbet/rbi`, plus what its
+/// qualified value writes prove, plus the project's own `.rbi` files.
+fn wire_rbi_const_proofs(db: &Db, rbi_dir: &Path, index: &crate::rbi::RbiIndex) {
+    let own = crate::rbi::build_rbi_index(&project_rbi_files(rbi_dir));
+    if index.written_names.is_empty() && own.constants.is_empty() && own.written_names.is_empty() {
+        return;
+    }
+    let mut map = index.constants.clone();
+    for extra in [&index.written_names, &own.constants, &own.written_names] {
+        for (name, files) in extra {
+            map.entry(name.clone()).or_default().extend(files.iter().cloned());
+        }
+    }
+    crate::RbiConstProofs::new(db, map);
+}
+
+/// The `.rbi` files Sorbet reads outside `sorbet/rbi`: every one under the
+/// directory that holds `sorbet/`, minus gitignored paths and the
+/// `--ignore` entries of `sorbet/config`.
+fn project_rbi_files(rbi_dir: &Path) -> Vec<PathBuf> {
+    let Some(project) = rbi_dir.parent().and_then(Path::parent) else {
+        return Vec::new();
+    };
+    let ignored = sorbet_ignore_entries(project);
+    let mut files: Vec<PathBuf> = ignore::WalkBuilder::new(project)
+        .build()
+        .filter_map(Result::ok)
+        .map(ignore::DirEntry::into_path)
+        .filter(|path| path.extension().is_some_and(|ext| ext == "rbi") && !path.starts_with(rbi_dir))
+        .filter(|path| path.strip_prefix(project).is_ok_and(|rel| !path_is_ignored(rel, &ignored)))
+        .collect();
+    files.sort();
+    files
 }
 
 /// Singleton input: gem name -> guessed Ruby namespace, for every gem

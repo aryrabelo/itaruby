@@ -521,6 +521,10 @@ impl ClassFragment {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileDefs {
     pub fragments: Vec<ClassFragment>,
+    /// Lets `check.rs` infer one method's return without parsing this
+    /// whole file again. No index pass reads it. Only `file_defs` fills
+    /// it: no body of an RBI or of the declarations is ever walked.
+    pub body_walk: crate::check::BodyWalk,
     /// Malformed `#:` comments: (start, end, message) -> E0105.
     pub sig_errors: Vec<(usize, usize, String)>,
     /// This file monkeypatches a core class in a shape no fragment
@@ -575,6 +579,21 @@ pub struct FileDefs {
     /// STRING literal — generated Ruby source no parse of this file can
     /// see. See `OpenReason::StringSourceDefined`.
     pub string_source_consts: Vec<String>,
+    /// Constant paths this file hands `RSpec`'s `stub_const("A::B", ...)` as
+    /// a string literal, leading `::` trimmed. The name exists while the
+    /// example runs, so `check_const_ref` keeps E0104 silent on that exact
+    /// path in THIS file only. Never merged into `ProjectIndex`: the
+    /// reference still types `Ty::Unknown` (invariant #1).
+    pub stubbed_consts: Vec<String>,
+    /// Namespaces this file hands a string body no parse can read
+    /// (`CcShim.module_eval(source)`), as `(path as written, nesting at
+    /// the call)`. See `ProjectIndex::opaque_eval_namespaces`.
+    pub opaque_eval_namespaces: Vec<(String, Vec<String>)>,
+    /// Every `T::Struct`/`T::Enum` body of this file read to the end
+    /// (`crate::props::read_typed_body`).
+    pub typed_bodies: Vec<crate::props::TypedBody>,
+    /// Prop declarations written anywhere else in this file.
+    pub loose_props: crate::props::LooseProps,
     /// Value constants assigned at class/module-body or toplevel level
     /// (w12 closure, E0104 did-you-mean): `(qualified name, span)` as
     /// written, e.g. `("Foo::Bar", span-of-BAR)` for `module Foo; Bar = 1`.
@@ -696,7 +715,11 @@ pub struct FileDefs {
 /// Extract definitions from one file. Depends only on this file's text.
 #[salsa::tracked]
 pub fn file_defs(db: &dyn salsa::Database, file: SourceFile) -> FileDefs {
-    parse_defs_text(file.text(db))
+    let text = file.text(db);
+    let parse = ruby_prism::parse(text.as_bytes());
+    let mut defs = defs_of(text, &parse);
+    defs.body_walk = crate::check::BodyWalk::new(text, &parse);
+    defs
 }
 
 /// A `#:` comment that may be a signature.
@@ -769,10 +792,13 @@ impl<'pr> Visit<'pr> for AttrCallEnds {
 /// embedded RBI text (bead ita-3gs) without needing a fake `SourceFile`
 /// salsa input just to reuse this walk.
 pub fn parse_defs_text(text: &str) -> FileDefs {
-    let parse = ruby_prism::parse(text.as_bytes());
+    defs_of(text, &ruby_prism::parse(text.as_bytes()))
+}
+
+fn defs_of(text: &str, parse: &ruby_prism::ParseResult<'_>) -> FileDefs {
     let line_index = LineIndex::new(text);
 
-    let sig_comments = collect_sig_comments(text, &parse, &line_index);
+    let sig_comments = collect_sig_comments(text, parse, &line_index);
 
     let mut w = DefWalker {
         text,
@@ -789,6 +815,7 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         type_aliases: Vec::new(),
         pending_sorbet_sig: None,
         outside_singleton_defs: Vec::new(),
+        typed_bodies: Vec::new(),
     };
     w.walk_body("", &[], false, &parse.node());
     // ONE file-wide traversal answering both "does this shape appear
@@ -802,6 +829,8 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         eval_unknown: false,
         keyed_pollution: Vec::new(),
         string_source_consts: Vec::new(),
+        stubbed_consts: Vec::new(),
+        opaque_eval_namespaces: Vec::new(),
         nested: 0,
         attributed_mixin_edges: Vec::new(),
         core_call_mixins: Vec::new(),
@@ -825,6 +854,8 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
     w.outside_singleton_defs
         .extend(scan.unproven_singleton_defs.into_iter().filter(|(_, _, md)| !walked.contains(&md.def_span)));
     FileDefs {
+        body_walk: crate::check::BodyWalk::default(),
+        loose_props: crate::props::loose_props(text, &parse.node(), &w.typed_bodies),
         fragments: w.fragments,
         sig_errors: w.sig_errors,
         core_mixin: w.core_mixin,
@@ -835,6 +866,9 @@ pub fn parse_defs_text(text: &str) -> FileDefs {
         keyed_pollution: scan.keyed_pollution,
         outside_singleton_defs: w.outside_singleton_defs,
         string_source_consts: scan.string_source_consts,
+        stubbed_consts: scan.stubbed_consts,
+        opaque_eval_namespaces: scan.opaque_eval_namespaces,
+        typed_bodies: w.typed_bodies,
         consts: w.consts,
         requires: w.requires,
         toplevel_consts: w.toplevel_consts,
@@ -1060,6 +1094,10 @@ struct FileScan {
     /// STRING literal in this file — Ruby source the project generates
     /// at runtime and this parse never sees.
     string_source_consts: Vec<String>,
+    /// See `FileDefs::stubbed_consts`.
+    stubbed_consts: Vec<String>,
+    /// See `FileDefs::opaque_eval_namespaces`.
+    opaque_eval_namespaces: Vec<(String, Vec<String>)>,
     /// How many `def`/block bodies deep the walk currently is. Zero plus
     /// an empty `nesting` is TRUE file toplevel — the only place a bare
     /// `include M` really lands on `Object` and a bare `def` really
@@ -1325,6 +1363,8 @@ impl<'pr> Visit<'pr> for FileScan {
         self.note_core_call_mixin(node);
         self.note_refinement(node);
         self.note_opaque_eval(node);
+        self.note_opaque_eval_namespace(node);
+        self.note_stub_const(node);
         self.note_injection(node);
         self.note_define_singleton(node);
         self.note_hidden_call(node);
@@ -1784,6 +1824,43 @@ impl FileScan {
         }
         let keyed_target = target.map(|p| p.trim_start_matches("::").to_string());
         self.note_eval_keyed(node, keyed_target.as_deref(), string_body);
+    }
+
+    /// `RSpec`'s `stub_const("Name", value)`: receiverless (or on `self`),
+    /// first argument a plain string literal, second argument present. A
+    /// symbol, a dynamic or an interpolated name proves nothing, and
+    /// `ActiveSupport`'s `stub_const(mod, :NAME, value)` passes no string
+    /// first. A project's own `def stub_const` does not turn this off: a
+    /// wrapper around `RSpec`'s is as likely as an unrelated helper, and
+    /// where that cannot be told the answer is silence.
+    fn note_stub_const(&mut self, node: &ruby_prism::CallNode<'_>) {
+        if node.name().as_slice() != b"stub_const" || node.receiver().is_some_and(|r| r.as_self_node().is_none()) {
+            return;
+        }
+        let Some(args) = node.arguments() else { return };
+        let args = args.arguments();
+        if args.len() < 2 {
+            return;
+        }
+        if let Some(name) = args.iter().next().and_then(|a| a.as_string_node()) {
+            let name = String::from_utf8_lossy(name.unescaped());
+            self.stubbed_consts.push(name.trim_start_matches("::").to_string());
+        }
+    }
+
+    /// `X.module_eval(<source>)` / `X.class_eval(<source>)` on a literal
+    /// constant, where the source is not a plain string literal: the body
+    /// can define any constant under `X`. A literal body is left alone,
+    /// and so is a receiverless call.
+    fn note_opaque_eval_namespace(&mut self, node: &ruby_prism::CallNode<'_>) {
+        if !matches!(node.name().as_slice(), b"class_eval" | b"module_eval") {
+            return;
+        }
+        let Some(target) = node.receiver().and_then(|r| const_path_str(&r)) else { return };
+        let Some(source) = node.arguments().and_then(|a| a.arguments().iter().next()) else { return };
+        if source.as_string_node().is_none() {
+            self.opaque_eval_namespaces.push((target, self.nesting.clone()));
+        }
     }
 
     /// Which class an eval-family call runs its body in: the receiver if
@@ -2257,7 +2334,7 @@ fn project_defines(index: &ProjectIndex, name: &str) -> bool {
 }
 
 /// Does a hidden source's name set reach `name`?
-fn defines_name(names: &FxHashSet<String>, name: &str) -> bool {
+pub(crate) fn defines_name(names: &FxHashSet<String>, name: &str) -> bool {
     names.contains(name) || (names.contains(ROUTE_HELPERS) && route_helper_name(name))
 }
 
@@ -2471,7 +2548,7 @@ const INERT_BODY_CALLS: &[&[u8]] = &[
 /// Could a call with this name define a method? The one-line filter in
 /// front of `definer_sources`, which must agree with its match arms —
 /// every name below has an arm there, and nothing else does.
-fn is_definer_name(name: &[u8]) -> bool {
+pub(crate) fn is_definer_name(name: &[u8]) -> bool {
     matches!(
         name,
         b"define_method"
@@ -2619,9 +2696,18 @@ struct DefWalker<'a> {
     pending_sorbet_sig: Option<PendingSig>,
     /// See `FileDefs::outside_singleton_defs`.
     outside_singleton_defs: Vec<(String, Vec<String>, MethodDef)>,
+    /// See `FileDefs::typed_bodies`.
+    typed_bodies: Vec<crate::props::TypedBody>,
 }
 
 impl DefWalker<'_> {
+    /// A `prop`/`const`/`enums` call of a body `crate::props` read to the
+    /// end: what it defines is known, so it does not open the class.
+    fn is_typed_call(&self, call: &ruby_prism::CallNode<'_>) -> bool {
+        let start = call.location().start_offset();
+        self.typed_bodies.iter().any(|body| body.calls.contains(&start))
+    }
+
     /// Walk statements that form the body of a class/module (or toplevel,
     /// scope == ""). `in_singleton` is true inside `class << self`.
     /// `nesting` is the REAL `Module.nesting` chain in effect INSIDE this
@@ -3416,6 +3502,8 @@ impl DefWalker<'_> {
                     let mut child_nesting = nesting.to_vec();
                     child_nesting.push(full.clone());
                     let superclass = class.superclass().and_then(|s| const_path_str(&s));
+                    // Before the walk, which asks `is_typed_call`.
+                    self.typed_bodies.extend(crate::props::read_typed_body(&class, &full));
                     if let Some(body) = class.body() {
                         self.walk_body(&full, &child_nesting, false, &body);
                     } else {
@@ -3766,6 +3854,7 @@ impl DefWalker<'_> {
             }
             Node::CallNode { .. } => {
                 let call = node.as_call_node().unwrap();
+                self.walk_argument_defs(scope, nesting, frag_idx, in_singleton, &call);
                 // A method-injection call on a constant naming a core
                 // class/mixin (`String.prepend(M)`, `Kernel.class_eval { }`,
                 // `Hash.send(:define_method, x)`) no longer sets the blanket
@@ -3923,7 +4012,9 @@ impl DefWalker<'_> {
                             self.harvest_block_nested_definitions(scope, nesting, &block);
                         }
                         self.harvest_interpolated_eval_defs(i, &call);
-                        self.open_class(i, OpenReason::ClassBodyBlock);
+                        if !self.is_typed_call(&call) {
+                            self.open_class(i, OpenReason::ClassBodyBlock);
+                        }
                     }
                     return;
                 }
@@ -4567,8 +4658,8 @@ impl DefWalker<'_> {
                         }
                         self.open_class(i, OpenReason::UnknownClassBodyCall);
                     }
-                    // Visibility modifiers: harmless, but `private def foo`
-                    // wraps the def as an argument — index it.
+                    // Visibility modifiers: harmless; the def in `private
+                    // def foo` was filed by `walk_argument_defs` above.
                     //
                     // `module_function` is not harmless (singleton-track
                     // family (b)): it ALSO copies the module's instance
@@ -4598,7 +4689,9 @@ impl DefWalker<'_> {
                         }
                         if let Some(args) = call.arguments() {
                             for arg in &args.arguments() {
-                                if arg.as_def_node().is_some() {
+                                // `private attr_reader :x`: the inner call
+                                // runs as a statement would.
+                                if is_attr_macro(&arg) {
                                     self.walk_stmt(scope, nesting, frag_idx, in_singleton, &arg);
                                 }
                             }
@@ -4617,7 +4710,7 @@ impl DefWalker<'_> {
                     // them is a real conclusiveness gain needing zero gem
                     // knowledge. See `defines_no_method` for why the
                     // exclusions are the safety argument.
-                    n if defines_no_method(n) => {}
+                    n if defines_no_method(n) || self.is_typed_call(&call) => {}
                     // Any other bare call in a class body is a DSL or
                     // metaprogramming (`has_many`, Dry's `option`,
                     // `each do ... define_method ... end`): it may define
@@ -4689,6 +4782,41 @@ impl DefWalker<'_> {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// Files the `def`s passed to a class-body call, at any depth. After a
+    /// visibility macro the method is the one written. Any other call
+    /// (`memoize def x`, `Registry.add def x`) may replace it before anyone
+    /// calls it, so what it files answers its name and
+    /// proves no arity or signature (a `sig` above the call already reached
+    /// no `def`: `walk_stmts` drops it). A `def X.m` stays with
+    /// `FileScan::unproven_singleton_defs`, which says the same of it.
+    fn walk_argument_defs(
+        &mut self,
+        scope: &str,
+        nesting: &[String],
+        frag_idx: Option<usize>,
+        in_singleton: bool,
+        call: &ruby_prism::CallNode<'_>,
+    ) {
+        let (Some(i), Some(args)) = (frag_idx, call.arguments()) else { return };
+        let kept = is_visibility_macro(call);
+        for arg in args.arguments().iter().filter(holds_def) {
+            let outside = self.outside_singleton_defs.len();
+            let methods = self.fragments[i].methods.len();
+            let singleton_methods = self.fragments[i].singleton_methods.len();
+            self.walk_stmt(scope, nesting, frag_idx, in_singleton, &arg);
+            if kept {
+                continue;
+            }
+            self.outside_singleton_defs.truncate(outside);
+            let fragment = &mut self.fragments[i];
+            let filed = fragment.methods[methods..].iter_mut().chain(&mut fragment.singleton_methods[singleton_methods..]);
+            for md in filed {
+                md.arity_unknown = true;
+                md.sig = None;
+            }
         }
     }
 
@@ -4917,6 +5045,30 @@ fn is_sig_call_or_def(node: &Node<'_>) -> bool {
         || node.as_call_node().is_some_and(|c| {
             c.name().as_slice() == b"sig" && c.receiver().is_none() && c.block().is_some()
         })
+}
+
+/// A receiverless call that changes who may call a method and nothing
+/// about the method: a `def` passed to it is the method that runs.
+pub(crate) fn is_visibility_macro(call: &ruby_prism::CallNode<'_>) -> bool {
+    call.receiver().is_none()
+        && matches!(
+            call.name().as_slice(),
+            b"private"
+                | b"public"
+                | b"protected"
+                | b"module_function"
+                | b"private_class_method"
+                | b"public_class_method"
+        )
+}
+
+/// A `def`, or a call with one among its arguments at any depth.
+fn holds_def(node: &Node<'_>) -> bool {
+    node.as_def_node().is_some()
+        || node
+            .as_call_node()
+            .and_then(|call| call.arguments())
+            .is_some_and(|args| args.arguments().iter().any(|arg| holds_def(&arg)))
 }
 
 /// A receiverless `attr_reader`/`attr_writer`/`attr_accessor` call.
@@ -5768,7 +5920,7 @@ pub struct ProjectIndex {
     /// `refine_raw` uses: module references and constant aliases can
     /// only be chased once every file is merged
     /// (`resolve_keyed_pollution`).
-    keyed_raw: Vec<(Option<String>, Vec<String>, PollutionSource)>,
+    pub(crate) keyed_raw: Vec<(Option<String>, Vec<String>, PollutionSource)>,
     /// Direct subclasses, keyed by parent. Built once at the end of
     /// `project_index`, after every merge, so any `superclass` name that
     /// can resolve does. Exists because a self-send dispatches on the
@@ -5829,6 +5981,10 @@ pub struct ProjectIndex {
     /// the stdlib gate consults this project-wide set, never per-file:
     /// a lib required in one file defines its constants for every file.
     pub requires: FxHashSet<String>,
+    /// Every `FileDefs::opaque_eval_namespaces` in the project, unresolved.
+    /// Suppression-only: read by `is_opaque_eval_namespace` alone, on the
+    /// E0104 path, so the usual project pays nothing for it.
+    opaque_eval_namespaces: Vec<(String, Vec<String>)>,
     /// Reverse index: method name -> every project class whose OWN
     /// fragment declares it as an instance method (bead ita-dqo). Built
     /// once, at the end of `project_index` (`build_methods_by_name`,
@@ -5934,9 +6090,26 @@ pub struct ProjectIndex {
     /// `NotFound` on every one of these names.
     pub mock_singleton_methods: Vec<String>,
     /// Bead ita-src: every class/module name the project defines inside a
-    /// STRING literal, merged across files. Drained by
-    /// `apply_string_source_definitions`; never read afterwards.
-    string_source_consts: Vec<String>,
+    /// STRING literal, merged across files. Read by
+    /// `apply_string_source_definitions` and `crate::props`.
+    pub(crate) string_source_consts: Vec<String>,
+    /// Every merged `FileDefs::typed_bodies`, drained by
+    /// `crate::props::apply_typed_bodies`.
+    pub(crate) typed_raw: Vec<crate::props::TypedBody>,
+    /// Every merged `LooseProps::targets`, drained with `typed_raw`.
+    pub(crate) loose_props: Vec<Option<(String, Vec<String>)>>,
+    /// Every merged `LooseProps::probed_writers`.
+    pub probed_writers: FxHashSet<String>,
+    /// Some file defines or mixes something into a class of the props
+    /// runtime, declared here or not (`T::Props::WeakConstructor`).
+    pub(crate) props_runtime_injected: bool,
+    /// The `T::Struct`/`T::Enum` classes whose written body is proven to
+    /// govern their constructor, accessors and `values`.
+    pub typed_classes: FxHashMap<ClassId, crate::props::TypedBody>,
+    /// How many `class`/`module` bodies each path was written with.
+    pub(crate) fragment_counts: FxHashMap<ClassId, u32>,
+    /// What `poison_hidden_redefinitions` found, kept for `crate::props`.
+    pub(crate) hidden_names: crate::props::HiddenNames,
 }
 
 /// Merge all files' `file_defs` into the global class table.
@@ -6074,6 +6247,7 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     resolve_refined_core(&mut index);
     // Before `resolve_keyed_pollution` consumes the raw name-keyed sources.
     poison_injected_contracts(&mut index);
+    crate::props::note_runtime_injection(&mut index);
     // Name-keyed pollution resolves LAST of the three: it is the only
     // one that reads other classes' method sets (`Module(...)`), so
     // every fragment, declaration and gem-reopening pass must already
@@ -6125,6 +6299,7 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
     poison_hook_installs(&mut index);
     poison_hidden_redefinitions(&mut index);
     poison_alias_reopen_redefinitions(&mut index);
+    crate::props::apply_typed_bodies(&mut index);
     build_methods_by_name(&mut index);
     index
 }
@@ -6406,6 +6581,7 @@ fn merge_file_accumulators(index: &mut ProjectIndex, defs: &FileDefs) {
             .push((path.clone(), nesting.clone()));
     }
     index.requires.extend(defs.requires.iter().cloned());
+    index.opaque_eval_namespaces.extend(defs.opaque_eval_namespaces.iter().cloned());
     index.toplevel_consts.extend(defs.toplevel_consts.iter().cloned());
     // Bead ita-54k: first write wins, mirroring `toplevel_consts`/`by_path`.
     for (name, write_nesting, target) in &defs.const_aliases {
@@ -6439,6 +6615,9 @@ fn merge_file_fragments(
     for (target, nesting, md) in &defs.outside_singleton_defs {
         index.outside_singleton_raw.push((file, target.clone(), nesting.clone(), md.clone()));
     }
+    index.typed_raw.extend(defs.typed_bodies.iter().cloned());
+    index.loose_props.extend(defs.loose_props.targets.iter().cloned());
+    index.probed_writers.extend(defs.loose_props.probed_writers.iter().cloned());
     for frag in &defs.fragments {
         // A by-name singleton patch never interns its own path: see
         // `ClassFragment::declared_owner_required` for the TCPSocket
@@ -6449,6 +6628,7 @@ fn merge_file_fragments(
         }
         let id = index.intern(&frag.path);
         merge_superclass_header(index, id, frag);
+        *index.fragment_counts.entry(id).or_default() += 1;
         let class = &mut index.classes[id.0 as usize];
         class.is_module |= frag.is_module;
         class.open |= frag.open;
@@ -7369,7 +7549,7 @@ fn attributed_mixin_receivers(
 /// only parsed top-level `Foo` is an empty stub in another sub-gem's
 /// tests).
 fn apply_string_source_definitions(index: &mut ProjectIndex) {
-    let names = std::mem::take(&mut index.string_source_consts);
+    let names = index.string_source_consts.clone();
     if names.is_empty() {
         return;
     }
@@ -7957,7 +8137,7 @@ fn module_method_names(
 /// as `check.rs`'s existing walk discovers each one — never a separate
 /// pre-pass over the whole project. Parses, via the same `parse_defs_text`
 /// every project file already uses, only the one file phase 1 pointed at
-/// for this name; `rbi_file_fragments` memoizes that read+parse process-
+/// for this name; `rbi_file_defs` memoizes that read+parse process-
 /// wide, so the same file is never re-read whether many project files
 /// reference the same constant or the same file declares several distinct
 /// ones a project references separately.
@@ -7994,7 +8174,7 @@ pub fn rbi_declares<S: std::hash::BuildHasher>(name: &str, rbi_map: &HashMap<Str
     };
     paths
         .iter()
-        .any(|path| rbi_file_fragments(path).iter().any(|f| f.path == name))
+        .any(|path| rbi_file_defs(path).fragments.iter().any(|f| f.path == name))
 }
 
 /// Bead ita-y0s: phase 1's line scanner (`rbi.rs::scan_class_name`) trims
@@ -8002,7 +8182,7 @@ pub fn rbi_declares<S: std::hash::BuildHasher>(name: &str, rbi_map: &HashMap<Str
 /// block in a `.rbi` file (`module Origem; module Coisa; ...; end; end`)
 /// registers `rbi_map` under its BARE last simple name ("Coisa"), never
 /// the fully qualified path ("`Origem::Coisa`") phase 2's real prism parse
-/// (`rbi_file_fragments`) computes for that same fragment via genuine
+/// (`rbi_file_defs`) computes for that same fragment via genuine
 /// nesting tracking. An exact-key lookup on the full qualified name then
 /// dies before phase 2 is ever consulted, even though phase 2 would have
 /// answered correctly — measured against a real corpus: `Coisa` reopened
@@ -8145,6 +8325,26 @@ pub fn rbi_toplevel_const_declares<S: std::hash::BuildHasher>(name: &str, rbi_ma
     })
 }
 
+/// Does an RBI value write prove the NAMESPACE `name` exists: Ruby can only
+/// run `A::B::C = ...` when `A` and `A::B` do? Tapioca writes these at the
+/// full path even when no `module A::B` header survives in any file (brew's
+/// `RuboCop::Cop::VariableForce::Variable::VARIABLE_DECLARATION_TYPES =`).
+/// The written path itself is `rbi_qualified_const_declares`'s. Whole
+/// segments only; suppression-only like its siblings.
+pub fn rbi_write_proves<S: std::hash::BuildHasher>(name: &str, rbi_map: &HashMap<String, Vec<PathBuf>, S>) -> bool {
+    let name = name.trim_start_matches("::");
+    let Some(paths) = rbi_map.get(name) else {
+        return false;
+    };
+    let at_or_above = |owner: &str| owner.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with("::"));
+    paths.iter().any(|path| {
+        rbi_file_defs(path)
+            .qualified_writes
+            .iter()
+            .any(|(owner, _)| at_or_above(owner))
+    })
+}
+
 /// Bead ita-4wq: guard against a pathological RBI alias cycle
 /// (`A = B` / `B = A`, both written INSIDE a vendored `.rbi`) — same
 /// role as `ProjectIndex::CONST_ALIAS_CHAIN_CAP` for the project-side
@@ -8258,7 +8458,9 @@ pub fn rbi_files_parsed_count() -> usize {
     rbi_cache()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .len()
+        .values()
+        .filter(|cell| cell.get().is_some())
+        .count()
 }
 
 /// Process-wide memo of `path -> parsed fragments`, so the same `.rbi`
@@ -8270,28 +8472,34 @@ pub fn rbi_files_parsed_count() -> usize {
 /// bead's scope — see `AGENTS.md`), so there is nothing here for salsa's
 /// revision tracking to buy; a hand-rolled cache is the plain, correct
 /// choice.
-fn rbi_cache() -> &'static std::sync::Mutex<HashMap<PathBuf, FileDefs>> {
+fn rbi_cache() -> &'static std::sync::Mutex<HashMap<PathBuf, RbiCell>> {
     use std::sync::{LazyLock, Mutex};
-    static CACHE: LazyLock<Mutex<HashMap<PathBuf, FileDefs>>> =
+    static CACHE: LazyLock<Mutex<HashMap<PathBuf, RbiCell>>> =
         LazyLock::new(|| Mutex::new(HashMap::new()));
     &CACHE
 }
 
-fn rbi_file_defs(path: &Path) -> FileDefs {
-    let mut guard = rbi_cache()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(defs) = guard.get(path) {
-        return defs.clone();
-    }
-    let text = std::fs::read_to_string(path).unwrap_or_default();
-    let defs = parse_defs_text(&text);
-    guard.insert(path.to_path_buf(), defs.clone());
-    defs
-}
+/// One `.rbi` file's parse: made once, then only read. The cell is what
+/// lets the read and the parse run outside `rbi_cache`'s lock and still
+/// happen once per file.
+type RbiCell = std::sync::Arc<std::sync::OnceLock<std::sync::Arc<FileDefs>>>;
 
-fn rbi_file_fragments(path: &Path) -> Vec<ClassFragment> {
-    rbi_file_defs(path).fragments
+fn rbi_file_defs(path: &Path) -> std::sync::Arc<FileDefs> {
+    let cell = {
+        let mut cache = rbi_cache()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(cell) = cache.get(path) {
+            cell.clone()
+        } else {
+            cache.entry(path.to_path_buf()).or_default().clone()
+        }
+    };
+    cell.get_or_init(|| {
+        let text = std::fs::read_to_string(path).unwrap_or_default();
+        std::sync::Arc::new(parse_defs_text(&text))
+    })
+    .clone()
 }
 
 // -- W3 require/autoload: external (RBI) ancestry for constant lookup ----
@@ -8928,7 +9136,7 @@ pub fn rbi_core_methods(
     };
     for files in reopenings.map(db).values() {
         for file in files {
-            for (ns, methods) in core_methods_of(&rbi_file_fragments(file)) {
+            for (ns, methods) in core_methods_of(&rbi_file_defs(file).fragments) {
                 out.entry(ns).or_default().extend(methods);
             }
         }
@@ -8964,9 +9172,9 @@ pub fn rbi_chain_surface(
         let mut visited = std::collections::HashSet::new();
         let mut readable = true;
         for file in files {
-            for frag in rbi_file_fragments(file) {
+            for frag in &rbi_file_defs(file).fragments {
                 if frag.path.trim_start_matches("::") == ns {
-                    readable &= absorb_rbi_fragment(&frag, rbi_map, &mut acc, &mut visited);
+                    readable &= absorb_rbi_fragment(frag, rbi_map, &mut acc, &mut visited);
                 }
             }
         }
@@ -9022,10 +9230,10 @@ fn absorb_rbi_module(
     };
     let mut found = false;
     for file in files {
-        for frag in rbi_file_fragments(file) {
+        for frag in &rbi_file_defs(file).fragments {
             if frag.path.trim_start_matches("::") == key {
                 found = true;
-                if !absorb_rbi_fragment(&frag, rbi_map, acc, visited) {
+                if !absorb_rbi_fragment(frag, rbi_map, acc, visited) {
                     return false;
                 }
             }
@@ -9268,6 +9476,7 @@ fn poison_hidden_redefinitions(index: &mut ProjectIndex) {
         }
     }
     every |= TYPE_TEST_NAMES.iter().any(|n| names.contains(*n));
+    index.hidden_names = crate::props::HiddenNames { every, names: names.clone() };
     if !every && names.is_empty() {
         return;
     }
@@ -9533,7 +9742,7 @@ impl ProjectIndex {
     /// Provably unresolved either way stays `None` — every caller here
     /// already treats that as leaving the ancestry open (invariant #1:
     /// never a false E0101 from a superclass this index can't pin down).
-    fn resolve_superclass_const(&self, id: ClassId, nesting: &[String], name: &str) -> Option<ClassId> {
+    pub(crate) fn resolve_superclass_const(&self, id: ClassId, nesting: &[String], name: &str) -> Option<ClassId> {
         let nesting = self.superclass_nesting.get(&id).map_or(nesting, Vec::as_slice);
         self.resolve_superclass_header(id, nesting, name)
     }
@@ -10817,7 +11026,7 @@ impl ProjectIndex {
     /// rather than resurrecting an outer/global alias for a name Ruby would
     /// resolve to that dynamic value. Only after no lexical level declares
     /// the name at all does the conflict barrier, then a global alias, apply.
-    fn find_const_alias(&self, nesting: &[String], name: &str) -> Option<&(Vec<String>, String)> {
+    pub(crate) fn find_const_alias(&self, nesting: &[String], name: &str) -> Option<&(Vec<String>, String)> {
         if let Some(rest) = name.strip_prefix("::") {
             return self.const_aliases.get(rest);
         }
@@ -11007,6 +11216,14 @@ impl ProjectIndex {
         None // every segment resolved in-project after all — nothing to expand
     }
 
+
+    /// Did the project evaluate source no parse can read inside `id`
+    /// (`CcShim.module_eval(source)`)? Its constants are then unknowable.
+    pub fn is_opaque_eval_namespace(&self, id: ClassId) -> bool {
+        self.opaque_eval_namespaces
+            .iter()
+            .any(|(target, nesting)| self.resolve_const(nesting, target) == Some(id))
+    }
 
     /// Is `name` resolvable as a constant from `scope`? Checks class paths
     /// and plain `CONST = ...` definitions, in each lexical scope and then
@@ -11329,9 +11546,12 @@ impl ProjectIndex {
 fn stdlib_const_libs() -> &'static HashMap<&'static str, Vec<&'static str>> {
     use std::sync::LazyLock;
     static MAP: LazyLock<HashMap<&'static str, Vec<&'static str>>> = LazyLock::new(|| {
-        const TXT: &str = include_str!("../declarations/stdlib_constants.txt");
+        const STDLIB: &str = include_str!("../declarations/stdlib_constants.txt");
+        // Bundled gems (REXML): same line format, same `require` gate, but
+        // harvested from one pinned gem version by the generator's `--gem`.
+        const BUNDLED: &str = include_str!("../declarations/bundled_gem_constants.txt");
         let mut map: HashMap<&'static str, Vec<&'static str>> = HashMap::new();
-        for line in TXT.lines() {
+        for line in STDLIB.lines().chain(BUNDLED.lines()) {
             if line.starts_with('#') {
                 continue;
             }

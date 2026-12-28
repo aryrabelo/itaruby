@@ -9616,19 +9616,25 @@ fn anonymous_target_holds(index: &ProjectIndex, nesting: &[String], injected: &F
         let config = "RSpec::Core::Configuration";
         injected.contains(config)
             || class(config).is_some()
-            || class(root).is_some_and(|c| c.singleton_methods.contains_key("configure") || !c.singleton_prepends.is_empty())
+            || class(root).is_some_and(|c| c.singleton_methods.contains_key("configure") || has_mixin_edge(c))
     } else {
         CLASS_OBJECT_CHAIN.iter().any(|path| {
             injected.contains(*path)
                 || class(path).is_some_and(|c| {
-                    !c.prepends.is_empty()
-                        || !c.singleton_prepends.is_empty()
+                    has_mixin_edge(c)
                         || c.singleton_methods.contains_key("new")
                         || ["new", "extend"].iter().any(|name| c.methods.contains_key(*name))
                 })
         })
     };
     !(rebound || replaced || injected.contains(root))
+}
+
+/// Does the project mix anything into this class or its class object? The
+/// module may answer `new`, `extend` or `configure` in its place. Every
+/// `singleton_prepends` entry is an `extends` edge too.
+fn has_mixin_edge(class: &ClassDef) -> bool {
+    [&class.includes, &class.extends, &class.prepends].iter().any(|edges| !edges.is_empty())
 }
 
 /// A mixin into an object that is no project class can still shadow another

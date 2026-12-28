@@ -5163,6 +5163,10 @@ fn mixin_target_that_may_be_a_project_class_is_not_anonymous() {
         "RSpec.define_singleton_method(:configure) { |&b| b.call(ContractScaleCfg) }\n".to_owned() + configure,
         "RSpec.define_singleton_method(ContractGem.hook) { |&b| b.call(ContractScaleCfg) }\n".to_owned() + configure,
         "module RSpec\n  class << self\n    prepend ContractGem::Swap\n  end\nend\n".to_owned() + configure,
+        "module RSpec\n  extend ContractGem::Swap\nend\n".to_owned() + configure,
+        "RSpec.extend(ContractGem::Swap)\n".to_owned() + configure,
+        "class Object\n  include ContractGem::Swap\nend\n".to_owned() + &fresh,
+        "class Object\n  extend ContractGem::Swap\nend\n".to_owned() + &fresh,
         "module RSpec\n  module Core\n    class Configuration\n      def include(m, *)\n        ContractGem.install(m)\n      end\n    end\n  end\nend\n".to_owned() + configure,
         "RSpec::Core::Configuration.define_method(:include) { |m| ContractGem.install(m) }\n".to_owned() + configure,
         format!("module ContractOwn\n  module RSpec\n  end\n  {configure}end\n"),
@@ -5184,8 +5188,9 @@ fn mixin_target_that_may_be_a_project_class_is_not_anonymous() {
         "module Kernel\n  def extend(m)\n    ContractGem.install(m)\n  end\nend\n".to_owned() + &fresh,
     ];
     for (i, outside) in unbounded.iter().enumerate() {
-        let (accused, _) = hidden_outcome(&format!("anonymous-control-{i}"), outside);
+        let (accused, typed) = hidden_outcome(&format!("anonymous-control-{i}"), outside);
         assert!(accused.is_empty(), "{i}: {outside}: {accused:?}");
+        assert_eq!(typed, [None, None], "{i}: {outside}");
     }
 }
 

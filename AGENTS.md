@@ -77,8 +77,8 @@ winning on both.
   the count is wrong, stays silent when the project shows another body may
   run: a second definition, a name the class body spells outside its `def`s
   (`memoize :h`, or a derived `h_at`), a definer whose name nobody can read,
-  a string `eval`, an unread `prepend` (`send(:prepend, M)` and one in a block
-  included), a method body that mixes a module into its own `self`, a
+  a string `eval`, an unread `prepend` (also through `send(:prepend, M)` or
+  inside a block), a method body that mixes a module into its own `self`, a
   project macro that names or prepends over the method (`def loosen =
   define_method(:h)`), `method_added`, a hook, an abstract stub, a subclass or includer that may answer first, or a private `def`
   called from outside a class with `method_missing`. Two unrelated classes can

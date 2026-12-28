@@ -1517,13 +1517,6 @@ mutant CO-OA17 "$IDX" \
   abstract_stub \
   'a stub'\''s signature is read as the one that runs'
 
-mutant CO-OA18 "$IDX" \
-  '            && !class.rewrites.any
-' \
-  '' \
-  bare_eval \
-  'a body nobody can read is ignored'
-
 mutant CO-OA19 "$IDX" \
   '            && !class.rewrites.spells(name)
 ' \
@@ -1565,7 +1558,7 @@ mutant CO-OA26 "$IDX" \
   'an object'\''s own `def self.x` is forgotten'
 
 mutant CO-OA27 "$IDX" \
-  '            self.fragments[i].rewrites.names.insert(lit.name);
+  '        self.fragments[i].rewrites.names.insert(lit.name.clone());
 ' \
   '' \
   own_singleton_method \
@@ -1601,12 +1594,6 @@ mutant CO-OA34 "$IDX" \
   '            b"eval" => false,' \
   bare_eval \
   'a bare `eval` in the body is ignored'
-
-mutant CO-OA35 "$IDX" \
-  '            b"prepend" => !args.iter().all(|a| const_path_str(a).is_some()),' \
-  '            b"prepend" => false,' \
-  computed_prepend \
-  'a prepend nobody can name is ignored'
 
 mutant CO-OA36 "$IDX" \
   '                None => true,
@@ -1686,10 +1673,10 @@ mutant CO-OA47 "$IDX" \
   'a subclass'\''s unread body is ignored'
 
 mutant CO-OA48 "$IDX" \
-  '                || class.rewrites.any
+  '                || class.rewrites.unread_mixin
                 || class.rewrites.spells(name)
 ' \
-  '                || class.rewrites.any
+  '                || class.rewrites.unread_mixin
 ' \
   subclass_macro_names_the_method \
   'a subclass'\''s `memoize :tie` is ignored'
@@ -1703,8 +1690,8 @@ mutant CO-OA49 "$IDX" \
 
 mutant CO-OA50 "$IDX" \
   'if self.include_time_code.contains(&kid)
-                    || front' \
-  'if front' \
+                    || self' \
+  'if self' \
   subclass_include_runs_code \
   'a subclass'\''s include hook is ignored'
 
@@ -1778,18 +1765,6 @@ mutant CO-OA60 "$IDX" \
   extended_method_missing \
   'an extended module'\''s `method_missing` is ignored'
 
-mutant CO-OA61 "$IDX" \
-  'matches!(node.name().as_slice(), b"prepend" | b"extend")' \
-  'matches!(node.name().as_slice(), b"prepend")' \
-  extend_later \
-  'an `extend` on `self` is ignored'
-
-mutant CO-OA62 "$IDX" \
-  'matches!(node.name().as_slice(), b"prepend" | b"extend")' \
-  'matches!(node.name().as_slice(), b"extend")' \
-  prepend_later \
-  'a `prepend` on `self` is ignored'
-
 mutant CO-OA63 "$IDX" \
   '                        || body_text.contains("prepend")
 ' \
@@ -1861,6 +1836,132 @@ mutant CO-OA73 "$IDX" \
   '            return;' \
   filter_block_defines_the_name \
   'the block of a known macro is not read'
+
+mutant CO-OA74 "$IDX" \
+  '            && !class.rewrites.any
+            && !class.rewrites.remixes
+' \
+  '            && !class.rewrites.remixes
+' \
+  bare_eval \
+  'a body nobody can read is ignored'
+
+mutant CO-OA75 "$IDX" \
+  '            && !class.rewrites.any
+            && !class.rewrites.remixes
+' \
+  '            && !class.rewrites.any
+' \
+  extend_later \
+  'a method body that mixes into `self` is ignored'
+
+mutant CO-OA76 "$IDX" \
+  '            && !self.inherited_code_rewrites(owner, name)
+' \
+  '' \
+  project_macro_defines_the_method \
+  'a project macro that names the method is ignored'
+
+mutant CO-OA77 "$IDX" \
+  'class.rewrites.remixes || class.rewrites.names.contains(name)' \
+  'class.rewrites.names.contains(name)' \
+  project_macro_prepends \
+  'a project macro that prepends is ignored'
+
+mutant CO-OA78 "$IDX" \
+  '            (a != id && rewrites(class))
+                || class
+' \
+  '            class
+' \
+  inherited_macro_defines_the_method \
+  'a superclass'\''s macro is ignored'
+
+mutant CO-OA79 "$IDX" \
+  '                    || self.inherited_code_rewrites(kid, name)
+' \
+  '' \
+  subclass_macro_defines_the_method \
+  'a subclass'\''s macro is ignored'
+
+mutant CO-OA80 "$IDX" \
+  '                || class.rewrites.unread_mixin
+' \
+  '' \
+  subclass_send_include \
+  'a subclass'\''s unfiled include is ignored'
+
+mutant CO-OA81 "$IDX" \
+  '        self.note_unfiled_mixin(node);
+' \
+  '' \
+  send_prepend_in_the_body \
+  'an unfiled mixin in the class body is ignored'
+
+mutant CO-OA82 "$IDX" \
+  '        if call == MixinCall::Prepend {' \
+  '        if false {' \
+  computed_prepend \
+  'an unfiled `prepend` is taken for an `include`'
+
+mutant CO-OA83 "$IDX" \
+  '        b"prepend" => Some((MixinCall::Prepend, args)),
+' \
+  '' \
+  prepend_later \
+  'a `prepend` is not a mixin'
+
+mutant CO-OA84 "$IDX" \
+  '        b"extend" => Some((MixinCall::Extend, args)),
+' \
+  '' \
+  extend_later \
+  'an `extend` is not a mixin'
+
+mutant CO-OA85 "$IDX" \
+  '            Some(inner) => mixin_of(inner.as_bytes(), &args[1..]),' \
+  '            Some(_) => None,' \
+  send_extend_later \
+  '`send(:extend, M)` is not a mixin'
+
+mutant CO-OA86 "$IDX" \
+  '(args.len() > 1).then_some' \
+  'false.then_some' \
+  computed_send_later \
+  '`send(name, M)` on `self` is not read'
+
+mutant CO-OA87 "$IDX" \
+  'call != MixinCall::Include || self_is_the_class || modules' \
+  'call != MixinCall::Include || modules' \
+  include_on_a_subclass \
+  'a class method'\''s `include(mod)` is not read'
+
+mutant CO-OA88 "$IDX" \
+  '|| self_is_the_class || modules.iter().any(|m| const_path_str(m).is_some())' \
+  '|| self_is_the_class' \
+  singleton_include_later \
+  'an `include` in an instance'\''s singleton class is not read'
+
+mutant CO-OA89 "$IDX" \
+  '                        || body_text.contains("include")
+' \
+  '' \
+  include_on_a_subclass \
+  'the prefilter drops the body that includes'
+
+mutant CO-OA90 "$IDX" \
+  '                        || body_text.contains("send")
+' \
+  '' \
+  computed_send_later \
+  'the prefilter drops the body that sends'
+
+mutant CO-OA91 "$IDX" \
+  '            None if names_a_setter(&args[0]) => None,
+' \
+  '' \
+  a_computed_setter_is_no_mixin \
+  '`send(:"#{name}=", value)` is taken for a mixin'
 
 echo
 if (( fail )); then

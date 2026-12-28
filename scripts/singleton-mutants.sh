@@ -326,7 +326,6 @@ mutant MUT-L "$IDX" \
 mutant MUT-M "$IDX" \
   '        if !self_is_the_class {
             self.open_class(i, OpenReason::DynamicDefineMethod);
-            self.fragments[i].rewrites.names.insert(lit.name);
             return;
         }' \
   '        let _ = self_is_the_class;' \

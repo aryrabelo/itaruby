@@ -22,8 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - the method is written in a class the checker otherwise leaves alone,
     because its body calls a macro (`option :color`). It stays silent when
     something in the project may replace the method: `memoize :h`, a second
-    definition, `prepend`, `method_added`, `eval`, a subclass that overrides
-    it. A gem macro that replaces a method without naming it cannot be seen.
+    definition, `prepend`, `method_added`, `eval`, a macro of the project
+    that defines it, a subclass that overrides it. A gem macro that replaces a method without naming it cannot be seen.
   - the call passes keywords (`hang(height: 1)` against
     `def hang(rope, height: 1)`). `**opts` and computed keys are not counted.
     A method that takes no keywords receives them as one more argument, as

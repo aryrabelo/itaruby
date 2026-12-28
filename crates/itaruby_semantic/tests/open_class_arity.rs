@@ -62,6 +62,7 @@ silent! {
     computed_define_method
     computed_prepend
     computed_send
+    computed_send_later
     computed_send_name
     computed_symbol
     constant_lists_the_name
@@ -73,8 +74,10 @@ silent! {
     extended_module_in_front
     extended_object
     filter_block_defines_the_name
+    include_on_a_subclass
     include_runs_code
     includer_overrides
+    inherited_macro_defines_the_method
     load_hook
     macro_derives_the_name
     macro_names_the_method
@@ -85,20 +88,30 @@ silent! {
     own_methods_listed
     own_singleton_method
     peer_definer_keeps_the_class_open
+    prepend_in_a_block
     prepend_later
     prepended_class
     private_def_in_a_block
     private_definer_names_the_method
     private_macro_names_the_method
     private_with_method_missing
+    project_macro_defines_the_method
+    project_macro_prepends
     self_in_a_block
+    send_extend_later
+    send_prepend_in_the_body
+    send_prepend_later
     singleton_class_patch
     singleton_definition_in_a_block
+    singleton_include_later
     subclass_evals
+    subclass_include_in_a_block
     subclass_include_runs_code
+    subclass_macro_defines_the_method
     subclass_macro_names_the_method
     subclass_mixin_overrides
     subclass_overrides
+    subclass_send_include
     two_definitions
     two_definitions_and_keywords
     unread_arguments
@@ -121,6 +134,18 @@ fn open_class_reports_a_wrong_count() {
             "accuses:36: E0102 `tie` expects 1 to 2 arguments, got 0",
             "accuses:37: E0102 `make` expects 1 argument, got 0",
             "accuses:42: E0102 `hang` expects 1 argument, got 0",
+        ]
+    );
+}
+
+/// `send(:"#{name}=", value)` cannot mix a module in.
+#[test]
+fn a_computed_setter_is_no_mixin() {
+    assert_eq!(
+        check(&["computed_setter_accuses"]),
+        [
+            "computed_setter_accuses:15: E0102 `tie` expects 0 arguments, got 1",
+            "computed_setter_accuses:25: E0102 `tie` expects 0 arguments, got 1",
         ]
     );
 }

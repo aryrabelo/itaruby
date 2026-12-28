@@ -493,6 +493,10 @@ pub struct ClassFragment {
 }
 
 impl ClassFragment {
+    fn mixins(&self) -> impl Iterator<Item = &String> {
+        self.includes.iter().chain(&self.prepends).chain(&self.extends)
+    }
+
     fn new(path: String, is_module: bool, nesting: Vec<String>) -> Self {
         ClassFragment {
             path,
@@ -529,6 +533,12 @@ pub struct Rewrites {
     /// Something defines names nobody can read, or the class has a body
     /// this index did not read: no `def` of the class is proven.
     pub any: bool,
+    /// A method body mixes a module into its own `self`: a class, one
+    /// instance, a subclass, or whatever extends this module.
+    pub remixes: bool,
+    /// The class body includes or extends a module this index did not
+    /// file. It comes after the class's own `def`s and before inherited ones.
+    pub unread_mixin: bool,
     /// Every name the class body spells outside its `def`s as a symbol or
     /// a string (`memoize :h`), or defines in a block.
     pub names: FxHashSet<String>,
@@ -551,6 +561,8 @@ impl Rewrites {
 
     fn merge(&mut self, other: &Rewrites) {
         self.any |= other.any;
+        self.remixes |= other.remixes;
+        self.unread_mixin |= other.unread_mixin;
         self.names.extend(other.names.iter().cloned());
     }
 }
@@ -2766,7 +2778,11 @@ impl DefWalker<'_> {
         self.walk_stmts(scope, nesting, frag_idx, in_singleton, node);
         // A closed body made no call this walk does not model.
         if let Some(i) = frag_idx.filter(|&i| self.fragments[i].open) {
-            let mut scan = RewriteScan { found: std::mem::take(&mut self.fragments[i].rewrites), blocks: 0 };
+            let mut scan = RewriteScan {
+                found: std::mem::take(&mut self.fragments[i].rewrites),
+                filed: self.fragments[i].mixins().cloned().collect(),
+                blocks: 0,
+            };
             scan.visit(node);
             self.fragments[i].rewrites = scan.found;
         }
@@ -2844,9 +2860,9 @@ impl DefWalker<'_> {
             }
             return;
         };
+        self.fragments[i].rewrites.names.insert(lit.name.clone());
         if !self_is_the_class {
             self.open_class(i, OpenReason::DynamicDefineMethod);
-            self.fragments[i].rewrites.names.insert(lit.name);
             return;
         }
         let mut md = MethodDef::synthetic(lit.name, lit.required, span);
@@ -3704,6 +3720,8 @@ impl DefWalker<'_> {
                         || body_text.contains("def\t")
                         || body_text.contains("prepend")
                         || body_text.contains("extend")
+                        || body_text.contains("include")
+                        || body_text.contains("send")
                     {
                         let defs = dynamic_defs_in_body(
                             &def,
@@ -3755,7 +3773,7 @@ impl DefWalker<'_> {
                         // `EmotionDashboardReport.fetch_data`, defined in
                         // a plain-yield block inside `def self.register!`
                         // this filing.
-                        self.fragments[i].rewrites.any |= defs.remixes;
+                        self.fragments[i].rewrites.remixes |= defs.remixes;
                         for nd in defs.nested_defs {
                             let nested_name = nd.md.name.clone();
                             if nested_name == "method_missing" || nested_name == "respond_to_missing?" {
@@ -5256,7 +5274,7 @@ fn dynamic_defs_in_body(
         /// `a` while its own blanket is the honest answer.
         fn consume(&mut self, node: &ruby_prism::CallNode<'_>) -> bool {
             if node.receiver().is_none_or(|r| r.as_self_node().is_some()) {
-                self.found.remixes |= matches!(node.name().as_slice(), b"prepend" | b"extend");
+                self.found.remixes |= remixes_self(node, self.self_is_the_class);
             }
             let Some(target) = body_def_target(node) else { return false };
             let names_its_target = matches!(target, DefTarget::Named(_));
@@ -5374,10 +5392,77 @@ fn block_defines_elsewhere(node: &ruby_prism::CallNode<'_>) -> bool {
 /// spells a name may hand that name to a call this index does not model.
 struct RewriteScan {
     found: Rewrites,
+    /// The modules the index filed for this class.
+    filed: Vec<String>,
     blocks: u32,
 }
 
+/// The mixin a call names, `send(:prepend, M)` included, with its modules.
+fn mixin_of<'a>(name: &[u8], args: &'a [Node<'a>]) -> Option<(MixinCall, &'a [Node<'a>])> {
+    match name {
+        b"prepend" => Some((MixinCall::Prepend, args)),
+        b"include" => Some((MixinCall::Include, args)),
+        b"extend" => Some((MixinCall::Extend, args)),
+        b"send" | b"public_send" | b"__send__" => match literal_method_name(args.first()?) {
+            Some(inner) => mixin_of(inner.as_bytes(), &args[1..]),
+            None if names_a_setter(&args[0]) => None,
+            None => (args.len() > 1).then_some((MixinCall::Unread, &args[1..])),
+        },
+        _ => None,
+    }
+}
+
+/// `:"#{name}="` is a computed name, but no mixin's name ends in `=`.
+fn names_a_setter(name: &Node<'_>) -> bool {
+    let last = name
+        .as_interpolated_symbol_node()
+        .and_then(|s| s.parts().iter().last())
+        .or_else(|| name.as_interpolated_string_node().and_then(|s| s.parts().iter().last()));
+    last.and_then(|part| part.as_string_node()).is_some_and(|s| s.unescaped().ends_with(b"="))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MixinCall {
+    Prepend,
+    Include,
+    Extend,
+    /// `send(name, x)`: any of them.
+    Unread,
+}
+
+/// Does this call, in a method body, mix a module into `self`? `include` is
+/// also an rspec matcher, so outside a class method it needs a constant.
+fn remixes_self(node: &ruby_prism::CallNode<'_>, self_is_the_class: bool) -> bool {
+    if !is_definer_name(node.name().as_slice()) {
+        return false;
+    }
+    let args: Vec<Node<'_>> = node.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default();
+    mixin_of(node.name().as_slice(), &args).is_some_and(|(call, modules)| {
+        call != MixinCall::Include || self_is_the_class || modules.iter().any(|m| const_path_str(m).is_some())
+    })
+}
+
 impl RewriteScan {
+    /// A mixin of this class the index did not file: in a block, through
+    /// `send`, or of a module no constant names.
+    fn note_unfiled_mixin(&mut self, node: &ruby_prism::CallNode<'_>) {
+        let own = node.receiver().is_none_or(|r| r.as_self_node().is_some() || is_own_singleton_class(&r));
+        if !own || !is_definer_name(node.name().as_slice()) {
+            return;
+        }
+        let args: Vec<Node<'_>> = node.arguments().map(|a| a.arguments().iter().collect()).unwrap_or_default();
+        let Some((call, modules)) = mixin_of(node.name().as_slice(), &args) else { return };
+        let filed = |m: &Node<'_>| m.as_self_node().is_some() || const_path_str(m).is_some_and(|p| self.filed.contains(&p));
+        if modules.iter().all(filed) {
+            return;
+        }
+        if call == MixinCall::Prepend {
+            self.found.any = true;
+        } else {
+            self.found.unread_mixin = true;
+        }
+    }
+
     fn literal(&mut self, bytes: &[u8]) {
         self.found.names.insert(String::from_utf8_lossy(bytes).into_owned());
     }
@@ -5414,8 +5499,8 @@ impl RewriteScan {
     fn defines_unread_name_with(name: &[u8], args: &[Node<'_>]) -> bool {
         match name {
             b"eval" => true,
-            b"include" | b"extend" => false,
-            b"prepend" => !args.iter().all(|a| const_path_str(a).is_some()),
+            // `note_unfiled_mixin` reads these.
+            b"include" | b"extend" | b"prepend" => false,
             // The body asks for its own methods: whatever it does with
             // them, it names none.
             b"instance_methods" | b"public_instance_methods" | b"private_instance_methods" | b"instance_method" => {
@@ -5489,6 +5574,7 @@ impl<'pr> Visit<'pr> for RewriteScan {
             }
             return;
         }
+        self.note_unfiled_mixin(node);
         self.found.any |= Self::defines_unread_name(node);
         ruby_prism::visit_call_node(self, node);
     }
@@ -6908,11 +6994,10 @@ fn merge_file_fragments(
 /// definitions (`ClassDef::body_files`).
 fn merge_body_facts(class: &mut ClassDef, frag: &ClassFragment, file: SourceFile) {
     class.rewrites.merge(&frag.rewrites);
-    let mixins = frag.includes.iter().chain(&frag.prepends).chain(&frag.extends);
     let says_something = frag.open
         || frag.superclass.is_some()
         || frag.methods.iter().chain(&frag.singleton_methods).next().is_some()
-        || mixins.count() > 0;
+        || frag.mixins().next().is_some();
     if says_something && !class.body_files.contains(&file) {
         class.body_files.push(file);
     }
@@ -10367,9 +10452,27 @@ impl ProjectIndex {
             && !method.rewritten
             && !method.abstract_stub
             && !class.rewrites.any
+            && !class.rewrites.remixes
+            && !self.inherited_code_rewrites(owner, name)
             && !class.rewrites.spells(name)
             && !self.has_method_added(owner)
             && !self.family_redefines(owner, name, singleton)
+    }
+
+    /// Can code `id` inherits as a class object redefine `name` on it: a
+    /// macro the project writes (`def loosen = define_method(:tie) { ... }`,
+    /// `def loosen = prepend(Loose)`) in an ancestor or an extended module?
+    fn inherited_code_rewrites(&self, id: ClassId, name: &str) -> bool {
+        let rewrites = |class: &ClassDef| class.rewrites.remixes || class.rewrites.names.contains(name);
+        self.ancestors(id).0.iter().any(|&a| {
+            let class = self.class(a);
+            (a != id && rewrites(class))
+                || class
+                    .extends
+                    .iter()
+                    .filter_map(|e| self.resolve_const(&class.nesting, e))
+                    .any(|m| self.ancestors(m).0.iter().any(|&x| rewrites(self.class(x))))
+        })
     }
 
     /// Does `method_missing` answer on this track of `id`? A private `def`
@@ -10406,6 +10509,8 @@ impl ProjectIndex {
         let answers = |class: &ClassDef| {
             class.track(singleton).contains_key(name)
                 || class.rewrites.any
+                || class.rewrites.remixes
+                || class.rewrites.unread_mixin
                 || class.rewrites.spells(name)
                 || self.mixin_may_answer(class, name, singleton)
         };
@@ -10420,6 +10525,7 @@ impl ProjectIndex {
             for kid in kids.chain(mixers) {
                 let front = self.ancestors(kid).0;
                 if self.include_time_code.contains(&kid)
+                    || self.inherited_code_rewrites(kid, name)
                     || front.iter().take_while(|&&a| a != owner).any(|&a| answers(self.class(a)))
                 {
                     return true;

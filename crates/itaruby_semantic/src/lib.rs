@@ -60,6 +60,15 @@ pub struct IgnoredFiles {
     pub files: Vec<SourceFile>,
 }
 
+/// Singleton input: `ita check --trust-sigs`. The project's owner declares
+/// every Sorbet `sig` true, so one is a contract even where sorbet-runtime
+/// is not proven to enforce it. Only that flag wires it: never the LSP, and
+/// never a project's own `sorbet/config`.
+#[salsa::input(singleton)]
+pub struct TrustSigs {
+    pub on: bool,
+}
+
 /// Singleton input: `db/structure.sql`'s `SourceFile`, when a project has
 /// no `db/schema.rb` (bead ita-muf; corpus-b is the reference corpus — a
 /// real Postgres dump, no `schema.rb` at all). Deliberately separate from

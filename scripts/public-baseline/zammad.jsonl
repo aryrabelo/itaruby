@@ -393,12 +393,9 @@
 {"code":"E0104","column":21,"line":59,"message":"unresolved constant `Icalendar::Values::DateTime`","path":"zammad/lib/calendar_subscriptions.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":60,"message":"unresolved constant `Icalendar::Values::DateTime`","path":"zammad/lib/calendar_subscriptions.rb","severity":"warning"}
 {"code":"E0104","column":13,"line":5,"message":"unresolved constant `AASM`","path":"zammad/lib/can_be_published/state_machine.rb","severity":"warning"}
-{"code":"E0101","column":16,"line":29,"message":"undefined method `silence_warnings` for class `Kernel`","path":"zammad/lib/certificate/apply_ssl_certificates.rb","severity":"error"}
 {"code":"E0104","column":42,"line":34,"message":"unresolved constant `ERB::Util`","path":"zammad/lib/content_translation/html/fallback.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":55,"message":"unresolved constant `ERB::Util`","path":"zammad/lib/content_translation/html/fallback.rb","severity":"warning"}
 {"code":"E0104","column":15,"line":21,"message":"unresolved constant `StringScanner`","path":"zammad/lib/content_translation/html/markdown.rb","severity":"warning"}
-{"code":"E0101","column":8,"line":14,"message":"undefined method `silence_warnings` for class `Kernel`","path":"zammad/lib/core_ext/em-websocket/framing07.rb","severity":"error"}
-{"code":"E0101","column":8,"line":7,"message":"undefined method `silence_warnings` for class `Kernel`","path":"zammad/lib/core_ext/em-websocket/masking04.rb","severity":"error"}
 {"code":"E0104","column":33,"line":18,"message":"unresolved constant `Runtime`","path":"zammad/lib/core_ext/execjs/persistent_node_runtime.rb","severity":"warning"}
 {"code":"E0104","column":21,"line":71,"message":"unresolved constant `Runtime::Context`","path":"zammad/lib/core_ext/execjs/persistent_node_runtime.rb","severity":"warning"}
 {"code":"E0104","column":14,"line":112,"message":"unresolved constant `ProgramError`","path":"zammad/lib/core_ext/execjs/persistent_node_runtime.rb","severity":"warning"}

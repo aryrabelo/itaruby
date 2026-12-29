@@ -24,17 +24,17 @@
 # stderr): the selftest's probes (`scripts/gen-stdlib-core-ext-fixture`,
 # on `-I`) use it. Never set it when regenerating the inventory.
 #
-#   ruby --disable-gems scripts/gen-stdlib-core-ext.rb > \
-#     crates/itaruby_semantic/declarations/stdlib_core_ext.txt
+#   ruby --disable-gems scripts/gen-stdlib-core-ext.rb > ext-<version>.txt
 #
+# once per supported Ruby; scripts/merge-ruby-inventories.rb writes the union.
 # The output is versioned and embedded via include_str!. Not a
 # hand-maintained list: every line comes from the runtime's own
 # reflection, after a real `require`.
 
-# The checked-in inventory was generated with 3.4.2: an older runtime
-# would silently drop names a newer stdlib adds.
-if (RUBY_VERSION.split(".").map(&:to_i) <=> [3, 4, 2]).negative?
-  abort("need Ruby >= 3.4.2 (generated with 3.4.2); found #{RUBY_VERSION}")
+# The checked-in inventory is the union of one harvest per supported Ruby:
+# one version alone drops the names only the others have.
+if (RUBY_VERSION.split(".").map(&:to_i) <=> [3, 3]).negative?
+  abort("need Ruby >= 3.3, the oldest supported; found #{RUBY_VERSION}")
 end
 abort("must run with 'ruby --disable-gems' (Gem is defined)") if defined?(Gem)
 
@@ -157,10 +157,10 @@ puts <<~HEADER
   # the feature adds `method_missing`/`respond_to_missing?`, so every name
   # answers). `@Module#method` lines: the public instance surface of each
   # top-level module a feature defines (`@Module` alone: empty surface).
-  # Read only by the Tapioca open-world E0101 path.
-  # Regenerate with:
-  #
-  #   ruby --disable-gems scripts/gen-stdlib-core-ext.rb > crates/itaruby_semantic/declarations/stdlib_core_ext.txt
+  # Read by the closed-world E0101 and E0107 paths and, under Tapioca
+  # evidence, by E0108.
+  # Regenerate with scripts/gen-stdlib-core-ext.rb, once per supported Ruby,
+  # and scripts/merge-ruby-inventories.rb.
   #
   # Generated with Ruby #{RUBY_VERSION} (#{RUBY_PLATFORM}), #{FEATURES.size} features.
 HEADER

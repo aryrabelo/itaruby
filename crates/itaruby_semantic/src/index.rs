@@ -493,6 +493,15 @@ pub struct ClassFragment {
 }
 
 impl ClassFragment {
+    /// This body reopens a class or module Ruby or a gem defines: what it
+    /// does not show may still exist.
+    fn open_as_reopened(&mut self) {
+        self.open = true;
+        if open_reason_replaces(self.open_reason, OpenReason::ReopenedExternal) {
+            self.open_reason = Some(OpenReason::ReopenedExternal);
+        }
+    }
+
     fn mixins(&self) -> impl Iterator<Item = &String> {
         self.includes.iter().chain(&self.prepends).chain(&self.extends)
     }
@@ -3681,11 +3690,7 @@ impl DefWalker<'_> {
                         // block. A dynamic superclass above already
                         // explains the open, if present.
                         if is_known_external_class_path(&full) {
-                            let f = &mut self.fragments[fi];
-                            f.open = true;
-                            if open_reason_replaces(f.open_reason, OpenReason::ReopenedExternal) {
-                                f.open_reason = Some(OpenReason::ReopenedExternal);
-                            }
+                            self.fragments[fi].open_as_reopened();
                         }
                     }
                 }
@@ -3704,6 +3709,15 @@ impl DefWalker<'_> {
                     }
                     if let Some(f) = self.fragments.iter_mut().rev().find(|f| f.path == full) {
                         f.is_module = true;
+                        // `module Enumerable; def compact_blank` adds to
+                        // the real module, whose `to_a` this body never
+                        // shows. A gem's namespace is left to
+                        // `apply_gem_reopenings`: the project may BE the gem.
+                        // `Singleton` stays closed: all it installs is
+                        // modeled (`includes_singleton_mixin`).
+                        if is_ruby_constant(&full) && full != "Singleton" {
+                            f.open_as_reopened();
+                        }
                     }
                 }
             }
@@ -6374,6 +6388,13 @@ pub struct ProjectIndex {
     /// `sorbet-runtime` (`crate::discovery::SorbetRuntimeLock`). No
     /// Sorbet contract accuses or types anything then.
     pub sorbet_runtime_unchecked: bool,
+    /// `crate::TrustSigs` is wired: neither `sorbet_runtime_unchecked` nor
+    /// a hidden redefinition nobody can enumerate drops a contract. A
+    /// redefinition that names the method still does.
+    pub sigs_trusted: bool,
+    /// One of those two would have dropped every contract, so an
+    /// accusation rests on the declaration, not on a proven runtime raise.
+    pub sigs_unproven: bool,
     /// Some file puts `T::Sig` on every class and module
     /// (`FileDefs::sorbet_sig_everywhere`).
     pub sorbet_sig_everywhere: bool,
@@ -6594,17 +6615,7 @@ fn build_index(db: &dyn salsa::Database, merge_ignored: bool) -> ProjectIndex {
         // the method name alone.
         apply_mock_singleton_surface(&mut index, gem_ns.namespaces(db));
     }
-    // A visible `Gemfile.lock` that does not install the real
-    // sorbet-runtime means no sig is enforced. No lock found keeps the
-    // source-only answer (`SorbetRuntimeLock`'s doc comment).
-    if crate::discovery::SorbetRuntimeLock::try_get(db).is_some_and(|lock| !lock.enforced(db)) {
-        index.sorbet_runtime_unchecked = true;
-    }
-    // A hazard in a project file outside the checked set
-    // (`SorbetRuntimeHazard`'s doc comment).
-    if crate::discovery::SorbetRuntimeHazard::try_get(db).is_some() {
-        index.sorbet_runtime_unchecked = true;
-    }
+    apply_sorbet_enforcement(db, &mut index);
     // Bead ita-c8h: generalizes past `apply_gem_reopenings` itself — a
     // reopening under a namespace no project file ever wrapped bare stays
     // open even when no `Gemfile.lock` gem's guessed name happens to
@@ -7318,6 +7329,26 @@ fn apply_gem_reopenings(index: &mut ProjectIndex, namespaces: &std::collections:
         if open_reason_replaces(class.open_reason, OpenReason::ReopenedExternal) {
             class.open_reason = Some(OpenReason::ReopenedExternal);
         }
+    }
+}
+
+/// Does a broken sig raise in this project, and does the run trust sigs
+/// (`crate::TrustSigs`) whatever the answer?
+fn apply_sorbet_enforcement(db: &dyn salsa::Database, index: &mut ProjectIndex) {
+    // A visible `Gemfile.lock` that does not install the real
+    // sorbet-runtime means no sig is enforced. No lock found keeps the
+    // source-only answer (`SorbetRuntimeLock`'s doc comment).
+    if crate::discovery::SorbetRuntimeLock::try_get(db).is_some_and(|lock| !lock.enforced(db)) {
+        index.sorbet_runtime_unchecked = true;
+    }
+    // A hazard in a project file outside the checked set
+    // (`SorbetRuntimeHazard`'s doc comment).
+    if crate::discovery::SorbetRuntimeHazard::try_get(db).is_some() {
+        index.sorbet_runtime_unchecked = true;
+    }
+    if crate::TrustSigs::try_get(db).is_some_and(|trust| *trust.on(db)) {
+        index.sigs_trusted = true;
+        index.sigs_unproven = std::mem::take(&mut index.sorbet_runtime_unchecked);
     }
 }
 
@@ -9920,7 +9951,10 @@ pub const TYPE_TEST_NAMES: &[&str] = &["is_a?", "kind_of?", "instance_of?"];
 /// `injected` holds every constant some call or `def X.m` defines on from
 /// outside its body.
 fn poison_hidden_redefinitions(index: &mut ProjectIndex, injected: &FxHashSet<String>) {
-    let (every, names) = take_hidden_names(index, injected);
+    let (mut every, names) = take_hidden_names(index, injected);
+    if index.sigs_trusted {
+        index.sigs_unproven |= std::mem::take(&mut every);
+    }
     index.hidden_names = crate::props::HiddenNames { every, names: names.clone() };
     if !every && names.is_empty() {
         return;
@@ -12341,9 +12375,12 @@ fn declared_gem_paths() -> &'static std::collections::HashSet<&'static str> {
 /// Exact match only (no prefix/suffix): `Foo::Pathname` is a project
 /// namespace, not a reopening, even though `Pathname` alone is not.
 fn is_known_external_class_path(path: &str) -> bool {
-    crate::core::is_known_core_constant(path)
-        || stdlib_const_libs().contains_key(path)
-        || declared_gem_paths().contains(path)
+    is_ruby_constant(path) || declared_gem_paths().contains(path)
+}
+
+/// Does `path` name a constant Ruby itself ships, core or stdlib?
+fn is_ruby_constant(path: &str) -> bool {
+    crate::core::is_known_core_constant(path) || stdlib_const_libs().contains_key(path)
 }
 
 /// Does `name`, referenced from lexical `scope`, name a stdlib constant

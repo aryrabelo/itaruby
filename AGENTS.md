@@ -142,6 +142,15 @@ winning on both.
   consumers only where sorbet-runtime provably enforces it (2026-09-23,
   binding); otherwise it is inert: no E0103/E0109, no declared type for
   consumers (`poison_contract`/`PendingSig::Unusable`).
+  Sole exception (approved by the owner 2026-12-28): `ita check
+  --trust-sigs` (`TrustSigs`) lifts the two PROJECT-WIDE latches,
+  `sorbet_runtime_unchecked` and the hidden redefinition nobody can
+  enumerate, and an accusation that needed it says so (`sigs_unproven`,
+  `emit_contract`). It accuses code MRI may run, so it breaks invariant #1
+  on purpose and only for who typed it: the LSP and `sorbet/config` never
+  wire it, no gate, corpus baseline or published number uses it unless
+  labeled, and its judge is `srb tc`, not MRI. Every other guard stays: a
+  redefinition that names the method, literal-only evidence, `.checked`.
   Project-wide inert (`sorbet_runtime_unchecked`, gated in
   `effective_sorbet` and `contract_breaks`): a visible `Gemfile.lock`
   naming `sorbet-runtime-stub` or not naming `sorbet-runtime` (no lock:
@@ -381,6 +390,16 @@ winning on both.
   (`void_unknown_and_uncertain_return_paths_stay_silent` wins; the VOID
   sentinel is not modeled). Proof: `sorbet_contracts.rs` +
   `scripts/sorbet-contracts-mutants.py` (W5/W6/W7 families).
+- What ANY supported Ruby (3.3, 3.4, 4.0) accepts is never accused
+  (2026-12-28, binding): the checker does not know which one a project
+  runs. An arity in `core.rs` is the union over the versions, and
+  `core_inventory.txt` and `stdlib_core_ext.txt` are written by
+  `scripts/merge-ruby-inventories.rb` from one harvest per version, never
+  from one Ruby alone. Proof: `crates/itaruby_semantic/tests/core_calls.txt`,
+  the calls the three Rubies ran (`scripts/gen-core-calls.rb`), checked by
+  `every_core_call_ruby_accepts_stays_silent`; the one exception is
+  `each_with_index(x)` without a block, whose enumerator raises when
+  walked. Mutants M48..M55.
 - Core-receiver E0101 in a Bundler project needs COMPLETE evidence, and a
   Tapioca RBI alone is NOT complete for core reopenings (W11, learned
   2026-10-20, binding, measured): `json_expressions` 0.9.0 does
@@ -443,7 +462,8 @@ winning on both.
   decision that carries the proof. Under evidence
   condition (e) silences a name that any of these can answer: an
   audited gem, the stdlib's core extensions
-  (`declarations/stdlib_core_ext.txt`, `scripts/gen-stdlib-core-ext.rb`),
+  (`declarations/stdlib_core_ext.txt`, `scripts/gen-stdlib-core-ext.rb`;
+  since 2026-12-28 in every closed world, evidence or not),
   an RBI reopening of the receiver's chain or `BasicObject` (an
   unreadable body or `method_missing` answers every name; a body is
   unreadable only for a reason about the body itself,
@@ -990,6 +1010,11 @@ NAME, never receiver-blind:
   The lock is read from `GEM` and `GIT` sections; a `PATH` gem is project
   code and opens nothing (learned 2026-12-23, binding, measured: zammad
   locks `delayed_job` from `GIT`, so the table entry alone was inert).
+* `module X` naming a core or stdlib module is a reopening, exactly as
+  `class X` already was (`is_ruby_constant`, 2026-12-28): `module
+  Enumerable; def compact_blank` made `to_a` a false E0101 on every
+  includer. `Singleton` is exempt: all it installs is modeled. A gem's namespace is not in that set, because the project may
+  be the gem (rails).
 * a TOP-LEVEL module the tree writes only as a namespace — nested
   definitions and constants, no method or mixin edge of its own — is
   opened (`OpenReason::NamespaceOnlyModule`, issue #6, 2026-10-06): that

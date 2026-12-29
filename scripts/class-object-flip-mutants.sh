@@ -282,7 +282,8 @@
 #   CO-GR7 the key drops `::`
 #         -> underscore_gem_never_opens_a_nested_project_path must fail:
 #            `message_bus` pairs with the project's `Message::Bus`
-#   CO-FI `Pathname` drops out of the Kernel private list (issue #6, FP-I)
+#   CO-FI `Kernel~Pathname` drops out of the inventory (issue #6, FP-I; it
+#         was an entry of core.rs's list until the inventory took in 4.0)
 #         -> stdlib_pathname_conversion_function_stays_silent must fail
 #   CO-FC1 the outside-def pass (issue #6, FP-C, redmine's `def Diff.lcs`)
 #         is not run
@@ -411,11 +412,13 @@ DIS=crates/itaruby_semantic/src/discovery.rs
 CHK=crates/itaruby_semantic/src/check.rs
 COR=crates/itaruby_semantic/src/core.rs
 RBS=crates/itaruby_semantic/src/rbs_comment.rs
+INV=crates/itaruby_semantic/declarations/core_inventory.txt
 BAK_IDX=$ROOT/target/flip-index.rs.orig
 BAK_DIS=$ROOT/target/flip-discovery.rs.orig
 BAK_CHK=$ROOT/target/flip-check.rs.orig
 BAK_COR=$ROOT/target/flip-core.rs.orig
 BAK_RBS=$ROOT/target/flip-rbs_comment.rs.orig
+BAK_INV=$ROOT/target/flip-core_inventory.txt.orig
 LOG=$ROOT/target/class-object-flip-mutants-test.txt
 
 fail=0
@@ -428,12 +431,15 @@ cp "$DIS" "$BAK_DIS"
 cp "$CHK" "$BAK_CHK"
 cp "$COR" "$BAK_COR"
 cp "$RBS" "$BAK_RBS"
+cp "$INV" "$BAK_INV"
+cmp -s "$INV" "$BAK_INV" || { echo "ABORT: backup of $INV failed; nothing was mutated"; exit 1; }
 restore() {
   cp "$BAK_IDX" "$IDX"
   cp "$BAK_DIS" "$DIS"
   cp "$BAK_CHK" "$CHK"
   cp "$BAK_COR" "$COR"
   cp "$BAK_RBS" "$RBS"
+  cp "$BAK_INV" "$INV"
 }
 trap restore EXIT
 
@@ -497,7 +503,7 @@ mutant() {
   restore
   cmp -s "$IDX" "$BAK_IDX" && cmp -s "$DIS" "$BAK_DIS" \
     && cmp -s "$CHK" "$BAK_CHK" && cmp -s "$COR" "$BAK_COR" \
-    && cmp -s "$RBS" "$BAK_RBS" \
+    && cmp -s "$RBS" "$BAK_RBS" && cmp -s "$INV" "$BAK_INV" \
     || bad "$label source NOT restored byte-identical"
 }
 
@@ -1067,8 +1073,8 @@ mutant CO-FK1 "$IDX" \
   'a call superclass stops replacing an earlier AbstractRaise: the migration reads as a closed base with no superclass'
 
 mutant CO-FK2 "$IDX" \
-  '                            if open_reason_replaces(f.open_reason, OpenReason::ReopenedExternal) {' \
-  '                            if f.open_reason.is_none() {' \
+  '        if open_reason_replaces(self.open_reason, OpenReason::ReopenedExternal) {' \
+  '        if self.open_reason.is_none() {' \
   reopened_core_class_beats_an_abstract_raise_stub \
   'a core reopening stops replacing an earlier AbstractRaise: the reopened Hash reads as a closed class'
 
@@ -1114,11 +1120,12 @@ mutant CO-GR7 "$DIS" \
   underscore_gem_never_opens_a_nested_project_path \
   'the key drops ::, so message_bus pairs with Message::Bus'
 
-mutant CO-FI "$COR" \
-  '    "URI", "pp", "Pathname",' \
-  '    "URI", "pp",' \
+mutant CO-FI "$INV" \
+  'Kernel~Pathname
+' \
+  '' \
   stdlib_pathname_conversion_function_stays_silent \
-  'Pathname drops out of the Kernel private list'
+  'Pathname drops out of the inventory of Kernel private methods'
 
 mutant CO-FC1 "$IDX" \
   '    apply_outside_singleton_defs(&mut index);' \

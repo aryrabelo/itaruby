@@ -1067,6 +1067,12 @@ const CONSTRAINT_CORE_CLASSES: &[CoreClass] = &[
     CoreClass::Bool,
 ];
 
+/// Does a standard-library feature add `name` to a receiver of `cc` when
+/// some file requires it?
+fn stdlib_adds(cc: CoreClass, name: &str) -> bool {
+    core_inventory_names(cc).iter().any(|class| crate::open_world::stdlib_core_ext_has(class, name))
+}
+
 #[derive(Copy, Clone)]
 enum SelfTy {
     Instance(ClassId),
@@ -1414,6 +1420,15 @@ impl Checker<'_> {
             Bucket::UnknownReceiver => s.unknown_receiver += 1,
             Bucket::Diagnosed => s.diagnosed += 1,
         }
+    }
+
+    /// A broken `sig`, `T.let` or prop. Under `ProjectIndex::sigs_unproven`
+    /// the message says the program may still run.
+    fn emit_contract(&mut self, span: (usize, usize), code: &'static str, mut message: String) {
+        if self.index.sigs_unproven {
+            message.push_str(" (declared type; the runtime is not proven to enforce it)");
+        }
+        self.emit(span.0, span.1, code, Severity::Error, message);
     }
 
     fn emit(
@@ -2153,8 +2168,8 @@ impl Checker<'_> {
                 }
             }
             let loc = def.name_loc();
-            self.emit(loc.start_offset(), loc.end_offset(), E0109_RETURN_TYPE_MISMATCH,
-                Severity::Error, format!("return of `{}` expects {}, got {}",
+            self.emit_contract((loc.start_offset(), loc.end_offset()), E0109_RETURN_TYPE_MISMATCH,
+                format!("return of `{}` expects {}, got {}",
                     String::from_utf8_lossy(def.name().as_slice()),
                     ty_name(&expected, self.index), names.join(" | ")));
         }
@@ -4735,7 +4750,14 @@ impl Checker<'_> {
     /// contradiction against any other real constraint on the same
     /// binding. Upgrade path if a fixture ever needs it: track inherited
     /// Object methods as a universal candidate that never narrows.
+    ///
+    /// A name the standard library adds to a core class (`to_json`) has no
+    /// candidates either: `require "json"` gives it to every object, so a
+    /// project class that defines its own is not the only one.
     fn constraint_candidates(&self, method: &str) -> Vec<String> {
+        if CONSTRAINT_CORE_CLASSES.iter().any(|&cc| stdlib_adds(cc, method)) {
+            return Vec::new();
+        }
         let mut names: Vec<String> = self
             .index
             .closed_candidates_for(method)
@@ -5017,14 +5039,17 @@ impl Checker<'_> {
             .any(|ns| methods.get(*ns).is_some_and(|set| set.contains(name)))
     }
 
-    /// Condition (e), W11: the open-world rules, live only when the world
-    /// was closed by Tapioca evidence (`TapiocaEvidence` wired); without
-    /// it this answers `false` and the lookup is exactly what it was.
-    /// Silent when any of these holds:
+    /// Condition (e), W11: a name the standard library adds to the chain
+    /// when required (`stdlib_adds`) is silent in every closed world. A
+    /// script without a `Gemfile` calls `7.to_json` after `require "json"`,
+    /// and under Tapioca default gems are never in the lock, so no RBI
+    /// speaks for them. The `require` is not looked for: another file, or
+    /// another library, may be the one that runs it.
+    ///
+    /// The other rules are live only when the world was closed by Tapioca
+    /// evidence (`TapiocaEvidence` wired). Silent when any of these holds:
     /// - the name is one a source-audited gem adds to the chain
-    ///   (`TapiocaEvidence::curated_names`) or one the standard library
-    ///   adds when required (`open_world::stdlib_core_ext_has`) — default
-    ///   gems are never in the lock, so no RBI speaks for them;
+    ///   (`TapiocaEvidence::curated_names`);
     /// - an RBI reopening of the receiver's chain, `BasicObject` included,
     ///   declares it or mixes in a module that does, or is unreadable
     ///   (`rbi_chain_surface`), or the project reopens `BasicObject`;
@@ -5038,11 +5063,13 @@ impl Checker<'_> {
     ///   (`rbi_type_test_hazard`), or a project one (`methods_by_name`,
     ///   name-keyed pollution of those names, `polluted_unknown`).
     fn open_world_silences(&self, call: &CallNode<'_>, cc: CoreClass, name: &str) -> bool {
+        if stdlib_adds(cc, name) {
+            return true;
+        }
         let Some(evidence) = crate::TapiocaEvidence::try_get(self.db) else {
             return false;
         };
         if evidence.curated_names(self.db).contains(name)
-            || core_inventory_names(cc).iter().any(|class| crate::open_world::stdlib_core_ext_has(class, name))
             || self.open_world_chain_answers(core_pollution_names(cc), &[name])
             || Self::harvest_answers(evidence.harvest(self.db), core_pollution_names(cc), &[name])
         {
@@ -5097,11 +5124,7 @@ impl Checker<'_> {
         };
         let arg_keys = arg_pollution_keys(recv_cc);
         let curated = evidence.curated_names(self.db);
-        let stdlib = |cc: CoreClass, keys: &[&str]| {
-            core_inventory_names(cc)
-                .iter()
-                .any(|class| keys.iter().any(|k| crate::open_world::stdlib_core_ext_has(class, k)))
-        };
+        let stdlib = |cc: CoreClass, keys: &[&str]| keys.iter().any(|k| stdlib_adds(cc, k));
         std::iter::once(op).chain(arg_keys.iter().copied()).any(|k| curated.contains(k))
             || stdlib(recv_cc, &[op])
             || stdlib(arg_cc, &arg_keys)
@@ -5414,7 +5437,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         let Some((_, expr)) = sig.params.iter().find(|(param, _)| param == name) else { return };
         let expected = crate::sorbet_sig::resolve_sig_ty(expr, self.index, nesting);
         if self.contract_breaks(std::slice::from_ref(literal), &expected) {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("argument `{name}` of `{method}` expects {}, got {}",
                     ty_name(&expected, self.index), literal.name(self.index)));
         }
@@ -5549,7 +5572,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
             if let Some(prop) = body.prop(key) {
                 self.check_prop_literal(c, body, prop, &format!("{path}.new"), args, *span);
             } else {
-                self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                     format!("`{path}.new` has no prop `{key}`"));
             }
         }
@@ -5560,7 +5583,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
                 && self.contract_breaks(&[LiteralClass::Modeled(Ty::Nil)], &self.prop_ty(c, body, p))
         });
         if let Some(prop) = missing {
-            self.emit(msg_loc.0, msg_loc.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((msg_loc.0, msg_loc.1), E0103_ARG_TYPE_MISMATCH,
                 format!("`{path}.new` is missing the required prop `{}`", prop.name));
         }
     }
@@ -5634,7 +5657,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         }
         let expected = self.prop_ty(c, body, prop);
         if self.contract_breaks(std::slice::from_ref(literal), &expected) {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("prop `{}` of `{method}` expects {}, got {}",
                     prop.name, ty_name(&expected, self.index), literal.name(self.index)));
         }
@@ -5694,7 +5717,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
     /// E0103 when a WRITTEN literal breaks the type a `T.<assertion>` asserts.
     fn accuse_asserted_literal(&mut self, name: &str, literal: &LiteralClass, span: (usize, usize), expected: &Ty) {
         if self.contract_breaks(std::slice::from_ref(literal), expected) {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("`T.{name}` expects {}, got {}", ty_name(expected, self.index), literal.name(self.index)));
         }
     }
@@ -5703,7 +5726,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
     /// `literal` already filtered on it) and answer the value without nil.
     fn must_assertion(&mut self, name: &str, value: &Ty, span: (usize, usize), literal: Option<&LiteralClass>) -> Ty {
         if literal == Some(&LiteralClass::Modeled(Ty::Nil)) && self.nil_equality_unpatched() {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("`T.{name}` raises on a literal `nil`"));
         }
         strip_nil(value.clone())

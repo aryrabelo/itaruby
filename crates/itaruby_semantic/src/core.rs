@@ -55,7 +55,10 @@ pub enum CoreRet {
 }
 
 /// One core method's arity and return shape. `max_args: None` means
-/// varargs/rest (no upper bound).
+/// varargs/rest (no upper bound). The range is the union over every
+/// supported Ruby (3.3, 3.4, 4.0): the checker does not know which one a
+/// project runs, so an argument any of them takes is never an error.
+/// `core_conclusive.rs` runs `tests/core_calls.txt` against this table.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct CoreMethod {
     pub min_args: u8,
@@ -92,7 +95,8 @@ fn integer_method(name: &str) -> Option<CoreMethod> {
     use CoreRet::{Bool, Float, Int, SelfSame, Str, Unknown};
     match name {
         "+" | "-" | "*" | "/" | "%" | "**" => Some(m(1, Some(1), Int)),
-        "to_s" => Some(m(0, Some(1), Str)),
+        // `Integer#inspect` is `to_s`, radix included.
+        "to_s" | "inspect" => Some(m(0, Some(1), Str)),
         "to_i" => Some(m(0, Some(0), Int)),
         "to_f" => Some(m(0, Some(0), Float)),
         "abs" => Some(m(0, Some(0), SelfSame)),
@@ -126,8 +130,13 @@ fn str_method(name: &str) -> Option<CoreMethod> {
     match name {
         "+" => Some(m(1, Some(1), Str)),
         "length" | "size" => Some(m(0, Some(0), Int)),
-        "upcase" | "downcase" | "capitalize" | "strip" | "lstrip" | "rstrip" | "chomp" | "chop"
-        | "reverse" => Some(m(0, Some(0), SelfSame)),
+        "chop" | "reverse" => Some(m(0, Some(0), SelfSame)),
+        // `chomp("/")`.
+        "chomp" => Some(m(0, Some(1), SelfSame)),
+        // `upcase(:turkic, :lithuanian)`.
+        "upcase" | "downcase" | "capitalize" => Some(m(0, Some(2), SelfSame)),
+        // `strip(*selectors)` since 4.0.
+        "strip" | "lstrip" | "rstrip" => Some(m(0, None, SelfSame)),
         "empty?" => Some(m(0, Some(0), Bool)),
         "include?" | "start_with?" | "end_with?" => Some(m(1, None, Bool)),
         "split" => Some(m(0, Some(2), StrArray)),
@@ -201,7 +210,9 @@ fn hash_method(name: &str) -> Option<CoreMethod> {
         }
         "keys" => Some(m(0, Some(0), KeyArray)),
         "values" => Some(m(0, Some(0), ValArray)),
-        "length" | "size" | "count" => Some(m(0, Some(0), Int)),
+        "length" | "size" => Some(m(0, Some(0), Int)),
+        // `Enumerable#count(item)`.
+        "count" => Some(m(0, Some(1), Int)),
         "empty?" => Some(m(0, Some(0), Bool)),
         "merge" => Some(m(0, None, SelfSame)),
         "each" | "each_pair" => Some(m(0, Some(0), SelfSame)),
@@ -482,10 +493,8 @@ const KERNEL_PRIVATE_INSTANCE_METHODS: &[&str] = &[
     // report-side tail set. Every real application requires these; the
     // language-purity guarantee above is about not harvesting GEMS, and
     // default-stdlib extensions are not gems. `Pathname(...)` (issue #6
-    // FP-I) is the same shape: private `Kernel#Pathname`, installed by
-    // `require "pathname"` (core since Ruby 4.0), 18 sites in brew's
-    // class methods.
-    "URI", "pp", "Pathname",
+    // FP-I) is not here: it is core since Ruby 4.0, so the inventory has it.
+    "URI", "pp",
 ];
 
 /// Kernel/top-level DSL methods contributed by PUBLIC gems, never by app

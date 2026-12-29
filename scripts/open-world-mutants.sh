@@ -286,7 +286,9 @@ mutant O17 "$CHK" \
 # ---- trap 4: stdlib and audited gems -----------------------------------
 
 mutant O18 "$CHK" \
-  '            || core_inventory_names(cc).iter().any(|class| crate::open_world::stdlib_core_ext_has(class, name))' \
+  '        if stdlib_adds(cc, name) {
+            return true;
+        }' \
   '' \
   stdlib_extension_stays_silent \
   '`require "openssl"` gives Integer `to_bn`, and openssl is in no lockfile'

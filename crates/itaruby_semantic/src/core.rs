@@ -493,10 +493,8 @@ const KERNEL_PRIVATE_INSTANCE_METHODS: &[&str] = &[
     // report-side tail set. Every real application requires these; the
     // language-purity guarantee above is about not harvesting GEMS, and
     // default-stdlib extensions are not gems. `Pathname(...)` (issue #6
-    // FP-I) is the same shape: private `Kernel#Pathname`, installed by
-    // `require "pathname"` (core since Ruby 4.0), 18 sites in brew's
-    // class methods.
-    "URI", "pp", "Pathname",
+    // FP-I) is not here: it is core since Ruby 4.0, so the inventory has it.
+    "URI", "pp",
 ];
 
 /// Kernel/top-level DSL methods contributed by PUBLIC gems, never by app

@@ -30,6 +30,9 @@
 #            onto `core_ops_unpolluted`, which replaced E0108's two
 #            blanket reads; M13/M17..M26's controls moved to
 #            `core_conclusive.rs` with the fields they read)
+#   M48..M55 the core calls a real Ruby accepts (`tests/core_calls.txt`):
+#            each widened arity, the 4.0-only inventory line, and the
+#            standard library's names in a world closed without a lock
 # M8..M12 were round 3's refinement mutants, written against the arm in
 # `DefWalker::walk_body`; round 4 replaced that arm with `FileScan`, so
 # their anchors no longer exist and M13/M16..M20 supersede them one for
@@ -47,9 +50,11 @@ ROOT=$PWD
 CHK=crates/itaruby_semantic/src/check.rs
 IDX=crates/itaruby_semantic/src/index.rs
 CORE=crates/itaruby_semantic/src/core.rs
+INV=crates/itaruby_semantic/declarations/core_inventory.txt
 BAK_CHK=$ROOT/target/operand-types-check.rs.orig
 BAK_IDX=$ROOT/target/operand-types-index.rs.orig
 BAK_CORE=$ROOT/target/operand-types-core.rs.orig
+BAK_INV=$ROOT/target/operand-types-core_inventory.txt.orig
 LOG=$ROOT/target/operand-types-mutants-test.txt
 
 fail=0
@@ -60,7 +65,12 @@ mkdir -p "$ROOT/target"
 cp "$CHK" "$BAK_CHK"
 cp "$IDX" "$BAK_IDX"
 cp "$CORE" "$BAK_CORE"
-restore() { cp "$BAK_CHK" "$CHK"; cp "$BAK_IDX" "$IDX"; cp "$BAK_CORE" "$CORE"; }
+cp "$INV" "$BAK_INV"
+for pair in "$CHK $BAK_CHK" "$IDX $BAK_IDX" "$CORE $BAK_CORE" "$INV $BAK_INV"; do
+  read -r source backup <<<"$pair"
+  cmp -s "$source" "$backup" || { echo "ABORT: backup of $source failed; nothing was mutated"; exit 1; }
+done
+restore() { cp "$BAK_CHK" "$CHK"; cp "$BAK_IDX" "$IDX"; cp "$BAK_CORE" "$CORE"; cp "$BAK_INV" "$INV"; }
 trap restore EXIT
 
 # One test-binary run.
@@ -119,7 +129,7 @@ mutant() {
     bad "$label expected $expect to fail, got: $(tr '\n' ' ' <<<"$failing")"
   fi
   restore
-  cmp -s "$CHK" "$BAK_CHK" && cmp -s "$IDX" "$BAK_IDX" && cmp -s "$CORE" "$BAK_CORE" \
+  cmp -s "$CHK" "$BAK_CHK" && cmp -s "$IDX" "$BAK_IDX" && cmp -s "$CORE" "$BAK_CORE" && cmp -s "$INV" "$BAK_INV" \
     || bad "$label source NOT restored byte-identical"
 }
 
@@ -508,11 +518,67 @@ mutant M47 "$IDX" \
   a_block_evaled_into_an_unnamable_receiver_still_accuses \
   'the limit on the block arm: `obj.instance_exec(&blk)` must not stand every class down (measured on mastodon)'
 
+# ---- core calls a real Ruby accepts -------------------------------------
+
+mutant M48 "$CORE" \
+  '        "chomp" => Some(m(0, Some(1), SelfSame)),' \
+  '        "chomp" => Some(m(0, Some(0), SelfSame)),' \
+  every_core_call_ruby_accepts_stays_silent \
+  '`url.chomp("/")` runs on every Ruby'
+
+mutant M49 "$CORE" \
+  '        "upcase" | "downcase" | "capitalize" => Some(m(0, Some(2), SelfSame)),' \
+  '        "upcase" | "downcase" | "capitalize" => Some(m(0, Some(1), SelfSame)),' \
+  both_case_mapping_options_stay_silent \
+  '`upcase(:turkic, :lithuanian)` takes both options'
+
+mutant M50 "$CORE" \
+  '        "strip" | "lstrip" | "rstrip" => Some(m(0, None, SelfSame)),' \
+  '        "strip" | "lstrip" | "rstrip" => Some(m(0, Some(0), SelfSame)),' \
+  every_core_call_ruby_accepts_stays_silent \
+  '`strip("-")` runs on Ruby 4.0, and nobody told the checker which Ruby this is'
+
+mutant M51 "$CORE" \
+  '        "count" => Some(m(0, Some(1), Int)),' \
+  '        "count" => Some(m(0, Some(0), Int)),' \
+  every_core_call_ruby_accepts_stays_silent \
+  '`{ a: 1 }.count([:a, 1])` is Enumerable#count'
+
+mutant M52 "$INV" \
+  'Array#rfind
+' \
+  '' \
+  every_core_call_ruby_accepts_stays_silent \
+  'an inventory of one Ruby only: `Array#rfind` is new in 4.0'
+
+mutant M53 "$CHK" \
+  '        if stdlib_adds(cc, name) {
+            return true;
+        }' \
+  '' \
+  every_core_call_ruby_accepts_stays_silent \
+  'a script with no Gemfile calls `7.to_json` after `require "json"`'
+
+mutant M54 "$CHK" \
+  '        if CONSTRAINT_CORE_CLASSES.iter().any(|&cc| stdlib_adds(cc, method)) {
+            return Vec::new();
+        }' \
+  '' \
+  a_stdlib_core_extension_proves_no_contradiction \
+  'a project class with its own `to_json` is not the only object that answers it'
+
+mutant M55 "$CORE" \
+  '        "to_s" | "inspect" => Some(m(0, Some(1), Str)),' \
+  '        "to_s" => Some(m(0, Some(1), Str)),' \
+  every_core_call_ruby_accepts_stays_silent \
+  '`7.inspect(2)` is `7.to_s(2)`; without its own entry it falls to Object#inspect'
+
 echo '--- restore and prove the shipped source is byte-identical'
 restore
 cmp -s "$CHK" "$BAK_CHK" && ok 'check.rs restored byte-identical' || bad 'check.rs NOT restored'
 cmp -s "$IDX" "$BAK_IDX" && ok 'index.rs restored byte-identical' || bad 'index.rs NOT restored'
 cmp -s "$CORE" "$BAK_CORE" && ok 'core.rs restored byte-identical' || bad 'core.rs NOT restored'
+cmp -s "$INV" "$BAK_INV" && ok 'core_inventory.txt restored byte-identical' || bad 'core_inventory.txt NOT restored'
 run_suite
 if (( compiles )) && [[ -z $failing ]]; then
   ok 'post-restore suite green again'
@@ -520,7 +586,7 @@ else
   bad "post-restore suite not green: $(tr '\n' ' ' <<<"$failing")"
 fi
 trap - EXIT
-rm -f "$BAK_CHK" "$BAK_IDX" "$BAK_CORE"
+rm -f "$BAK_CHK" "$BAK_IDX" "$BAK_CORE" "$BAK_INV"
 
 if (( fail )); then echo 'RESULT: FAIL (operand-types mutants)'; exit 1; fi
-echo 'RESULT: PASS (operand-types mutants — 42 mutants, each accused by a named control)'
+echo 'RESULT: PASS (operand-types mutants — 50 mutants, each accused by a named control)'

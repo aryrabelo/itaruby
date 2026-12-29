@@ -63,6 +63,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixed slice of the project.
 
 ### Fixed
+- Core calls that Ruby accepts no longer report an error. itaruby does not
+  know which Ruby a project runs, so what 3.3, 3.4 or 4.0 accepts is
+  accepted. One call still reports E0102: `each_with_index(1)` without a
+  block, whose enumerator raises as soon as it is walked. Fixed:
+  - E0102 on `url.chomp("/")`, `s.upcase(:ascii)` (also `downcase` and
+    `capitalize`), `hash.count(item)`, `7.inspect(2)`, and, from Ruby 4.0,
+    `s.strip("-")` (also `lstrip` and `rstrip`).
+  - E0101, in a project without a `Gemfile`, `Gemfile.lock` or gemspec, on
+    `Array#rfind` (Ruby 4.0) and on what the standard library adds to core
+    classes: `to_json`, `to_yaml`, `to_d`, `shellsplit`, `shelljoin`,
+    `pretty_inspect`. These names stay silent even when no file requires the
+    library.
+  - E0107 on a value that receives `to_json` and a String method, when a
+    class of the project also defines `to_json`.
 - A method written in a `Class.new { ... }` or `instance_eval { ... }` block
   inside a method body is no longer taken for one of the class around it. It
   could replace the class's own method and make a correct call an E0102.

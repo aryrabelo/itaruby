@@ -14,11 +14,10 @@
 #
 # Mechanically harvested from the Ruby runtime itself — never written by
 # hand; the generator is versioned at scripts/gen-core-inventory.rb (the
-# anti-gaming rule's generated-content exception). Regenerate with:
+# anti-gaming rule's generated-content exception). Regenerate with it,
+# once per supported Ruby, and scripts/merge-ruby-inventories.rb.
 #
-#   ruby --disable-gems scripts/gen-core-inventory.rb > crates/itaruby_semantic/declarations/core_inventory.txt
-#
-# Generated with Ruby 3.4.2 (arm64-darwin25).
+# Union of Ruby 3.3.10, 3.4.2, 4.0.5.
 Integer#!
 Integer#!=
 Integer#!~
@@ -673,6 +672,7 @@ Array#respond_to?
 Array#reverse
 Array#reverse!
 Array#reverse_each
+Array#rfind
 Array#rindex
 Array#rotate
 Array#rotate!
@@ -1126,6 +1126,7 @@ Kernel~Complex
 Kernel~Float
 Kernel~Hash
 Kernel~Integer
+Kernel~Pathname
 Kernel~Rational
 Kernel~String
 Kernel~__callee__
@@ -1153,6 +1154,7 @@ Kernel~global_variables
 Kernel~initialize_clone
 Kernel~initialize_copy
 Kernel~initialize_dup
+Kernel~instance_variables_to_inspect
 Kernel~iterator?
 Kernel~lambda
 Kernel~load
@@ -1270,6 +1272,7 @@ Class~inherited
 ::Numeric
 ::Object
 ::ObjectSpace
+::Pathname
 ::Proc
 ::Process
 ::Queue
@@ -1290,6 +1293,7 @@ Class~inherited
 ::Refinement
 ::Regexp
 ::RegexpError
+::Ruby
 ::RubyVM
 ::RuntimeError
 ::STDERR

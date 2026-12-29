@@ -2,7 +2,7 @@
   "scenario": "closing",
   "status": "passed",
   "goal": "Close this change the way the repository's owner closes one: run every gate this machine can run against the committed tree, and show that nothing the checker says about real code got worse.",
-  "commit": "ab3abfe4fa8828a195c3b582632325a7abe10285",
+  "commit": "d3f320d46ddf9c9f55fae344d28215134644316f",
   "sf": "sf 0.4.1 (catalog e9248b61811d, 42 rules)",
   "corpus_c": {
     "status": "retired",
@@ -38,7 +38,7 @@
         "status": "PASS",
         "numbers": {
           "suites": 126,
-          "passed": 1257,
+          "passed": 1261,
           "failed": 0
         }
       },
@@ -68,7 +68,7 @@
           "over": 0,
           "worst": {
             "id": "check/project_index",
-            "ms": 6.8,
+            "ms": 6.41,
             "ceiling_ms": 7.04
           }
         }
@@ -88,7 +88,7 @@
               "errors": 2,
               "warnings": 866,
               "lines": 868,
-              "seconds": 1.128,
+              "seconds": 0.879,
               "ceiling_s": 3.0
             },
             {
@@ -99,7 +99,7 @@
               "errors": 0,
               "warnings": 960,
               "lines": 960,
-              "seconds": 0.362,
+              "seconds": 0.314,
               "ceiling_s": 2.0
             },
             {
@@ -110,7 +110,7 @@
               "errors": 10,
               "warnings": 1923,
               "lines": 1933,
-              "seconds": 2.001,
+              "seconds": 1.835,
               "ceiling_s": 10.0
             },
             {
@@ -126,7 +126,7 @@
               "errors": 14,
               "warnings": 1039,
               "lines": 1053,
-              "seconds": 0.709,
+              "seconds": 0.65,
               "ceiling_s": 2.0
             },
             {
@@ -137,7 +137,7 @@
               "errors": 0,
               "warnings": 1,
               "lines": 1,
-              "seconds": 0.431,
+              "seconds": 0.37,
               "ceiling_s": 5.0
             }
           ]
@@ -148,9 +148,9 @@
         "label": "per-fix source mutants (each decision accused by a name…",
         "status": "PASS",
         "numbers": {
-          "accused": 63,
+          "accused": 71,
           "not_accused": 0,
-          "total": 63
+          "total": 71
         }
       },
       {

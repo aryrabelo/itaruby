@@ -216,6 +216,90 @@ fn integer_narrowing_typo_fires_too() {
     assert!(diags[0].contains("E0101") && diags[0].contains("Integer"), "got: {diags:?}");
 }
 
+/// Every core call that Ruby 3.3, 3.4 or 4.0 accepts, run for real by
+/// `scripts/gen-core-calls.rb`: the program works, so any diagnostic is
+/// false. Each call is also chained into a method that only the real class
+/// of its result has, which accuses a wrong return type in `core.rs`.
+///
+/// `each_with_index(1)` without a block is the one accepted call that still
+/// accuses: it builds an enumerator that raises as soon as it is walked.
+/// Those calls get that E0102 and nothing else.
+#[test]
+fn every_core_call_ruby_accepts_stays_silent() {
+    let mut program: Vec<String> = vec!["require \"json\"".into()];
+    let mut chained = 0;
+    let mut lazy_errors = Vec::new();
+    for line in include_str!("core_calls.txt").lines() {
+        let (class, call) = line.split_once('\t').expect("`<class><TAB><call>`");
+        if call.contains(".each_with_index(") {
+            assert!(call.ends_with(')'), "with a block it would raise: {call}");
+            lazy_errors.push(call);
+            continue;
+        }
+        program.push(call.to_string());
+        let link = match class {
+            "Integer" => "bit_length",
+            "Float" => "nan?",
+            "String" => "bytesize",
+            "Symbol" => "to_proc",
+            "Array" => "transpose",
+            "Hash" => "invert",
+            "NilClass" => "to_a",
+            "TrueClass" | "FalseClass" => "!",
+            _ => continue,
+        };
+        program.push(format!("({call}).{link}"));
+        chained += 1;
+    }
+    assert!(program.len() > 18_000 && chained > 7_000, "got {} lines, {chained} chained", program.len());
+    let diags = check_inline_closed(&program.join("\n"));
+    assert!(diags.is_empty(), "{} false: {:#?}", diags.len(), &diags[..diags.len().min(20)]);
+
+    let diags = check_inline_closed(&lazy_errors.join("\n"));
+    assert!(!diags.is_empty() && diags.iter().all(|d| d.contains("[E0102]: `each_with_index` expects 0 arguments")), "got: {diags:?}");
+}
+
+/// The limits of the widened entries: one argument more than any Ruby takes
+/// still raises everywhere, and a name nobody defines is still unknown.
+#[test]
+fn core_calls_no_ruby_accepts_still_accuse() {
+    for (call, code) in [
+        ("\"a\".chomp(\"b\", \"c\")", "E0102"),
+        ("\"a\".chop(1)", "E0102"),
+        ("\"a\".reverse(1)", "E0102"),
+        ("\"a\".upcase(:turkic, :lithuanian, :ascii)", "E0102"),
+        ("{ a: 1 }.count(1, 2)", "E0102"),
+        ("{ a: 1 }.size(1)", "E0102"),
+        ("7.inspect(2, 3)", "E0102"),
+        ("\"a\".inspect(2)", "E0102"),
+        ("[1].rfindd { true }", "E0101"),
+        ("7.to_jsonn", "E0101"),
+    ] {
+        let diags = check_inline_closed(&format!("require \"json\"\n{call}\n"));
+        assert_eq!(diags.len(), 1, "{call}: {diags:?}");
+        assert!(diags[0].contains(code), "{call}: {diags:?}");
+    }
+}
+
+#[test]
+fn both_case_mapping_options_stay_silent() {
+    let diags = check_inline_closed("\"i\".upcase(:turkic, :lithuanian)\n");
+    assert!(diags.is_empty(), "got: {diags:?}");
+}
+
+/// A project class with its own `to_json` is not the only thing that
+/// answers it: `require "json"` gives it to every String.
+#[test]
+fn a_stdlib_core_extension_proves_no_contradiction() {
+    let program = |name: &str| {
+        format!("class CoreInlineDoc\n  def {name}; end\nend\ndef dump(x)\n  x.{name}\n  x.upcase\nend\n")
+    };
+    let diags = check_inline_closed(&program("to_json"));
+    assert!(diags.is_empty(), "got: {diags:?}");
+    let diags = check_inline_closed(&program("to_doc"));
+    assert!(diags.iter().any(|d| d.contains("E0107")), "a name only the project has still contradicts: {diags:?}");
+}
+
 /// Inventory parser: real methods present (across both Bool classes and
 /// Object), typos absent. These are the only public faces of the parser,
 /// so this doubles as the "header comments skipped" guard — a `#`-line

@@ -1,0 +1,178 @@
+mutant	family	site	ita	sorbet	rigor	rigor_siggen
+method-01	method	app/workers/scheduler/auto_close_registrations_scheduler.rb:11	MISS	HIT 7003 Method `weekk` does not exist on `Integer` component of `Integer(1)`	HIT call.undefined-method undefined method `weekk' for 1	HIT call.undefined-method undefined method `weekk' for 1
+method-02	method	app/controllers/api/v1/admin/tags_controller.rb:7	MISS	HIT 7003 Method `authorize_if_got_tokenn!` does not exist on `T.class_of(Api::V1::Admin::TagsController)`	MISS	MISS
+method-03	method	app/services/bulk_import_service.rb:86	MISS	MISS	MISS	MISS
+method-04	method	app/models/user.rb:103	MISS	HIT 7003 Method `scopee` does not exist on `T.class_of(User)`	MISS	MISS
+method-05	method	app/services/activitypub/process_featured_item_service.rb:51	MISS	MISS	MISS	MISS
+method-06	method	app/workers/activitypub/verify_featured_item_worker.rb:4	MISS	HIT 7003 Method `includee` does not exist on `T.class_of(ActivityPub::VerifyFeaturedItemWorker)`	MISS	MISS
+method-07	method	app/models/concerns/account/associations.rb:35	MISS	HIT 7003 Method `has_manyy` does not exist on `T.class_of(Account::Associations)`	MISS	MISS
+method-08	method	lib/mastodon/cli/domains.rb:193	MISS	MISS	MISS	MISS
+method-09	method	app/models/backup.rb:22	MISS	HIT 7003 Method `validates_attachment_content_typee` does not exist on `T.class_of(Backup)`	MISS	MISS
+method-10	method	app/controllers/concerns/error_responses.rb:64	MISS	MISS	MISS	MISS
+method-11	method	app/services/unfollow_service.rb:42	MISS	MISS	MISS	MISS
+method-12	method	app/serializers/activitypub/note_serializer.rb:7	MISS	HIT 7003 Method `context_extensionss` does not exist on `T.class_of(ActivityPub::NoteSerializer)`	MISS	MISS
+method-13	method	app/lib/activitypub/tag_manager.rb:185	MISS	HIT 7003 Method `wheree` does not exist on `T.class_of(FollowRequest)`	MISS	MISS
+method-14	method	app/services/delete_account_service.rb:132	MISS	HIT 7003 Method `wheree` does not exist on `T.class_of(Follow)`	MISS	MISS
+method-15	method	lib/mastodon/cli/search.rb:79	MISS	MISS	MISS	MISS
+method-16	method	app/models/webauthn_credential.rb:23	MISS	HIT 7003 Method `validatess` does not exist on `T.class_of(WebauthnCredential)`	MISS	MISS
+method-17	method	app/controllers/api/v1/admin/canonical_email_blocks_controller.rb:72	MISS	MISS	MISS	MISS
+method-18	method	app/models/notification_group.rb:101	MISS	HIT 7003 Method `squishh` does not exist on `String` component of `String("SELECT\n  groups.group_key,\n  (SELECT id FROM notifications WHERE notifications.account_id = $1 AND notifications.group_key = groups.group_key ORDER BY id DESC LIMIT 1),\n  array(SELECT from_account_id FROM notifications WHERE notifications.account_id = $1 AND notifications.group_key = groups.group_key ORDER BY id DESC LIMIT $2),\n  (SELECT count(*) FROM notifications WHERE notifications.account_id = $1 AND notifications.group_key = groups.group_key) AS notifications_count\nFROM\n  unnest($3::text[]) AS groups(group_key);\n")`	HIT call.undefined-method undefined method `squishh' for literal-string	HIT call.undefined-method undefined method `squishh' for literal-string
+method-19	method	app/workers/post_process_media_worker.rb:9	MISS	MISS	MISS	MISS
+method-20	method	app/services/follow_service.rb:59	MISS	MISS	MISS	MISS
+method-21	method	app/controllers/api/v1/media_controller.rb:7	MISS	HIT 7003 Method `before_actionn` does not exist on `T.class_of(Api::V1::MediaController)`	MISS	MISS
+method-22	method	app/helpers/languages_helper.rb:96	MISS	HIT 7003 Method `freezee` does not exist on `T::Array[String]` component of `[String("Luxembourgish"), String("Lëtzebuergesch")]`	HIT call.undefined-method undefined method `freezee' for ["Luxembourgish", "Lëtzebuergesch"]	HIT call.undefined-method undefined method `freezee' for ["Luxembourgish", "Lëtzebuergesch"]
+method-23	method	lib/mastodon/cli/media.rb:112	MISS	MISS	MISS	MISS
+method-24	method	app/lib/activitypub/activity.rb:103	MISS	HIT 7003 Method `hourss` does not exist on `Integer` component of `Integer(6)`	HIT call.undefined-method undefined method `hourss' for 6	HIT call.undefined-method undefined method `hourss' for 6
+method-25	method	app/serializers/rest/custom_emoji_serializer.rb:18	MISS	MISS	MISS	MISS
+method-26	method	app/helpers/admin/action_logs_helper.rb:9	MISS	MISS	MISS	MISS
+method-27	method	app/services/translate_status_service.rb:18	MISS	MISS	MISS	MISS
+method-28	method	lib/mastodon/cli/upgrade.rb:9	MISS	HIT 7003 Method `optionn` does not exist on `T.class_of(Mastodon::CLI::Upgrade)`	MISS	MISS
+method-29	method	lib/mastodon/cli/progress_helper.rb:23	MISS	HIT 7003 Method `mergee` does not exist on `T::Hash[T.untyped, T.untyped]` component of `{total: T.untyped, format: String}`	HIT call.undefined-method undefined method `mergee' for { total: Dynamic[top], format: "%c/%u |%b%i| %e" }	HIT call.undefined-method undefined method `mergee' for { total: Dynamic[top], format: "%c/%u |%b%i| %e" }
+method-30	method	app/controllers/api/v1/donation_campaigns_controller.rb:26	MISS	MISS	MISS	MISS
+constant-01	constant	lib/exceptions.rb:9	HIT E0104 unresolved constant `ValidationErrorr`	HIT 5002 Unable to resolve constant `ValidationErrorr`	MISS	MISS
+constant-02	constant	app/models/concerns/follow_limitable.rb:7	HIT E0104 unresolved constant `FollowLimitValidatorr`	HIT 5002 Unable to resolve constant `FollowLimitValidatorr`	MISS	MISS
+constant-03	constant	app/services/follow_service.rb:3	HIT E0104 unresolved constant `BaseServicee`	HIT 5002 Unable to resolve constant `BaseServicee`	MISS	MISS
+constant-04	constant	app/lib/rate_limiter.rb:26	HIT E0104 unresolved constant `FAMILIESS`	HIT 5002 Unable to resolve constant `FAMILIESS`	MISS	MISS
+constant-05	constant	app/models/severed_relationship.rb:18	HIT E0104 unresolved constant `ApplicationRecordd`	HIT 5002 Unable to resolve constant `ApplicationRecordd`	MISS	MISS
+constant-06	constant	app/models/custom_filter_status.rb:15	HIT E0104 unresolved constant `CustomFilterCachee`	HIT 5002 Unable to resolve constant `CustomFilterCachee`	MISS	MISS
+constant-07	constant	app/controllers/api/v1/accounts/following_accounts_controller.rb:33	HIT E0104 unresolved constant `Followw`	HIT 5002 Unable to resolve constant `Followw`	MISS	MISS
+constant-08	constant	app/controllers/api/v1/admin/tags_controller.rb:38	HIT E0104 unresolved constant `REST::Admin::TagSerializerr`	HIT 5002 Unable to resolve constant `TagSerializerr`	MISS	MISS
+constant-09	constant	app/controllers/api/v1/notifications/policies_controller.rb:22	HIT E0104 unresolved constant `NotificationPolicyy`	HIT 5002 Unable to resolve constant `NotificationPolicyy`	MISS	MISS
+constant-10	constant	app/serializers/activitypub/undo_block_serializer.rb:6	HIT E0104 unresolved constant `ActivityPub::BlockSerializerr`	HIT 5002 Unable to resolve constant `BlockSerializerr`	MISS	MISS
+constant-11	constant	app/controllers/admin/instances/moderation_notes_controller.rb:13	HIT E0104 unresolved constant `I18nn`	HIT 5002 Unable to resolve constant `I18nn`	MISS	MISS
+constant-12	constant	app/controllers/api/v1/custom_emojis_controller.rb:3	HIT E0104 unresolved constant `Api::BaseControllerr`	HIT 5002 Unable to resolve constant `BaseControllerr`	MISS	MISS
+constant-13	constant	lib/mastodon/database.rb:38	HIT E0104 unresolved constant `Railss`	HIT 5002 Unable to resolve constant `Railss`	MISS	MISS
+constant-14	constant	app/helpers/json_ld_helper.rb:246	HIT E0104 unresolved constant `Hashh`	HIT 5002 Unable to resolve constant `Hashh`	MISS	MISS
+constant-15	constant	app/models/announcement_filter.rb:36	HIT E0104 unresolved constant `Announcementt`	HIT 5002 Unable to resolve constant `Announcementt`	MISS	MISS
+constant-16	constant	app/lib/rss/channel.rb:47	HIT E0104 unresolved constant `RSS::Itemm`	HIT 5002 Unable to resolve constant `Itemm`	MISS	MISS
+constant-17	constant	app/models/account.rb:504	HIT E0104 unresolved constant `MENTION_REE`	HIT 5002 Unable to resolve constant `MENTION_REE`	MISS	MISS
+constant-18	constant	app/workers/fasp/announce_content_lifecycle_event_worker.rb:7	HIT E0104 unresolved constant `Fasp::Subscriptionn`	HIT 5002 Unable to resolve constant `Subscriptionn`	MISS	MISS
+constant-19	constant	app/models/trends/links.rb:95	HIT E0104 unresolved constant `PREFIXX`	HIT 5002 Unable to resolve constant `PREFIXX`	MISS	MISS
+constant-20	constant	app/services/activitypub/process_status_update_service.rb:440	HIT E0104 unresolved constant `HtmlAwareFormatterr`	HIT 5002 Unable to resolve constant `HtmlAwareFormatterr`	MISS	MISS
+constant-21	constant	app/workers/domain_block_worker.rb:4	HIT E0104 unresolved constant `Sidekiq::Workerr`	MISS	MISS	MISS
+constant-22	constant	app/controllers/well_known/node_info_controller.rb:18	HIT E0104 unresolved constant `NodeInfo::Adapterr`	HIT 5002 Unable to resolve constant `Adapterr`	MISS	MISS
+constant-23	constant	app/presenters/webhooks/event_presenter.rb:3	HIT E0104 unresolved constant `ActiveModelSerializers::Modell`	MISS	MISS	MISS
+constant-24	constant	app/lib/admin/metrics/dimension/space_usage_dimension.rb:45	HIT E0104 unresolved constant `Backupp`	HIT 5002 Unable to resolve constant `Backupp`	MISS	MISS
+constant-25	constant	app/models/custom_emoji_category.rb:14	HIT E0104 unresolved constant `ApplicationRecordd`	HIT 5002 Unable to resolve constant `ApplicationRecordd`	MISS	MISS
+constant-26	constant	lib/chewy/index_extensions.rb:6	HIT E0104 unresolved constant `ENVV`	HIT 5002 Unable to resolve constant `ENVV`	MISS	MISS
+constant-27	constant	app/workers/webhooks/delivery_worker.rb:35	MISS	HIT 5002 Unable to resolve constant `Digestt`	MISS	MISS
+constant-28	constant	app/workers/scheduler/ip_cleanup_scheduler.rb:22	HIT E0104 unresolved constant `LoginActivityy`	HIT 5002 Unable to resolve constant `LoginActivityy`	MISS	MISS
+constant-29	constant	app/lib/connection_pool/shared_connection_pool.rb:16	HIT E0104 unresolved constant `Exceptionn`	HIT 5002 Unable to resolve constant `Exceptionn`	MISS	MISS
+constant-30	constant	app/models/admin/appeal_filter.rb:35	HIT E0104 unresolved constant `Mastodon::InvalidParameterErrorr`	HIT 5002 Unable to resolve constant `InvalidParameterErrorr`	MISS	MISS
+arg_drop-01	arg_drop	app/workers/webhooks/delivery_worker.rb:30	MISS	HIT 7004 Not enough arguments provided for method `JsonLdHelper#response_successful?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-02	arg_drop	app/serializers/activitypub/accept_feature_request_serializer.rb:11	MISS	HIT 7004 Not enough arguments provided for method `ActivityPub::TagManager#uri_for`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-03	arg_drop	app/workers/fasp/announce_trend_worker.rb:23	HIT E0102 `threshold_for` expects 2 arguments, got 1	HIT 7004 Not enough arguments provided for method `Fasp::AnnounceTrendWorker#threshold_for`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-04	arg_drop	app/controllers/api/v1/annual_reports_controller.rb:44	MISS	MISS	MISS	MISS
+arg_drop-05	arg_drop	app/controllers/admin/confirmations_controller.rb:11	MISS	HIT 7004 Not enough arguments provided for method `AccountableConcern#log_action`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-06	arg_drop	app/models/user_role.rb:152	HIT E0102 `in_permissions?` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `UserRole#in_permissions?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-07	arg_drop	app/lib/link_details_extractor.rb:88	HIT E0102 `first_of_hash` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `LinkDetailsExtractor::StructuredData#first_of_hash`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-08	arg_drop	app/workers/import/row_worker.rb:12	HIT E0102 `progress!` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `BulkImport.progress!`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-09	arg_drop	app/lib/admin/metrics/measure/tag_uses_measure.rb:15	MISS	MISS	MISS	MISS
+arg_drop-10	arg_drop	app/validators/domain_validator.rb:18	MISS	HIT 7004 Not enough arguments provided for method `DomainValidator#compliant?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-11	arg_drop	lib/mastodon/cli/maintenance.rb:586	HIT E0102 `remove_index_if_exists!` expects 2 arguments, got 1	HIT 7004 Not enough arguments provided for method `Mastodon::CLI::Maintenance#remove_index_if_exists!`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-12	arg_drop	app/lib/activitypub/activity/reject.rb:57	MISS	HIT 7004 Not enough arguments provided for method `JsonLdHelper#value_or_id`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-13	arg_drop	app/controllers/admin/accounts_controller.rb:54	MISS	HIT 7004 Not enough arguments provided for method `AccountableConcern#log_action`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-14	arg_drop	app/services/vote_service.rb:12	HIT E0102 `authorize_with` expects 3 arguments, got 2	HIT 7004 Not enough arguments provided for method `Authorization#authorize_with`. Expected: `3`, got: `2`	MISS	MISS
+arg_drop-15	arg_drop	app/services/activitypub/process_status_update_service.rb:16	MISS	HIT 7004 Not enough arguments provided for method `ActivityPub::TagManager#uri_for`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-16	arg_drop	app/models/web/push_subscription.rb:37	HIT E0102 `alert_enabled_for_notification_type?` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Web::PushSubscription#alert_enabled_for_notification_type?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-17	arg_drop	app/serializers/rest/account_serializer.rb:78	MISS	HIT 7004 Not enough arguments provided for method `ActivityPub::TagManager#uri_for`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-18	arg_drop	app/models/admin/moderation_action.rb:76	MISS	HIT 7004 Not enough arguments provided for method `AccountableConcern#log_action`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-19	arg_drop	app/services/backup_service.rb:74	MISS	HIT 7004 Not enough arguments provided for method `BackupService#dump_media_attachments!`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-20	arg_drop	app/workers/unmerge_worker.rb:32	MISS	HIT 7004 Not enough arguments provided for method `FeedManager#unmerge_from_home`. Expected: `2`, got: `1`	HIT call.wrong-arity wrong number of arguments to `unmerge_from_home' on FeedManager (given 1, expected 2)	HIT call.wrong-arity wrong number of arguments to `unmerge_from_home' on FeedManager (given 1, expected 2)
+arg_drop-21	arg_drop	app/controllers/api/v1/admin/accounts_controller.rb:58	MISS	HIT 7004 Not enough arguments provided for method `AccountableConcern#log_action`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-22	arg_drop	app/helpers/json_ld_helper.rb:312	HIT E0102 `as_array` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `JsonLdHelper#as_array`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-23	arg_drop	app/presenters/account_relationships_presenter.rb:17	MISS	HIT 7004 Not enough arguments provided for method `Account::Mappings::ClassMethods#muting_map`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-24	arg_drop	app/lib/text_formatter.rb:34	MISS	HIT 7004 Not enough arguments provided for method `TextFormatter#add_quote_fallback`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-25	arg_drop	lib/paperclip/transcoder.rb:58	HIT E0102 `prepare_command` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Paperclip::Transcoder#prepare_command`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-26	arg_drop	app/validators/reaction_validator.rb:12	HIT E0102 `new_reaction?` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `ReactionValidator#new_reaction?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-27	arg_drop	app/controllers/activitypub/replies_controller.rb:61	MISS	HIT 7004 Not enough arguments provided for method `ApplicationController#truthy_param?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-28	arg_drop	app/helpers/admin/settings_helper.rb:10	HIT E0102 `login_activity_key` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Admin::SettingsHelper#login_activity_key`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-29	arg_drop	app/helpers/admin/account_moderation_notes_helper.rb:21	HIT E0102 `suspended_account?` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Admin::AccountModerationNotesHelper#suspended_account?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-30	arg_drop	lib/mastodon/cli/accounts.rb:540	MISS	HIT 7004 Not enough arguments provided for method `Mastodon::CLI::Base#fail_with_message`. Expected: `1`, got: `0`	MISS	MISS
+arg_extra-01	arg_extra	app/models/admin/account_action.rb:93	MISS	HIT 7004 Too many arguments provided for method `AccountableConcern#log_action`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-02	arg_extra	app/models/block.rb:35	MISS	MISS	MISS	MISS
+arg_extra-03	arg_extra	app/lib/activitypub/activity/update.rb:8	MISS	MISS	MISS	MISS
+arg_extra-04	arg_extra	lib/mastodon/cli/accounts.rb:117	HIT E0102 `report_errors` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Mastodon::CLI::Accounts#report_errors`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-05	arg_extra	lib/mastodon/cli/search.rb:119	MISS	HIT 7004 Too many arguments provided for method `Mastodon::CLI::Base#fail_with_message`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-06	arg_extra	app/lib/activitypub/activity.rb:114	MISS	HIT 7004 Too many arguments provided for method `JsonLdHelper#value_or_id`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-07	arg_extra	app/models/admin/moderation_action.rb:88	MISS	MISS	MISS	MISS
+arg_extra-08	arg_extra	app/models/form/custom_emoji_batch.rb:45	MISS	HIT 7004 Too many arguments provided for method `AccountableConcern#log_action`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-09	arg_extra	app/services/bulk_import_service.rb:86	MISS	MISS	MISS	MISS
+arg_extra-10	arg_extra	app/services/activitypub/fetch_remote_key_service.rb:30	HIT E0102 `keypair_from_actor_json` expects 2 arguments, got 3	HIT 7004 Too many arguments provided for method `ActivityPub::FetchRemoteKeyService#keypair_from_actor_json`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-11	arg_extra	app/services/activitypub/verify_quote_service.rb:16	HIT E0102 `fetch_quoted_post_if_needed!` expects 1 argument, got 2	HIT 7004 Too many positional arguments provided for method `ActivityPub::VerifyQuoteService#fetch_quoted_post_if_needed!`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-12	arg_extra	app/helpers/admin/settings_helper.rb:13	HIT E0102 `login_activity_browser` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Admin::SettingsHelper#login_activity_browser`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-13	arg_extra	app/models/account_filter.rb:96	MISS	MISS	MISS	MISS
+arg_extra-14	arg_extra	app/helpers/home_helper.rb:25	MISS	HIT 7004 Too many arguments provided for method `ActivityPub::TagManager#url_for`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-15	arg_extra	app/lib/redis_connection.rb:13	MISS	HIT 7004 Too many arguments provided for method `RedisConnection.establish_pool`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-16	arg_extra	app/lib/feed_manager.rb:451	MISS	MISS	MISS	MISS
+arg_extra-17	arg_extra	app/services/activitypub/process_status_update_service.rb:337	MISS	MISS	MISS	MISS
+arg_extra-18	arg_extra	app/lib/activitypub/dereferencer.rb:56	MISS	HIT 7004 Too many arguments provided for method `JsonLdHelper#response_error_unsalvageable?`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-19	arg_extra	app/lib/activitypub/activity/feature_request.rb:37	HIT E0102 `queue_delivery!` expects 2 arguments, got 3	HIT 7004 Too many arguments provided for method `ActivityPub::Activity::FeatureRequest#queue_delivery!`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-20	arg_extra	app/services/post_status_service.rb:194	MISS	MISS	MISS	MISS
+arg_extra-21	arg_extra	app/models/concerns/account/avatar.rb:27	MISS	MISS	MISS	MISS
+arg_extra-22	arg_extra	app/serializers/rest/account_serializer.rb:130	MISS	MISS	MISS	MISS
+arg_extra-23	arg_extra	lib/mastodon/migration_warning.rb:36	HIT E0102 `prepare_message` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Mastodon::MigrationWarning#prepare_message`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-24	arg_extra	lib/mastodon/migration_helpers.rb:401	HIT E0102 `update_column_in_batches` expects 3 arguments, got 4	HIT 7004 Too many arguments provided for method `Mastodon::MigrationHelpers#update_column_in_batches`. Expected: `3`, got: `4`	MISS	MISS
+arg_extra-25	arg_extra	app/lib/activitypub/activity/add.rb:18	MISS	MISS	MISS	MISS
+arg_extra-26	arg_extra	app/serializers/activitypub/public_key_serializer.rb:13	MISS	HIT 7004 Too many arguments provided for method `ActivityPub::TagManager#uri_for`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-27	arg_extra	app/lib/activitypub/activity/create.rb:357	MISS	HIT 7004 Too many arguments provided for method `ActivityPub::Parser::PollParser#voters_count`. Expected: `0`, got: `1`	HIT call.wrong-arity wrong number of arguments to `voters_count' on ActivityPub::Parser::PollParser (given 1, expected 0)	HIT call.wrong-arity wrong number of arguments to `voters_count' on ActivityPub::Parser::PollParser (given 1, expected 0)
+arg_extra-28	arg_extra	lib/mastodon/cli/maintenance.rb:631	HIT E0102 `db_table_exists?` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Mastodon::CLI::Maintenance#db_table_exists?`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-29	arg_extra	app/mailers/user_mailer.rb:130	MISS	MISS	MISS	MISS
+arg_extra-30	arg_extra	app/serializers/activitypub/note_serializer.rb:227	MISS	MISS	MISS	MISS
+literal_core-01	literal_core	app/lib/signed_request.rb:192	MISS	MISS	MISS	MISS
+literal_core-02	literal_core	app/controllers/concerns/signature_verification.rb:101	MISS	MISS	MISS	MISS
+literal_core-03	literal_core	lib/mastodon/cli/feeds.rb:78	MISS	MISS	MISS	MISS
+literal_core-04	literal_core	lib/rails/engine_extensions.rb:8	MISS	MISS	MISS	MISS
+literal_core-05	literal_core	lib/mastodon/cli/maintenance.rb:345	MISS	MISS	MISS	MISS
+literal_core-06	literal_core	app/models/concerns/domain_normalizable.rb:22	MISS	MISS	MISS	MISS
+literal_core-07	literal_core	lib/mastodon/cli/domains.rb:212	MISS	MISS	MISS	MISS
+literal_core-08	literal_core	app/helpers/accounts_helper.rb:31	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-09	literal_core	app/services/update_status_service.rb:77	MISS	MISS	MISS	MISS
+literal_core-10	literal_core	app/lib/search_query_transformer.rb:138	MISS	MISS	MISS	MISS
+literal_core-11	literal_core	app/services/resolve_account_service.rb:88	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-12	literal_core	app/helpers/statuses_helper.rb:30	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-13	literal_core	app/lib/inline_script_manager.rb:20	MISS	HIT 7002 Expected `T.any(String, Regexp)` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-14	literal_core	app/models/concerns/status/search_concern.rb:32	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-15	literal_core	app/models/admin/account_action.rb:116	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-16	literal_core	lib/mastodon/cli/media.rb:332	MISS	MISS	MISS	MISS
+literal_core-17	literal_core	app/lib/content_security_policy.rb:90	MISS	HIT 7002 Expected `T.any(String, Regexp)` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-18	literal_core	lib/mastodon/version.rb:36	MISS	MISS	MISS	MISS
+literal_core-19	literal_core	app/services/account_search_service.rb:286	MISS	MISS	MISS	MISS
+literal_core-20	literal_core	app/models/remote_follow.rb:36	MISS	MISS	MISS	MISS
+literal_core-21	literal_core	app/lib/permalink_redirector.rb:67	MISS	MISS	MISS	MISS
+literal_core-22	literal_core	app/validators/status_length_validator.rb:41	MISS	MISS	MISS	MISS
+literal_core-23	literal_core	app/controllers/activitypub/contexts_controller.rb:29	MISS	MISS	MISS	MISS
+literal_core-24	literal_core	app/models/concerns/account/avatar.rb:10	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-25	literal_core	app/services/backup_service.rb:86	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-26	literal_core	lib/json-canonicalization/floats_fix.rb:24	MISS	HIT 7002 Expected `T.any(Regexp, String)` but found `Integer(42)` for argument `arg0` on `String#split (overload.1)` component of `T.nilable(String)`	MISS	MISS
+literal_core-27	literal_core	app/services/search_service.rb:40	MISS	MISS	MISS	MISS
+literal_core-28	literal_core	app/models/software_deprecation.rb:35	MISS	MISS	MISS	MISS
+literal_core-29	literal_core	app/models/account.rb:504	MISS	MISS	MISS	MISS
+literal_core-30	literal_core	app/helpers/application_helper.rb:207	MISS	MISS	MISS	MISS
+nil_guard-01	nil_guard	app/lib/search_query_transformer.rb:183	MISS	MISS	MISS	MISS
+nil_guard-02	nil_guard	app/helpers/registration_helper.rb:7	MISS	MISS	MISS	MISS
+nil_guard-03	nil_guard	app/controllers/api/v1/admin/trends/statuses_controller.rb:43	MISS	MISS	MISS	MISS
+nil_guard-04	nil_guard	app/serializers/web/notification_serializer.rb:16	MISS	MISS	MISS	MISS
+nil_guard-05	nil_guard	app/helpers/application_helper.rb:222	MISS	MISS	MISS	MISS
+nil_guard-06	nil_guard	app/models/concerns/status/safe_reblog_insert.rb:21	MISS	MISS	MISS	MISS
+nil_guard-07	nil_guard	app/serializers/rest/status_serializer.rb:96	MISS	MISS	MISS	MISS
+nil_guard-09	nil_guard	app/lib/activitypub/linked_data_signature.rb:22	MISS	MISS	MISS	MISS
+nil_guard-10	nil_guard	lib/paperclip/response_with_limit_adapter.rb:56	MISS	MISS	MISS	MISS
+nil_guard-11	nil_guard	app/policies/application_policy.rb:14	MISS	MISS	MISS	MISS
+nil_guard-12	nil_guard	app/services/fetch_link_card_service.rb:105	MISS	MISS	MISS	MISS
+nil_guard-13	nil_guard	app/services/fetch_oembed_service.rb:98	MISS	MISS	MISS	MISS
+nil_guard-14	nil_guard	app/models/status.rb:430	MISS	MISS	MISS	MISS
+nil_guard-15	nil_guard	app/models/remote_follow.rb:64	MISS	MISS	MISS	MISS
+nil_guard-16	nil_guard	app/controllers/api/v1/admin/trends/links_controller.rb:13	MISS	MISS	MISS	MISS
+nil_guard-17	nil_guard	app/lib/activitypub/object_integrity_proof.rb:19	MISS	MISS	MISS	MISS
+nil_guard-18	nil_guard	app/controllers/api/v1/statuses/quotes_controller.rb:41	MISS	MISS	MISS	MISS
+nil_guard-19	nil_guard	app/services/resolve_account_service.rb:58	MISS	MISS	MISS	MISS
+nil_guard-20	nil_guard	app/models/form/import.rb:139	MISS	MISS	MISS	MISS
+nil_guard-21	nil_guard	app/lib/admin/system_check/elasticsearch_check.rb:50	MISS	MISS	MISS	MISS
+nil_guard-22	nil_guard	app/models/admin/import.rb:36	MISS	MISS	MISS	MISS
+nil_guard-23	nil_guard	app/serializers/rest/admin/account_serializer.rb:73	MISS	MISS	MISS	MISS
+nil_guard-24	nil_guard	app/models/follow.rb:64	MISS	MISS	MISS	MISS
+nil_guard-26	nil_guard	app/models/web/push_subscription.rb:54	MISS	MISS	MISS	MISS
+nil_guard-28	nil_guard	app/models/notification.rb:250	MISS	MISS	MISS	MISS
+nil_guard-29	nil_guard	app/controllers/api/v1/timelines/tag_controller.rb:12	MISS	MISS	MISS	MISS
+nil_guard-30	nil_guard	app/models/status_pin.rb:31	MISS	MISS	MISS	MISS

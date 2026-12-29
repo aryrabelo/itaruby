@@ -1,0 +1,4 @@
+# mutant id	reason — doubtful in Ruby or out of scope, judged by reading before any checker ran (mutate.rb)
+nil_guard-08	OpenTelemetry::Trace.current_span ends in '|| Span::INVALID': the receiver is never nil
+nil_guard-25	mention_undeliverable?(mentioned_account) on the left already returns true for nil, so the right side never sees nil
+nil_guard-27	process_action! runs process_strike! (@warning = strikes.create!) right before create_log!, so @warning is never nil

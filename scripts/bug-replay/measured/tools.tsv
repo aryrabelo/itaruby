@@ -1,0 +1,13 @@
+tool	sample	version	config
+sorbet	brew	0.6.13544	-
+sorbet	brew-2	0.6.13544	-
+sorbet	mastodon	0.6.13544	--typed=true app lib
+sorbet	zammad	0.6.13544	--typed=true app lib
+rigor	brew	0.5.1+rbs4.4.1+activesupport8.1.4.1	brew.yml
+rigor	brew-2	0.5.1+rbs4.4.1+activesupport8.1.4.1	brew.yml
+rigor	mastodon	0.5.1+rbs4.4.1+activesupport8.1.4.1	mastodon.yml
+rigor	zammad	0.5.1+rbs4.4.1+activesupport8.1.4.1	zammad.yml
+rigor_siggen	brew	0.5.1+rbs4.4.1+activesupport8.1.4.1	brew.yml
+rigor_siggen	brew-2	0.5.1+rbs4.4.1+activesupport8.1.4.1	brew.yml
+rigor_siggen	mastodon	0.5.1+rbs4.4.1+activesupport8.1.4.1	mastodon.yml
+rigor_siggen	zammad	0.5.1+rbs4.4.1+activesupport8.1.4.1	zammad.yml

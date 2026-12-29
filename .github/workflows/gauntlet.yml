@@ -275,3 +275,53 @@ jobs:
           name: public-gate
           path: target/gauntlet/public-*
           if-no-files-found: ignore
+
+  # The ruler: 760 planted defects, one at a time, itaruby alone. Red when a
+  # defect main sees is no longer seen without a reason written for it, or
+  # when the recorded table is not the one measured (scripts/bug-replay/
+  # README.md, "The gate"). The base is the first parent: on a pull request
+  # HEAD is GitHub's merge commit, on main the merge itself, so HEAD^1 is main
+  # as it was. No `if:` or `paths:` here: a skipped job counts as green.
+  ruler:
+    name: ruler
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_CORPORA_ROOT: ${{ github.workspace }}/../public-corpora
+      BUG_REPLAY_CLONES: ${{ github.workspace }}/../bug-replay
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - name: Ruler selftest (its verdict, two-sided, on fake checkers)
+        run: ./scripts/bug-replay/selftest-measure.sh "$RUNNER_TEMP/ruler-selftest"
+      - uses: Swatinem/rust-cache@v2
+      # Restored, never saved: the trees get worktrees here, and the cache
+      # belongs to the `public` job.
+      - uses: actions/cache/restore@v6
+        id: corpora
+        with:
+          path: ${{ env.PUBLIC_CORPORA_ROOT }}
+          key: public-corpora-${{ hashFiles('scripts/public-corpora.txt', 'scripts/public-baseline/*.jsonl') }}
+      - name: Restore pinned public corpora
+        if: steps.corpora.outputs.cache-hit != 'true'
+        run: ./scripts/public-corpora-fetch.sh --id brew --id mastodon --id zammad
+      - run: cargo build --release
+      - name: Ruler (every defect main sees is seen, or its drop has a reason)
+        run: |
+          mkdir -p "$BUG_REPLAY_CLONES"
+          ln -s "$PUBLIC_CORPORA_ROOT/brew" "$BUG_REPLAY_CLONES/brew"
+          ln -s "$PUBLIC_CORPORA_ROOT/mastodon-head" "$BUG_REPLAY_CLONES/mastodon"
+          ln -s "$PUBLIC_CORPORA_ROOT/zammad" "$BUG_REPLAY_CLONES/zammad"
+          ruby scripts/bug-replay/measure.rb gate --base HEAD^1 --jobs 4 --out target/ruler 2>target/ruler.log |
+            tee -a "$GITHUB_STEP_SUMMARY" || { rc=$?; grep '^measure:' target/ruler.log || true; exit "$rc"; }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ruler
+          path: |
+            target/ruler/
+            target/ruler.log
+          if-no-files-found: ignore

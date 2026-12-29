@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- Reopening a module Ruby ships (`module Enumerable; def compact_blank`) no
+  longer reports its own methods as unknown on the classes that include or
+  extend it. `Bag.new.to_a` was a false E0101 there; the same held for
+  `Comparable`, `Math`, `FileUtils` and the other core and stdlib modules.
+
 ### Changed
 - Sorbet `sig` contracts of classes stay checked in projects whose specs
   call `config.include M` (or `extend`/`prepend`) inside `RSpec.configure`,
@@ -15,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of modules, which the added module can shadow.
 
 ### Added
+- `ita check --trust-sigs`, off by default, keeps checking Sorbet `sig`s,
+  `T.let` and props in a project where sorbet-runtime is not proven to
+  enforce them (Homebrew/brew replaces `sig` with an empty method), or where
+  a redefinition nobody can enumerate would silence them all.
+  E0103 and E0109 then end in "(declared type; the runtime is not proven to
+  enforce it)", because the program may still run. A `sig` marked
+  `.checked(:never)` or `.checked(:tests)`, or one whose method the project
+  redefines by name, stays unchecked.
 - `T::Struct`, `T::ImmutableStruct` and `T::InexactStruct` are checked the
   way sorbet-runtime runs them. `Pt.new(...)` reports E0103 for a literal
   that breaks its prop's type, for a keyword no prop has and for a required

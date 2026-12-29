@@ -28,7 +28,8 @@ itaruby is built to be that add-on: inference-first, zero annotations
 required, real-time. It ships as:
 
 - `ita check <path>...` — batch CLI, human-readable output plus
-  machine-readable `--format=json` and `--format=agent` modes. With
+  machine-readable `--format=json` and `--format=agent` modes. It reports on
+  the given paths and reads the whole project around them. With
   `--trust-sigs` it also checks Sorbet `sig`s the runtime does not enforce.
 - `ita server` — a real-time LSP server (push and pull diagnostics,
   `textDocument/hover`, `textDocument/definition`).
@@ -115,7 +116,39 @@ git clone https://github.com/aryrabelo/itaruby.git
 cd itaruby
 cargo build --release
 ./target/release/ita check app/          # batch; exit 1 if there's an Error
+./target/release/ita check app/models/invoice.rb  # one file, against its project
 ./target/release/ita server              # LSP over stdio
+```
+
+### What is read, what is reported
+
+The path you give is what gets reported. What gets read is the project
+around it: the nearest directory, going up, with a `Gemfile`, a
+`Gemfile.lock` or a `.git`. `ita definition` and `ita hover` read the same
+project. The home directory is never taken for a project from below.
+
+With no project around the path, only the files under it are read (for
+`definition` and `hover`, the files beside it). stderr says so, and unknown
+constants come without a suggested name.
+
+To keep a tree of fixtures out of the project, name it in a `.itaignore`
+file (`.gitignore` syntax), or put a `.itaignore` holding `*` inside it.
+Checked by its own path, that tree is read alone.
+
+### Output for programs
+
+`--format=json` prints one object per diagnostic: `path`, `line`, `column`,
+`code`, `severity`, `message`. When a close name exists it adds `suggestion`,
+and when itaruby knows where that name is defined, `defined_at` with `path`,
+`line` and `column`.
+
+`--format=agent` prints one line per diagnostic, then a markdown block for
+each contradiction (E0107) and each type it could infer, then a summary. The
+exit code is 1 exactly when the summary counts an error.
+
+```
+app/services/billing.rb:4:12 E0101 undefined method `installment` for `Invoice`; did you mean `installments`?; defined at app/models/invoice.rb:8:7
+_Checked 2 file(s): 1 error(s), 0 warning(s); 0 constraint finding(s)._
 ```
 
 ## Invariant #1

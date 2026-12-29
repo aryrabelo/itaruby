@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- `ita check` on one file or directory reads the whole project (the nearest
+  directory with a `Gemfile`, `Gemfile.lock` or `.git`) and reports only what
+  was asked. Before, a file checked alone missed the misspelled call and
+  reported the project's own constants as unresolved.
+- `ita definition` and `ita hover` find a definition in another directory of
+  the project. They answered `unknown`.
+- `ita check --format=agent` shows every diagnostic. It printed "0 constraint
+  finding(s)" and exited 1 when the only error was not a contradiction. The
+  summary line now counts errors and warnings, so its text changed.
+- A constant is no longer offered as a suggestion when the project was not
+  read.
 - Reopening a module Ruby ships (`module Enumerable; def compact_blank`) no
   longer reports its own methods as unknown on the classes that include or
   extend it. `Bag.new.to_a` was a false E0101 there; the same held for
@@ -27,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   E0103 and E0109 then end in "(declared type; the runtime is not proven to
   enforce it)", because the program may still run. A `sig` marked
   `.checked(:never)` or `.checked(:tests)` stays unchecked.
+- `ita check --format=json` adds `suggestion` and `defined_at` (`path`,
+  `line`, `column`) when it knows them. No other field changed.
+- `.itaignore`, in `.gitignore` syntax, keeps a tree such as fixtures out of
+  the project. Checked by its own path, that tree is read alone.
 - `T::Struct`, `T::ImmutableStruct` and `T::InexactStruct` are checked the
   way sorbet-runtime runs them. `Pt.new(...)` reports E0103 for a literal
   that breaks its prop's type, for a keyword no prop has and for a required

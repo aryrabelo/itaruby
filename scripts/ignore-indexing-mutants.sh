@@ -35,6 +35,10 @@
 # the project's own `.rbi` files and unreadable eval bodies. Same terms,
 # tests in crates/itaruby/tests/const_evidence.rs.
 #
+# The PI-* family (2026-12-28) covers what a run indexes and what it
+# reports (`crates/itaruby/src/project.rs`), and what the agent and JSON
+# formats say. Tests in project_index_cli.rs and agent_format.rs.
+#
 # Builds/tests go to $ROOT/target (AGENTS.md: the 2026-09-17 stale-binary
 # and cross-worktree rmeta defects).
 set -uo pipefail
@@ -42,6 +46,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 MAIN=crates/itaruby/src/main.rs
+PRJ=crates/itaruby/src/project.rs
 IDX=crates/itaruby_semantic/src/index.rs
 CHK=crates/itaruby_semantic/src/check.rs
 SRV=crates/itaruby_server/src/main_loop.rs
@@ -55,9 +60,9 @@ ok()  { printf 'PASS %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; fail=1; }
 
 mkdir -p "$BAK"
-for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do cp "$f" "$BAK/$(basename "$f")"; done
+for f in "$MAIN" "$PRJ" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do cp "$f" "$BAK/$(basename "$f")"; done
 restore() {
-  for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do cp "$BAK/$(basename "$f")" "$f"; done
+  for f in "$MAIN" "$PRJ" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do cp "$BAK/$(basename "$f")" "$f"; done
 }
 trap restore EXIT
 
@@ -69,7 +74,7 @@ failing=
 run_suite() {
   CARGO_TARGET_DIR="$ROOT/target" cargo test -p itaruby --no-fail-fast \
     --test sorbet_ignore_indexing --test sorbet_ignore_cli --test sorbet_ignore_matching \
-    --test const_evidence >"$LOG" 2>&1
+    --test const_evidence --test project_index_cli --test agent_format >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -119,10 +124,10 @@ if (( ! compiles )) || [[ -n $failing ]]; then
 fi
 ok 'baseline green'
 
-mutant IG-A "$MAIN" \
-  '                    ignored_out.push(entry.path().to_path_buf());
-' \
-  '' \
+mutant IG-A "$PRJ" \
+  '        let list = if path_is_ignored(rel, &ignore_list) { &mut out.ignored } else { &mut out.files };' \
+  '        if path_is_ignored(rel, &ignore_list) { continue }
+        let list = &mut out.files;' \
   ignored_only_constant_resolves_without_e0104 \
   'ignored files are dropped from indexing again (ita-9d4)'
 
@@ -132,10 +137,9 @@ mutant IG-B "$IDX" \
   ignored_fixture_stub_never_closes_a_gem_class \
   'an ignored-only definition merges like project code and closes the name'
 
-mutant IG-C "$MAIN" \
-  '                    ignored_out.push(entry.path().to_path_buf());
-                    continue;' \
-  '                    ignored_out.push(entry.path().to_path_buf());' \
+mutant IG-C "$PRJ" \
+  '        let list = if path_is_ignored(rel, &ignore_list) { &mut out.ignored } else { &mut out.files };' \
+  '        let list = if path_is_ignored(rel, &ignore_list) && false { &mut out.ignored } else { &mut out.files };' \
   nothing_is_reported_inside_an_ignored_path \
   'ignored files are checked like project files'
 
@@ -284,10 +288,97 @@ mutant CE-S "$CHK" \
   an_unreadable_eval_reaches_below_and_inside_its_target \
   'code inside the target is not covered'
 
+# ---- what is indexed, what is reported ----------------------------------
+
+mutant PI-A "$PRJ" \
+  '            match project_root(&given) {' \
+  '            match project_root(&given).filter(|root| *root == given) {' \
+  a_lone_file_is_checked_against_its_project \
+  'the requested path is the whole index again, and a typo reads as clean'
+
+mutant PI-B "$PRJ" \
+  '            self.add(real.clone(), spell(&real), real.starts_with(given));' \
+  '            self.add(real.clone(), spell(&real), true);' \
+  only_the_requested_files_are_reported \
+  'every indexed file is reported'
+
+mutant PI-C "$PRJ" \
+  '        self.partial = true;' \
+  '' \
+  without_a_project_the_index_is_called_partial \
+  'a partial index offers the closest constant it happens to hold'
+
+mutant PI-D "$PRJ" \
+  '        if hidden == 0 && !found.files.iter().any(under) {
+            return false;
+        }' \
+  '' \
+  a_git_ignored_path_stands_alone \
+  'a git-ignored path is looked up in a project that does not hold it: checked nothing, exit 0'
+
+mutant PI-E "$PRJ" \
+  '    if project {
+        builder' \
+  '    if false {
+        builder' \
+  an_itaignored_path_stands_alone_and_stays_out_of_the_index \
+  'the fixtures a project names in .itaignore answer for its own classes'
+
+mutant PI-F "$PRJ" \
+  '        let found = walk(path, false);' \
+  '        let found = walk(path, true);' \
+  an_itaignore_inside_the_fixtures_does_not_hide_them_from_their_own_check \
+  'what was asked for by name is ignored: checked nothing, exit 0'
+
+mutant PI-G "$PRJ" \
+  '        let at = *self.seen.entry(real).or_insert(next);' \
+  '        let at = next;
+        self.seen.insert(real, next);' \
+  the_same_file_asked_for_twice_is_reported_once \
+  'overlapping paths index a file twice, a second definition of every method in it'
+
+mutant PI-H "$PRJ" \
+  '        if hidden > 0 {' \
+  '        if false {' \
+  a_part_sorbet_ignores_is_not_checked_and_says_so \
+  'nothing was checked and nobody is told'
+
+mutant PI-I "$DIS" \
+  '        .take_while(|dir| *dir == path || Some(*dir) != home.as_deref())' \
+  '        .filter(|_| home.is_some())' \
+  a_repository_in_the_home_directory_is_no_project \
+  'a dotfiles repository makes one lone script index the whole home directory'
+
+mutant PI-J "$MAIN" \
+  '        if let Some(path) = project.spelled(schema) {' \
+  '        if let Some(path) = Some(schema.as_path()).filter(|p| rb_files.iter().any(|f| f == p)) {' \
+  a_schema_is_never_reported_however_it_is_spelled \
+  'db/schema.rb is compared by spelling, and a part of the project spells it another way'
+
+mutant PI-K "$MAIN" \
+  '            print_agent_line(db, file, &index, text, diag, out);' \
+  '' \
+  an_ordinary_error_is_one_line_and_counted \
+  'the agent format hides the error and still exits 1'
+
+mutant PI-L "$MAIN" \
+  '        obj["suggestion"] = s.name.as_str().into();' \
+  '        let _ = s;' \
+  json_names_the_suggestion_and_where_it_is_defined \
+  'JSON keeps the suggestion to itself'
+
+mutant PI-M "$MAIN" \
+  '    if project.partial {
+        project = Project::load' \
+  '    if !project.partial {
+        project = Project::load' \
+  definition_without_a_project_reads_the_files_beside_it \
+  'without a project, definition knows only the file it was asked about'
+
 echo
 echo '--- restore and prove the shipped source is byte-identical'
 restore
-for f in "$MAIN" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do
+for f in "$MAIN" "$PRJ" "$IDX" "$CHK" "$SRV" "$DIS" "$RBI"; do
   cmp -s "$f" "$BAK/$(basename "$f")" && ok "$f restored byte-identical" || bad "$f NOT restored"
 done
 run_suite

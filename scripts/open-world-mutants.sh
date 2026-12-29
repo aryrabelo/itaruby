@@ -445,8 +445,8 @@ mutant O39 "$OW" \
 
 mutant O40 "$MAIN" \
   '    let loaded: Vec<PathBuf> = sources.iter().map(|file| file.path(&db).clone()).collect();
-    wire_closed_world(&db, paths, &loaded);' \
-  '    wire_closed_world(&db, paths, &rb_files);' \
+    wire_closed_world(&db, &project.roots, &loaded);' \
+  '    wire_closed_world(&db, &project.roots, &rb_files);' \
   unreadable_checked_file_stays_silent \
   'a checked file whose read failed was never loaded: counting it as loaded skips its reopening'
 

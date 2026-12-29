@@ -117,6 +117,30 @@ fn the_root_is_found_from_a_deep_directory() {
     assert_eq!(out.status.code(), Some(1), "got:\n{}{}", stdout(&out), stderr(&out));
 }
 
+/// A dotfiles repository in the home directory does not own every script.
+#[test]
+fn a_repository_in_the_home_directory_is_no_project() {
+    let tree = Tree::app("home");
+    let out = Command::new(env!("CARGO_BIN_EXE_ita"))
+        .args(["check", "app/services"])
+        .current_dir(&tree.0)
+        .env("HOME", &tree.0)
+        .output()
+        .expect("run `ita`");
+    assert!(stderr(&out).contains("no project root"), "got:\n{}", stderr(&out));
+}
+
+/// `db/schema.rb` declares; it is not code under review.
+#[test]
+fn a_schema_is_never_reported_however_it_is_spelled() {
+    let tree = Tree::app("schema");
+    tree.put("db/schema.rb", "ActiveRecord::Schema[7.1].define(version: 1) do\nend\n");
+    for part in ["db", "db/schema.rb", "./db", &tree.path("db")] {
+        let text = stdout(&tree.ita(&["check", "--format=agent", part]));
+        assert!(text.starts_with("_Checked 0 file(s): 0 error(s)"), "{part}: got:\n{text}");
+    }
+}
+
 #[test]
 fn the_same_file_asked_for_twice_is_reported_once() {
     let tree = Tree::app("twice");

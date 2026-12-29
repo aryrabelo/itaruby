@@ -4,16 +4,20 @@
 # the feature adds `method_missing`/`respond_to_missing?`, so every name
 # answers). `@Module#method` lines: the public instance surface of each
 # top-level module a feature defines (`@Module` alone: empty surface).
-# Read only by the Tapioca open-world E0101 path.
-# Regenerate with:
+# Read by the closed-world E0101 and E0107 paths and, under Tapioca
+# evidence, by E0108.
+# Regenerate with scripts/gen-stdlib-core-ext.rb, once per supported Ruby,
+# and scripts/merge-ruby-inventories.rb.
 #
-#   ruby --disable-gems scripts/gen-stdlib-core-ext.rb > crates/itaruby_semantic/declarations/stdlib_core_ext.txt
-#
-# Generated with Ruby 3.4.2 (arm64-darwin25), 1331 features.
+# Union of Ruby 3.3.10, 3.4.2, 4.0.5.
+@Abbrev
+@Base64
 @Benchmark
+@BigMath
 @Bundler
 @CoreExtensions
 @Coverage
+@DRb
 @DidYouMean
 @Digest
 @ErrorHighlight
@@ -36,6 +40,9 @@
 @Gem
 @IRB
 @JSON
+@Jacobian
+@Kconv
+@LUSolve
 @MakeMakefile
 @MakeMakefile#append_cflags
 @MakeMakefile#append_cppflags
@@ -141,13 +148,32 @@
 @MonitorMixin#new_cond
 @MonitorMixin#synchronize
 @MonitorMixin#try_mon_enter
+@Mutex_m
+@Mutex_m#mu_extended
+@Mutex_m#mu_lock
+@Mutex_m#mu_locked?
+@Mutex_m#mu_synchronize
+@Mutex_m#mu_try_lock
+@Mutex_m#mu_unlock
+@Mutex_m#sleep
+@NKF
 @Net
+@Newton
+@Observable
+@Observable#add_observer
+@Observable#changed
+@Observable#changed?
+@Observable#count_observers
+@Observable#delete_observer
+@Observable#delete_observers
+@Observable#notify_observers
 @Open3
 @OpenSSL
 @OpenURI
 @PTY
 @Prism
 @Psych
+@RBS
 @RDoc
 @Racc
 @RactorLocalSingleton
@@ -157,6 +183,7 @@
 @Rake
 @Reline
 @Reline#eof?
+@Rinda
 @SDoc
 @SecureRandom
 @Shellwords
@@ -172,6 +199,9 @@
 @Singleton#clone
 @Singleton#dup
 @SyntaxSuggest
+@Syslog
+@Syslog#LOG_MASK
+@Syslog#LOG_UPTO
 @TSort
 @TSort#each_strongly_connected_component
 @TSort#each_strongly_connected_component_from
@@ -184,14 +214,21 @@
 @UN
 @URI
 @Zlib
+Array#abbrev
 Array#quote
 Array#shelljoin
+Array#to_csv
 Integer#to_bn
+Integer#to_d
+Object#BigDecimal
+Object#CSV
 Object#DelegateClass
 Object#Digest
 Object#JSON
 Object#MAIN_DOES_NOTHING
+Object#Namespace
 Object#Pathname
+Object#TypeName
 Object#URI
 Object#_libdir_basename
 Object#append_cflags
@@ -324,6 +361,12 @@ Object#xsystem
 Object#y
 String#ext
 String#funcall_style
+String#iseuc
+String#isjis
+String#issjis
+String#isutf8
+String#kconv
+String#parse_csv
 String#pathmap
 String#pathmap_explode
 String#pathmap_partial
@@ -332,8 +375,18 @@ String#quote
 String#sans_arguments
 String#shellescape
 String#shellsplit
+String#to_d
 String#to_json_raw
 String#to_json_raw_object
+String#toeuc
+String#tojis
+String#tolocale
+String#tosjis
+String#toutf16
+String#toutf32
+String#toutf8
 String#tr_cpp
 String#unspace
 Symbol#as_json
+Float#to_d
+NilClass#to_d

@@ -11,20 +11,19 @@
 # loaded so the inventory reflects the language, not the local machine's
 # bundle:
 #
-#   ruby --disable-gems scripts/gen-core-inventory.rb > \
-#     crates/itaruby_semantic/declarations/core_inventory.txt
+#   ruby --disable-gems scripts/gen-core-inventory.rb > core-<version>.txt
 #
+# once per supported Ruby; scripts/merge-ruby-inventories.rb writes the union.
 # The output is versioned and embedded via include_str! (same pattern as
 # declarations/gems.rbi). This is NOT a hand-maintained allowlist: every
 # line comes from the language's own reflection, which is exactly the
 # "mechanically generated from a language source with a versioned
 # generator" exception the anti-gaming rule grants.
 #
-# Guard: a Ruby older than the one this inventory was first generated
-# with (3.4.2) would SHRINK the file — missing methods/constants turn
-# into false E0101/E0104s downstream (invariant #1). Refuse instead of
-# shrinking.
-abort("need Ruby >= 3.0 (generated with 3.4.2); found #{RUBY_VERSION}") if RUBY_VERSION.to_f < 3.0
+# Guard: one old Ruby alone would SHRINK the file, and missing
+# methods/constants turn into false E0101/E0104s downstream (invariant #1).
+# The union of every supported version keeps it whole.
+abort("need Ruby >= 3.3, the oldest supported; found #{RUBY_VERSION}") if RUBY_VERSION.to_f < 3.3
 
 # Second guard, ita-d2 mutant (b): the whole point of `--disable-gems` is
 # that nothing outside the language proper gets harvested. RubyGems
@@ -69,9 +68,8 @@ puts <<~HEADER
   #
   # Mechanically harvested from the Ruby runtime itself — never written by
   # hand; the generator is versioned at scripts/gen-core-inventory.rb (the
-  # anti-gaming rule's generated-content exception). Regenerate with:
-  #
-  #   ruby --disable-gems scripts/gen-core-inventory.rb > crates/itaruby_semantic/declarations/core_inventory.txt
+  # anti-gaming rule's generated-content exception). Regenerate with it,
+  # once per supported Ruby, and scripts/merge-ruby-inventories.rb.
   #
   # Generated with Ruby #{RUBY_VERSION} (#{RUBY_PLATFORM}).
 HEADER

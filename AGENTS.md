@@ -381,6 +381,16 @@ winning on both.
   (`void_unknown_and_uncertain_return_paths_stay_silent` wins; the VOID
   sentinel is not modeled). Proof: `sorbet_contracts.rs` +
   `scripts/sorbet-contracts-mutants.py` (W5/W6/W7 families).
+- What ANY supported Ruby (3.3, 3.4, 4.0) accepts is never accused
+  (2026-12-28, binding): the checker does not know which one a project
+  runs. An arity in `core.rs` is the union over the versions, and
+  `core_inventory.txt` and `stdlib_core_ext.txt` are written by
+  `scripts/merge-ruby-inventories.rb` from one harvest per version, never
+  from one Ruby alone. Proof: `tests/core_calls.txt`, 11,719 calls the
+  three Rubies ran (`scripts/gen-core-calls.rb`), checked by
+  `every_core_call_ruby_accepts_stays_silent`; the one exception is
+  `each_with_index(x)` without a block, whose enumerator raises when
+  walked. Mutants M48..M54.
 - Core-receiver E0101 in a Bundler project needs COMPLETE evidence, and a
   Tapioca RBI alone is NOT complete for core reopenings (W11, learned
   2026-10-20, binding, measured): `json_expressions` 0.9.0 does
@@ -443,7 +453,8 @@ winning on both.
   decision that carries the proof. Under evidence
   condition (e) silences a name that any of these can answer: an
   audited gem, the stdlib's core extensions
-  (`declarations/stdlib_core_ext.txt`, `scripts/gen-stdlib-core-ext.rb`),
+  (`declarations/stdlib_core_ext.txt`, `scripts/gen-stdlib-core-ext.rb`;
+  since 2026-12-28 in every closed world, evidence or not),
   an RBI reopening of the receiver's chain or `BasicObject` (an
   unreadable body or `method_missing` answers every name; a body is
   unreadable only for a reason about the body itself,

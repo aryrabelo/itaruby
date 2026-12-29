@@ -1416,6 +1416,15 @@ impl Checker<'_> {
         }
     }
 
+    /// A broken `sig`, `T.let` or prop. Under `ProjectIndex::sigs_unproven`
+    /// the message says the program may still run.
+    fn emit_contract(&mut self, span: (usize, usize), code: &'static str, mut message: String) {
+        if self.index.sigs_unproven {
+            message.push_str(" (declared type; the runtime is not proven to enforce it)");
+        }
+        self.emit(span.0, span.1, code, Severity::Error, message);
+    }
+
     fn emit(
         &mut self,
         start: usize,
@@ -2153,8 +2162,8 @@ impl Checker<'_> {
                 }
             }
             let loc = def.name_loc();
-            self.emit(loc.start_offset(), loc.end_offset(), E0109_RETURN_TYPE_MISMATCH,
-                Severity::Error, format!("return of `{}` expects {}, got {}",
+            self.emit_contract((loc.start_offset(), loc.end_offset()), E0109_RETURN_TYPE_MISMATCH,
+                format!("return of `{}` expects {}, got {}",
                     String::from_utf8_lossy(def.name().as_slice()),
                     ty_name(&expected, self.index), names.join(" | ")));
         }
@@ -5414,7 +5423,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         let Some((_, expr)) = sig.params.iter().find(|(param, _)| param == name) else { return };
         let expected = crate::sorbet_sig::resolve_sig_ty(expr, self.index, nesting);
         if self.contract_breaks(std::slice::from_ref(literal), &expected) {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("argument `{name}` of `{method}` expects {}, got {}",
                     ty_name(&expected, self.index), literal.name(self.index)));
         }
@@ -5549,7 +5558,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
             if let Some(prop) = body.prop(key) {
                 self.check_prop_literal(c, body, prop, &format!("{path}.new"), args, *span);
             } else {
-                self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+                self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                     format!("`{path}.new` has no prop `{key}`"));
             }
         }
@@ -5560,7 +5569,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
                 && self.contract_breaks(&[LiteralClass::Modeled(Ty::Nil)], &self.prop_ty(c, body, p))
         });
         if let Some(prop) = missing {
-            self.emit(msg_loc.0, msg_loc.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((msg_loc.0, msg_loc.1), E0103_ARG_TYPE_MISMATCH,
                 format!("`{path}.new` is missing the required prop `{}`", prop.name));
         }
     }
@@ -5634,7 +5643,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
         }
         let expected = self.prop_ty(c, body, prop);
         if self.contract_breaks(std::slice::from_ref(literal), &expected) {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("prop `{}` of `{method}` expects {}, got {}",
                     prop.name, ty_name(&expected, self.index), literal.name(self.index)));
         }
@@ -5694,7 +5703,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
     /// E0103 when a WRITTEN literal breaks the type a `T.<assertion>` asserts.
     fn accuse_asserted_literal(&mut self, name: &str, literal: &LiteralClass, span: (usize, usize), expected: &Ty) {
         if self.contract_breaks(std::slice::from_ref(literal), expected) {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("`T.{name}` expects {}, got {}", ty_name(expected, self.index), literal.name(self.index)));
         }
     }
@@ -5703,7 +5712,7 @@ fn harvest_answers(h: &crate::open_world::Harvest, chain: &[&str], keys: &[&str]
     /// `literal` already filtered on it) and answer the value without nil.
     fn must_assertion(&mut self, name: &str, value: &Ty, span: (usize, usize), literal: Option<&LiteralClass>) -> Ty {
         if literal == Some(&LiteralClass::Modeled(Ty::Nil)) && self.nil_equality_unpatched() {
-            self.emit(span.0, span.1, E0103_ARG_TYPE_MISMATCH, Severity::Error,
+            self.emit_contract((span.0, span.1), E0103_ARG_TYPE_MISMATCH,
                 format!("`T.{name}` raises on a literal `nil`"));
         }
         strip_nil(value.clone())

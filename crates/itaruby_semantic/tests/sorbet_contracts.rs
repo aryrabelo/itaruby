@@ -5229,9 +5229,7 @@ fn trusting(name: &str, source: &str, trust: bool) -> Vec<(String, String)> {
     let file = SourceFile::new(&db, format!("trust-{name}.rb").into(), source.to_owned());
     ProjectFiles::new(&db, vec![file]);
     ClosedWorld::new(&db, true);
-    if trust {
-        TrustSigs::new(&db, true);
-    }
+    TrustSigs::new(&db, trust);
     check_file(&db, file).iter().map(|d| (d.code.to_owned(), d.message.clone())).collect()
 }
 

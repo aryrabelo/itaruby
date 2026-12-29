@@ -32,12 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of modules, which the added module can shadow.
 
 ### Added
-- `ita check --trust-sigs`, off by default, checks every Sorbet `sig`,
-  `T.let` and prop as written, even in a project where sorbet-runtime is not
-  proven to enforce it (Homebrew/brew replaces `sig` with an empty method).
+- `ita check --trust-sigs`, off by default, keeps checking Sorbet `sig`s,
+  `T.let` and props in a project where sorbet-runtime is not proven to
+  enforce them (Homebrew/brew replaces `sig` with an empty method), or where
+  a redefinition nobody can enumerate would silence them all.
   E0103 and E0109 then end in "(declared type; the runtime is not proven to
   enforce it)", because the program may still run. A `sig` marked
-  `.checked(:never)` or `.checked(:tests)` stays unchecked.
+  `.checked(:never)` or `.checked(:tests)`, or one whose method the project
+  redefines by name, stays unchecked.
 - `ita check --format=json` adds `suggestion` and `defined_at` (`path`,
   `line`, `column`) when it knows them. No other field changed.
 - `.itaignore`, in `.gitignore` syntax, keeps a tree such as fixtures out of

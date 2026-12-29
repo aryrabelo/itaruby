@@ -1,0 +1,63 @@
+# rigor init 0.5.1 on zammad, with every plugin and path it suggests and the lowest Ruby of its Gemfile
+target_ruby: "3.4"
+paths: [app, lib]
+exclude: []
+plugins:
+  - rigor-actioncable
+  - rigor-actionmailer
+  - rigor-actionpack
+  - rigor-activejob
+  - rigor-activerecord
+  - rigor-activestorage
+  - rigor-activesupport-core-ext
+  - rigor-graphql
+  - rigor-pundit
+  - rigor-rails-routes
+  - rigor-railties
+  - rigor-rspec
+  - rigor-rspec-rails
+  - rigor-shoulda-matchers
+disable: []
+libraries: []
+signature_paths:
+core_root:
+test_paths:
+- spec
+- test
+sig_gen:
+  inline_declared: write
+lsp:
+  inlay_hints:
+    variable_types: true
+    block_parameter_types: true
+    return_types: true
+    parameter_names: true
+pre_eval: []
+baseline:
+fold_platform_specific_paths: false
+parameter_inference: false
+effects: {}
+cache:
+  path: ".rigor/cache"
+  max_bytes: 268435456
+  validation: auto
+plugins_isolation:
+plugins_io:
+  network: disabled
+  allowed_paths: []
+  allowed_url_hosts: []
+severity_profile: balanced
+severity_overrides: {}
+bleeding_edge: false
+dependencies:
+  source_inference: []
+  budget_per_gem: 5000
+parallel:
+  workers: 0
+bundler:
+  bundle_path:
+  auto_detect: true
+  lockfile:
+rbs_collection:
+  lockfile:
+  auto_detect: true

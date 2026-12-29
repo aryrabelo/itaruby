@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- `scripts/bug-replay/measure.rb` measures itaruby, Sorbet and Rigor on four
+  versioned samples of planted defects (brew twice, mastodon, zammad). Only
+  itaruby runs unless another tool is named, `--compare` names every defect
+  that changed, and `table --since REV` prints the before and after for a pull
+  request. The README said the draw of a sample depends only on the tree and
+  the seed; it also depends on the Ruby and the prism gem, so the samples are
+  now files that are never drawn again.
+- CI job `ruler` plants those 760 defects on every pull request. A defect that
+  `main` sees and the change does not is red until `measured/drops.tsv` says why.
 - Sorbet `sig` contracts of classes stay checked in projects whose specs
   call `config.include M` (or `extend`/`prepend`) inside `RSpec.configure`,
   or call `extend` on a bare `Object.new`, `Class.new` or `Module.new`.

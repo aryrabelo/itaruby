@@ -1,0 +1,10 @@
+project	tool	errors
+brew	sorbet	4
+brew	rigor	531
+brew	rigor_siggen	613
+mastodon	sorbet	14694
+mastodon	rigor	22
+mastodon	rigor_siggen	32
+zammad	sorbet	18175
+zammad	rigor	153
+zammad	rigor_siggen	199

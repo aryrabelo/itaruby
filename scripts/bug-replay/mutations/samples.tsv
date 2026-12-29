@@ -1,0 +1,5 @@
+sample	repo	seed	ruby	prism	skip	measured	sha256
+brew	brew	20261226	3.4.2	1.2.0	-	203	0cb8b010f82ae4572cdf6bc4b32d398cfa551818b57535df58fb6fc528361c5d
+brew-2	brew	424242	4.0.10	1.8.2	-	210	70dd3befe3a7173a761d5d33ee7e445cdb7e7c46472c4a8c140c2b5065dc9e25
+mastodon	mastodon	20261226	3.4.2	1.2.0	spec,db,config,bin,features,node_modules	177	98cd97c688f493ec5115b2e9b697f90db53fe33539ee139155005a1de327e833
+zammad	zammad	20261226	3.4.2	1.2.0	spec,db,config,bin,features,node_modules	170	0c31d8f4d19fb7c54cf04b90305fffbc17fa9fb677a61c650eadac9d2472da59

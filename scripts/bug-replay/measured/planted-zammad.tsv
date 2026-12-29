@@ -1,0 +1,171 @@
+mutant	family	site	ita	sorbet	rigor	rigor_siggen
+method-01	method	app/models/ticket/perform_changes/action/notification_email.rb:379	MISS	HIT 7003 Method `zonee` does not exist on `T.class_of(Time)`	HIT call.undefined-method undefined method `zonee' for singleton(Time)	HIT call.undefined-method undefined method `zonee' for singleton(Time)
+method-02	method	lib/import/exchange/item_attributes.rb:58	MISS	HIT 7003 Method `sub_elem_entryy` does not exist on `Import::Exchange::ItemAttributes`	MISS	MISS
+method-03	method	lib/import/otrs.rb:79	MISS	HIT 7003 Method `currentt` does not exist on `T.class_of(Thread)`	HIT call.undefined-method undefined method `currentt' for singleton(Thread)	HIT call.undefined-method undefined method `currentt' for singleton(Thread)
+method-04	method	lib/background_services/service/manage_sessions_jobs.rb:13	MISS	MISS	MISS	MISS
+method-05	method	app/graphql/gql/mutations/user/current/knowledge_base/answer_screen_behavior.rb:15	MISS	HIT 7003 Method `requires_permissionn` does not exist on `T.class_of(Gql::Mutations::User::Current::KnowledgeBase::AnswerScreenBehavior)`	MISS	MISS
+method-06	method	lib/ai/provider/anthropic.rb:83	MISS	HIT 7003 Method `normalize_modelss` does not exist on `T.class_of(AI::Provider::Anthropic)`	MISS	MISS
+method-07	method	lib/sequencer/unit/import/kayako/case/posts.rb:6	MISS	HIT 7003 Method `optionall` does not exist on `T.class_of(Sequencer::Unit::Import::Kayako::Case::Posts)`	MISS	MISS
+method-08	method	app/graphql/gql/mutations/ticket/external_references/issue_tracker_item_remove.rb:15	MISS	MISS	MISS	MISS
+method-09	method	app/controllers/errors_controller.rb:6	MISS	MISS	MISS	MISS
+method-10	method	lib/telegram_helper.rb:814	MISS	MISS	MISS	MISS
+method-12	method	lib/password_hash.rb:12	MISS	MISS	MISS	MISS
+method-13	method	lib/rack_attack_setup.rb:6	HIT E0101 undefined method `setupp` for class `RackAttackSetup::PublicEndpoint`	HIT 7003 Method `setupp` does not exist on `T.class_of(RackAttackSetup::PublicEndpoint)`	MISS	HIT call.undefined-method undefined method `setupp' for singleton(RackAttackSetup::PublicEndpoint)
+method-14	method	lib/external_credential/google.rb:42	MISS	HIT 7003 Method `raisee` does not exist on `T.class_of(ExternalCredential::Google)`	ELSEWHERE lib/external_credential/google.rb:45 call.possible-nil-receiver possible nil receiver: `credentials' is undefined on NilClass	ELSEWHERE lib/external_credential/google.rb:45 call.possible-nil-receiver possible nil receiver: `credentials' is undefined on NilClass
+method-15	method	app/models/concerns/has_groups.rb:82	MISS	HIT 7003 Method `activee?` does not exist on `HasGroups`	MISS	MISS
+method-16	method	app/controllers/knowledge_base/search_controller.rb:8	MISS	HIT 7003 Method `includee` does not exist on `T.class_of(KnowledgeBase::SearchController)`	MISS	MISS
+method-17	method	app/controllers/ticket_overviews_controller.rb:49	MISS	MISS	MISS	MISS
+method-18	method	app/policies/controllers/checklists_controller_policy.rb:5	MISS	HIT 7003 Method `gett` does not exist on `T.class_of(Setting)`	MISS	MISS
+method-19	method	app/models/object_manager/attribute/data_option_validator.rb:47	MISS	MISS	MISS	MISS
+method-20	method	lib/external_credential/microsoft_base.rb:259	MISS	HIT 7003 Method `refresh_token_paramss` does not exist on `T.class_of(ExternalCredential::MicrosoftBase)`	MISS	MISS
+method-21	method	lib/libre_translate/client.rb:87	MISS	MISS	MISS	MISS
+method-22	method	app/models/form_updater/store_value.rb:26	MISS	HIT 7003 Method `eachh` does not exist on `T::Hash[T.untyped, T.untyped]`	HIT call.undefined-method undefined method `eachh' for Hash	HIT call.undefined-method undefined method `eachh' for Hash
+method-23	method	app/models/concerns/can_selector/advanced_sorting/base_sort.rb:43	MISS	MISS	MISS	MISS
+method-24	method	lib/excel_sheet.rb:120	MISS	MISS	MISS	MISS
+method-25	method	app/models/organization.rb:4	MISS	HIT 7003 Method `includee` does not exist on `T.class_of(Organization)`	MISS	MISS
+method-26	method	app/controllers/channels_telegram_controller.rb:38	MISS	MISS	MISS	MISS
+method-27	method	lib/sequencer/unit/import/ldap/user/mapping.rb:4	MISS	HIT 7003 Method `usess` does not exist on `T.class_of(Sequencer::Unit::Import::Ldap::User::Mapping)`	MISS	MISS
+method-28	method	app/policies/controllers/ticket_shared_draft_zoom_controller_policy.rb:13	MISS	HIT 7003 Method `accesss?` does not exist on `Controllers::TicketSharedDraftZoomControllerPolicy`	MISS	MISS
+method-29	method	app/services/service/ai_assistance/text_tools.rb:22	MISS	MISS	MISS	MISS
+method-30	method	app/graphql/gql/types/input/ticket/base_input_type.rb:10	MISS	HIT 7003 Method `argumentt` does not exist on `T.class_of(Gql::Types::Input::Ticket::BaseInputType)`	MISS	MISS
+constant-01	constant	lib/telegram_helper.rb:744	HIT E0104 unresolved constant `Ticket::Statee`	HIT 5002 Unable to resolve constant `Statee`	MISS	MISS
+constant-02	constant	lib/background_services/service/manage_sessions_jobs.rb:13	HIT E0104 unresolved constant `BackgroundServices::Service::ProcessSessionsJobss`	HIT 5002 Unable to resolve constant `ProcessSessionsJobss`	MISS	MISS
+constant-03	constant	app/models/data_privacy_task.rb:103	HIT E0104 unresolved constant `Railss`	HIT 5002 Unable to resolve constant `Railss`	MISS	MISS
+constant-04	constant	lib/sequencer/sequence/import/freshdesk/contact_field.rb:3	HIT E0104 unresolved constant `Sequencer::Sequence::Basee`	HIT 5002 Unable to resolve constant `Basee`	MISS	MISS
+constant-05	constant	app/controllers/ticket_articles_controller.rb:168	HIT E0104 unresolved constant `Ticket::Articlee`	HIT 5002 Unable to resolve constant `Articlee`	MISS	MISS
+constant-06	constant	lib/whatsapp/webhook/configuration.rb:12	HIT E0104 unresolved constant `VerificationErrorr`	HIT 5002 Unable to resolve constant `VerificationErrorr`	MISS	MISS
+constant-07	constant	lib/core_ext/execjs/persistent_node_runtime.rb:91	MISS	HIT 5002 Unable to resolve constant `UTF_88`	MISS	MISS
+constant-08	constant	app/services/service/system/import/run.rb:35	HIT E0104 unresolved constant `Service::System::CheckSetup::SystemSetupErrorr`	HIT 5002 Unable to resolve constant `SystemSetupErrorr`	MISS	MISS
+constant-09	constant	app/controllers/application_controller/handles_errors.rb:19	HIT E0104 unresolved constant `Exceptions::MissingAttributee`	HIT 5002 Unable to resolve constant `MissingAttributee`	MISS	MISS
+constant-10	constant	lib/secure_mailing/backend/handler_incoming.rb:78	HIT E0104 unresolved constant `Channel::EmailParserr`	HIT 5002 Unable to resolve constant `EmailParserr`	MISS	MISS
+constant-11	constant	app/controllers/concerns/creates_ticket_articles.rb:91	HIT E0104 unresolved constant `Taskbarr`	HIT 5002 Unable to resolve constant `Taskbarr`	MISS	MISS
+constant-12	constant	app/models/role.rb:205	HIT E0104 unresolved constant `AuditLogg`	HIT 5002 Unable to resolve constant `AuditLogg`	MISS	MISS
+constant-13	constant	app/models/channel/email_parser/attachment_parser.rb:142	HIT E0104 unresolved constant `MIME_TYPE_TO_FILENAMEE`	HIT 5002 Unable to resolve constant `MIME_TYPE_TO_FILENAMEE`	MISS	MISS
+constant-14	constant	app/controllers/concerns/integration/import_job_base.rb:16	HIT E0104 unresolved constant `ImportJobb`	HIT 5002 Unable to resolve constant `ImportJobb`	MISS	MISS
+constant-15	constant	app/services/service/calendar/ics_file/parse.rb:31	HIT E0104 unresolved constant `TextEncodingg`	HIT 5002 Unable to resolve constant `TextEncodingg`	MISS	MISS
+constant-16	constant	app/models/channel/email_parser.rb:279	HIT E0104 unresolved constant `Ticket::Article::Typee`	HIT 5002 Unable to resolve constant `Typee`	MISS	MISS
+constant-17	constant	lib/validations/object_manager/attribute_validator.rb:65	HIT E0104 unresolved constant `ObjectManager::Attributee`	HIT 5002 Unable to resolve constant `Attributee`	MISS	MISS
+constant-18	constant	app/models/application_model.rb:10	HIT E0104 unresolved constant `ApplicationModel::ChecksAttributeValuesAndLengthh`	HIT 5002 Unable to resolve constant `ChecksAttributeValuesAndLengthh`	MISS	MISS
+constant-19	constant	app/controllers/concerns/handles_oidc_authorization.rb:19	MISS	HIT 5002 Unable to resolve constant `UnprocessableContentt`	MISS	MISS
+constant-20	constant	app/controllers/channels_admin/microsoft_graph_controller.rb:16	HIT E0104 unresolved constant `Exceptions::UnprocessableContentt`	HIT 5002 Unable to resolve constant `UnprocessableContentt`	MISS	MISS
+constant-21	constant	app/graphql/gql/mutations/ticket/article/retry_security_process.rb:7	HIT E0104 unresolved constant `GraphQL::Types::IDD`	MISS	MISS	MISS
+constant-22	constant	lib/validations/out_of_office_validator.rb:3	HIT E0104 unresolved constant `ActiveModel::Validatorr`	MISS	MISS	MISS
+constant-23	constant	app/graphql/gql/types/online_notification_standalone/data_union_type.rb:4	HIT E0104 unresolved constant `Gql::Types::BaseUnionn`	HIT 5002 Unable to resolve constant `BaseUnionn`	MISS	MISS
+constant-24	constant	lib/external_credential/facebook.rb:45	HIT E0104 unresolved constant `Exceptions::UnprocessableContentt`	HIT 5002 Unable to resolve constant `UnprocessableContentt`	MISS	MISS
+constant-25	constant	app/graphql/gql/queries/knowledge_base/category_subcategories.rb:4	HIT E0104 unresolved constant `BaseQueryWithPayloadd`	HIT 5002 Unable to resolve constant `BaseQueryWithPayloadd`	MISS	MISS
+constant-26	constant	app/controllers/form_controller.rb:223	HIT E0104 unresolved constant `Ticket::Article::Typee`	HIT 5002 Unable to resolve constant `Typee`	MISS	MISS
+constant-27	constant	lib/secure_mailing/pgp/tool/error/handler.rb:14	MISS	HIT 5002 Unable to resolve constant `Tooll`	MISS	MISS
+constant-28	constant	app/graphql/gql/types/history_record_issuer_type.rb:27	HIT E0104 unresolved constant `Gql::Types::ObjectClassTypee`	HIT 5002 Unable to resolve constant `ObjectClassTypee`	MISS	MISS
+constant-29	constant	lib/zammad/service/configuration.rb:126	MISS	HIT 5002 Unable to resolve constant `DEFAULT_PARSERR`	MISS	MISS
+constant-30	constant	app/models/package.rb:38	HIT E0104 unresolved constant `Filee`	HIT 5002 Unable to resolve constant `Filee`	MISS	MISS
+arg_drop-01	arg_drop	app/models/concerns/can_selector/advanced_sorting/default_sort.rb:21	MISS	MISS	MISS	MISS
+arg_drop-02	arg_drop	app/controllers/integration/cti_controller.rb:59	MISS	MISS	MISS	MISS
+arg_drop-03	arg_drop	app/models/knowledge_base/answer/translation.rb:91	MISS	MISS	MISS	MISS
+arg_drop-04	arg_drop	lib/email_helper.rb:42	HIT E0102 `__` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Kernel#__`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-05	arg_drop	lib/selector/search_index.rb:55	HIT E0102 `query_aggs_interval` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Selector::SearchIndex#query_aggs_interval`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-06	arg_drop	app/controllers/knowledge_base/permissions_controller.rb:39	MISS	HIT 7004 Not enough arguments provided for method `Role.with_permissions`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-07	arg_drop	app/models/concerns/checks_secondary_organizations_on_commit.rb:22	MISS	MISS	MISS	MISS
+arg_drop-09	arg_drop	app/services/service/search.rb:26	MISS	HIT 7004 Not enough arguments provided for method `Service::Search#search_single_model`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-10	arg_drop	lib/form_spam_protection/captcha/altcha.rb:30	HIT E0102 `valid_payload?` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `FormSpamProtection::Captcha::Altcha#valid_payload?`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-11	arg_drop	app/models/channel/filter/import_archive.rb:6	HIT E0102 `archivable?` expects 2 arguments, got 1	HIT 7004 Not enough arguments provided for method `Channel::Filter::ImportArchive.archivable?`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-12	arg_drop	app/services/service/ticket/ai/related_knowledge_base_answers.rb:65	HIT E0102 `id_from_object` expects 1 to 3 arguments, got 0	HIT 7004 Not enough arguments provided for method `Gql::ZammadSchema.id_from_object`. Expected: `1..3`, got: `0`	MISS	MISS
+arg_drop-13	arg_drop	lib/secure_mailing/backend/handler_retry.rb:38	HIT E0102 `incoming` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `SecureMailing.incoming`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-14	arg_drop	lib/search_index_backend.rb:1067	MISS	HIT 7004 Not enough arguments provided for method `SearchIndexBackend.model_settings`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-16	arg_drop	app/graphql/gql/queries/object_manager/frontend_attributes.rb:56	MISS	HIT 7004 Not enough arguments provided for method `Gql::Queries::ObjectManager::FrontendAttributes#add_belongs_to_for_relation_attributes`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-17	arg_drop	app/policies/ai/text_tool_policy.rb:36	MISS	MISS	MISS	MISS
+arg_drop-18	arg_drop	app/controllers/application_controller/handles_errors.rb:78	MISS	HIT 7004 Not enough arguments provided for method `ApplicationController::HandlesErrors#unprocessable_content`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-19	arg_drop	app/models/taskbar.rb:238	MISS	HIT 7004 Not enough arguments provided for method `Taskbar::HasAttachments#add_attachments_to_attributes`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-20	arg_drop	app/models/checklist.rb:150	MISS	HIT 7004 Not enough arguments provided for method `Checklist.create_from_template!`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-21	arg_drop	app/models/concerns/has_history.rb:79	MISS	HIT 7004 Not enough arguments provided for method `HasHistory#history_attribute_name`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-22	arg_drop	app/models/data_privacy_task.rb:86	MISS	HIT 7004 Not enough arguments provided for method `DataPrivacyTask#update_inactive`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-23	arg_drop	lib/pseudonymisation.rb:39	MISS	MISS	MISS	MISS
+arg_drop-24	arg_drop	app/services/service/ticket/stats/monthly.rb:33	MISS	HIT 7004 Not enough arguments provided for method `Service::Ticket::Stats::Monthly#count_key`. Expected: `2`, got: `1`	MISS	MISS
+arg_drop-25	arg_drop	app/controllers/application_controller/renders_models.rb:105	HIT E0102 `model_index_render_result` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `ApplicationController::RendersModels#model_index_render_result`. Expected: `1`, got: `0`	ELSEWHERE app/controllers/application_controller/renders_models.rb:104 flow.dead-assignment local `generic_objects_with_associations' assigned in `model_index_render' but never read	ELSEWHERE app/controllers/application_controller/renders_models.rb:104 flow.dead-assignment local `generic_objects_with_associations' assigned in `model_index_render' but never read
+arg_drop-26	arg_drop	app/policies/controllers/proxy_controller_policy.rb:4	MISS	HIT 7004 Not enough arguments provided for method `Controllers::ApplicationControllerPolicy.default_permit!`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-27	arg_drop	app/models/core_workflow/condition.rb:70	HIT E0102 `condition_key_value_object` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `CoreWorkflow::Condition#condition_key_value_object`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-28	arg_drop	app/models/concerns/can_perform_changes.rb:84	MISS	HIT 7004 Not enough arguments provided for method `CanPerformChanges#prepare_actions`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-29	arg_drop	lib/ldap/group.rb:81	HIT E0102 `group_user_dns` expects 1 argument, got 0	HIT 7004 Not enough arguments provided for method `Ldap::Group#group_user_dns`. Expected: `1`, got: `0`	MISS	MISS
+arg_drop-30	arg_drop	app/services/service/user/device/delete.rb:9	MISS	HIT 7004 Not enough arguments provided for method `Kernel#__`. Expected: `1`, got: `0`	MISS	MISS
+arg_extra-01	arg_extra	app/jobs/ticket_article_communicate_email_job.rb:185	MISS	MISS	MISS	MISS
+arg_extra-02	arg_extra	app/jobs/session_timeout_job/session.rb:24	HIT E0102 `send_to` expects 2 arguments, got 3	HIT 7004 Too many arguments provided for method `PushMessages.send_to`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-03	arg_extra	lib/notification_factory/renderer.rb:334	HIT E0102 `avatar_file` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `NotificationFactory::Renderer#avatar_file`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-04	arg_extra	lib/generators/zammad/translation_catalog/extractor/rails_error_messages.rb:11	HIT E0102 `find_error_messages` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Zammad::TranslationCatalog::Extractor::RailsErrorMessages#find_error_messages`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-05	arg_extra	app/services/service/ticket/ai/related_knowledge_base_answers/embedding_cache.rb:33	MISS	MISS	MISS	MISS
+arg_extra-06	arg_extra	lib/sessions/store/redis.rb:79	HIT E0102 `client_messages_key` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Sessions::Store::Redis#client_messages_key`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-07	arg_extra	app/models/user/has_two_factor.rb:38	MISS	HIT 7004 Too many arguments provided for method `User::HasTwoFactor#two_factor_authentication_method_default?`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-08	arg_extra	app/models/cti/driver/base.rb:47	HIT E0102 `push_incoming_call` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Cti::Driver::Base#push_incoming_call`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-09	arg_extra	app/models/channel/filter/sender_is_system_address.rb:39	HIT E0102 `detect_article_sender` expects 2 arguments, got 3	HIT 7004 Too many arguments provided for method `Channel::Filter::SenderIsSystemAddress.detect_article_sender`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-10	arg_extra	app/controllers/ssl_certificates_controller.rb:16	MISS	MISS	MISS	MISS
+arg_extra-11	arg_extra	app/controllers/application_controller/renders_models.rb:77	HIT E0102 `get_sort_by` expects 1 to 2 arguments, got 3	HIT 7004 Too many arguments provided for method `SqlHelper#get_sort_by`. Expected: `1..2`, got: `3`	MISS	MISS
+arg_extra-12	arg_extra	app/graphql/gql/types/user_type.rb:84	MISS	MISS	MISS	MISS
+arg_extra-13	arg_extra	app/graphql/gql/concerns/handles_link_objects.rb:36	MISS	HIT 7004 Too many positional arguments provided for method `Gql::ZammadSchema.verified_object_from_id`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-14	arg_extra	app/models/channel/email_parser/content_parser.rb:33	HIT E0102 `process_message_body` expects 0 arguments, got 1	HIT 7004 Too many arguments provided for method `Channel::EmailParser::MessageWalker#process_message_body`. Expected: `0`, got: `1`	MISS	HIT call.wrong-arity wrong number of arguments to `process_message_body' on Channel::EmailParser::MessageWalker (given 1, expected 0)
+arg_extra-15	arg_extra	app/policies/controllers/mentions_controller_policy.rb:19	MISS	HIT 7004 Too many arguments provided for method `Mention.mentionable?`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-16	arg_extra	app/models/object_manager/attribute/data_option_validator.rb:63	MISS	MISS	MISS	MISS
+arg_extra-17	arg_extra	app/graphql/gql/types/knowledge_base/category_type.rb:129	MISS	MISS	MISS	MISS
+arg_extra-18	arg_extra	app/models/knowledge_base/answer.rb:77	MISS	HIT 7004 Too many arguments provided for method `KnowledgeBase::Answer.publication_timestamp_sql`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-19	arg_extra	lib/form_spam_protection.rb:44	HIT E0102 `challenge_valid?` expects 0 arguments, got 1	HIT 7004 Too many arguments provided for method `FormSpamProtection::Verifier#challenge_valid?`. Expected: `0`, got: `1`	MISS	MISS
+arg_extra-20	arg_extra	app/models/user/out_of_office.rb:92	MISS	HIT 7004 Too many positional arguments provided for method `User::OutOfOffice#out_of_office_agent_of_recursive`. Expected: `0`, got: `1`	MISS	MISS
+arg_extra-21	arg_extra	app/controllers/macros_controller.rb:157	MISS	HIT 7004 Too many arguments provided for method `ApplicationController::RendersModels#model_destroy_render`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-22	arg_extra	app/models/concerns/has_agent_allowed_params.rb:24	MISS	MISS	MISS	MISS
+arg_extra-23	arg_extra	app/models/concerns/has_search_index_backend.rb:113	MISS	HIT 7004 Too many arguments provided for method `HasSearchIndexBackend#search_index_indexable_attributes`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-24	arg_extra	app/models/store/provider/s3/config.rb:57	HIT E0102 `__` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `Kernel#__`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-26	arg_extra	app/models/online_notification.rb:40	HIT E0102 `by_id` expects 1 argument, got 2	HIT 7004 Too many arguments provided for method `ObjectLookup.by_id`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-27	arg_extra	app/services/service/system/import/apply_kayako_configuration.rb:48	MISS	HIT 7004 Too many arguments provided for method `Kernel#__`. Expected: `1`, got: `2`	MISS	MISS
+arg_extra-28	arg_extra	app/jobs/trigger_webhook_job.rb:147	MISS	MISS	MISS	MISS
+arg_extra-29	arg_extra	app/controllers/postmaster_filters_controller.rb:122	MISS	HIT 7004 Too many arguments provided for method `ApplicationController::RendersModels#model_create_render`. Expected: `2`, got: `3`	MISS	MISS
+arg_extra-30	arg_extra	app/graphql/gql/mutations/ticket/ai_assistance/enqueue_knowledge_base_answer.rb:34	MISS	MISS	MISS	MISS
+literal_core-01	literal_core	app/models/channel/filter/base_identify_user.rb:48	MISS	MISS	MISS	MISS
+literal_core-02	literal_core	lib/content_translation/html/fallback.rb:34	MISS	MISS	MISS	MISS
+literal_core-03	literal_core	app/services/service/system/import/apply_otrs_configuration.rb:54	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-04	literal_core	app/models/knowledge_base/category/translation.rb:54	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-05	literal_core	app/models/concerns/can_selector/advanced_sorting/untranslated_relation_sort.rb:75	MISS	MISS	MISS	MISS
+literal_core-06	literal_core	lib/sequencer/unit/import/freshdesk/conversation/mapping.rb:59	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-07	literal_core	app/graphql/gql/types/ticket_count_type.rb:83	MISS	MISS	MISS	MISS
+literal_core-08	literal_core	app/graphql/gql/queries/application_build_checksum.rb:16	MISS	MISS	MISS	MISS
+literal_core-09	literal_core	app/models/channel/driver/imap.rb:184	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-10	literal_core	app/models/cti/log.rb:374	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-11	literal_core	lib/secure_mailing/pgp/tool/error/handler.rb:28	MISS	MISS	MISS	MISS
+literal_core-12	literal_core	app/graphql/gql/concerns/has_nested_graphql_name.rb:11	MISS	MISS	MISS	MISS
+literal_core-13	literal_core	app/models/setting/validation/saml/required_attributes.rb:19	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-14	literal_core	lib/selector/sql.rb:360	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-16	literal_core	app/models/form_updater/updater/user/current/new_access_token.rb:51	MISS	MISS	MISS	MISS
+literal_core-17	literal_core	lib/notification_factory.rb:4	MISS	MISS	MISS	MISS
+literal_core-18	literal_core	app/graphql/gql/types/base_union.rb:24	MISS	MISS	MISS	MISS
+literal_core-19	literal_core	app/models/package.rb:152	MISS	HIT 7002 Expected `T.any(String, Regexp)` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-20	literal_core	lib/generators/zammad/setting_types_generator.rb:42	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-21	literal_core	lib/html_sanitizer/scrubber/link.rb:208	MISS	MISS	MISS	MISS
+literal_core-22	literal_core	lib/gitlab/http_client.rb:27	MISS	HIT 7002 Expected `T.any(Regexp, String)` but found `Integer(42)` for argument `arg0` on `String#sub (overload.1)` component of `T.nilable(String)`	MISS	MISS
+literal_core-24	literal_core	lib/tasks/zammad/command.rb:15	MISS	MISS	HIT call.argument-type-mismatch argument type mismatch at `sub' on String: expected Regexp | ::string, got 42	HIT call.argument-type-mismatch argument type mismatch at `sub' on String: expected Regexp | ::string, got 42
+literal_core-25	literal_core	app/models/package/migration.rb:40	MISS	MISS	MISS	MISS
+literal_core-26	literal_core	app/models/concerns/can_search.rb:309	MISS	MISS	MISS	MISS
+literal_core-27	literal_core	lib/html_sanitizer/scrubber/wipe.rb:128	MISS	MISS	MISS	MISS
+literal_core-28	literal_core	app/graphql/gql/types/knowledge_base/icon_set_type.rb:9	MISS	MISS	MISS	MISS
+literal_core-29	literal_core	app/helpers/knowledge_base_helper.rb:84	MISS	HIT 7002 Expected `String` but found `Integer(42)` for argument `arg0`	MISS	MISS
+literal_core-30	literal_core	app/helpers/application_helper.rb:6	MISS	MISS	MISS	MISS
+nil_guard-02	nil_guard	app/models/user.rb:688	MISS	MISS	MISS	MISS
+nil_guard-03	nil_guard	lib/ai/provider.rb:325	MISS	MISS	MISS	HIT call.possible-nil-receiver possible nil receiver: `positive?' is undefined on NilClass
+nil_guard-04	nil_guard	lib/search_knowledge_base_backend.rb:145	MISS	MISS	MISS	MISS
+nil_guard-05	nil_guard	lib/escalation/ticket_preferences.rb:25	MISS	MISS	MISS	MISS
+nil_guard-06	nil_guard	lib/html_sanitizer/scrubber/insert_inline_images.rb:38	MISS	MISS	MISS	MISS
+nil_guard-07	nil_guard	lib/sequencer/unit/import/freshdesk/conversation/mapping.rb:20	MISS	MISS	MISS	MISS
+nil_guard-09	nil_guard	lib/auth/after_auth/doorkeeper_return_to.rb:8	MISS	MISS	MISS	MISS
+nil_guard-10	nil_guard	app/services/service/ai/ticket/pre_process_article_content.rb:86	MISS	MISS	MISS	MISS
+nil_guard-11	nil_guard	app/controllers/long_polling_controller.rb:20	MISS	MISS	MISS	MISS
+nil_guard-13	nil_guard	lib/sequencer/unit/import/freshdesk/ticket/mapping.rb:21	MISS	MISS	MISS	MISS
+nil_guard-14	nil_guard	lib/core_ext/string.rb:158	MISS	MISS	MISS	MISS
+nil_guard-15	nil_guard	lib/search_index_backend.rb:729	MISS	MISS	MISS	MISS
+nil_guard-16	nil_guard	lib/sequencer/unit/import/kayako/user/identifier.rb:20	MISS	MISS	MISS	MISS
+nil_guard-17	nil_guard	app/models/ai/agent.rb:91	MISS	MISS	MISS	MISS
+nil_guard-18	nil_guard	app/controllers/knowledge_base/search_controller.rb:158	MISS	MISS	MISS	MISS
+nil_guard-19	nil_guard	app/services/service/ai/analytics/generate_report/with_usages.rb:26	MISS	MISS	MISS	MISS
+nil_guard-20	nil_guard	lib/sequencer/unit/import/freshdesk/description/mapping.rb:21	MISS	MISS	MISS	MISS
+nil_guard-21	nil_guard	lib/notification_factory/template.rb:53	MISS	MISS	MISS	MISS
+nil_guard-22	nil_guard	app/services/service/ticket/article/create.rb:100	MISS	MISS	MISS	MISS
+nil_guard-23	nil_guard	app/graphql/gql/action_cable_subscriptions.rb:38	MISS	MISS	MISS	MISS
+nil_guard-25	nil_guard	app/models/knowledge_base/answer/translation.rb:151	MISS	MISS	MISS	MISS
+nil_guard-26	nil_guard	app/models/form_updater/apply_value/organization_autocomplete.rb:26	MISS	MISS	MISS	MISS
+nil_guard-27	nil_guard	app/controllers/channels_email_controller.rb:116	MISS	MISS	HIT call.possible-nil-receiver possible nil receiver: `options' is undefined on NilClass	HIT call.possible-nil-receiver possible nil receiver: `options' is undefined on NilClass
+nil_guard-28	nil_guard	app/models/channel/filter/internal_article_check.rb:34	MISS	MISS	MISS	MISS
+nil_guard-29	nil_guard	app/controllers/graphql_controller.rb:60	MISS	MISS	MISS	MISS
+nil_guard-30	nil_guard	lib/validations/ticket_article_validator/whatsapp_message.rb:51	MISS	MISS	MISS	MISS

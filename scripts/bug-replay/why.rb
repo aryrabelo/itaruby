@@ -152,13 +152,13 @@ if $PROGRAM_NAME == __FILE__
   mutants = File.readlines(File.join(HERE, 'mutations', 'brew.jsonl')).map { |l| JSON.parse(l) }.to_h { |m| [m['id'], m] }
   missed = File.readlines(File.join(HERE, 'measured', 'planted.tsv'), chomp: true).drop(1).map { |l| l.split("\t") }
                .reject { |r| r[3].start_with?('HIT') }
-  # Four copies of the whole checkout, because every probe rewrites a file.
-  checkout('brew', PLANTED_SHA)
+  # Three copies of the whole checkout, because every probe rewrites a file.
+  checkout('brew', pinned('brew'))
   queue = Queue.new
   missed.each { |m| queue << m }
   queue.close
   found = {}
-  4.times.map do |n|
+  3.times.map do |n|
     copy = File.join(WORK, "why-#{n}")
     FileUtils.rm_rf(copy)
     FileUtils.cp_r(File.join(WORK, 'brew'), copy)
@@ -170,7 +170,7 @@ if $PROGRAM_NAME == __FILE__
       FileUtils.rm_rf(copy)
     end
   end.each(&:join)
-  table = [%w[mutant family sorbet reason]] + missed.map { |id, family, _, _, sorbet| [id, family, sorbet.split.first, found.fetch(id)] }
+  table = [%w[mutant family sorbet reason]] + missed.map { |id, family, _, _, sorbet, *| [id, family, sorbet.split.first, found.fetch(id)] }
   text = table.map { |r| "#{r.join("\t")}\n" }.join
   path = File.join(HERE, 'measured', 'silence.tsv')
   unless ARGV.include?('--compare')

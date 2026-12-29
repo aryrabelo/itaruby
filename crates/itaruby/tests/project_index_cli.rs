@@ -213,7 +213,9 @@ fn an_itaignore_inside_the_fixtures_does_not_hide_them_from_their_own_check() {
     tree.put("fixtures/.itaignore", "*\n");
     tree.put("fixtures/fatura.rb", "class Fatura\n  def parcela(n) = n\nend\nFatura.new.parcelas\n");
     assert!(stdout(&tree.ita(&["check", "app"])).contains("undefined method `parcela`"));
-    assert!(stdout(&tree.ita(&["check", "fixtures"])).contains("undefined method `parcelas`"));
+    let out = tree.ita(&["check", "fixtures"]);
+    assert!(stdout(&out).contains("undefined method `parcelas`"));
+    assert_eq!(stderr(&out), "");
 }
 
 /// A project kept among fixtures is whole when it is the one checked.

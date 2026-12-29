@@ -148,7 +148,7 @@ impl Project {
 /// Is `.itaignore` why the project at `root` does not reach `given`? Yes
 /// when the walk that does not read it gets there.
 fn left_out(given: &Path, root: &Path) -> bool {
-    given.ancestors().skip(1).take_while(|dir| dir.starts_with(root)).any(|dir| dir.join(ITAIGNORE).is_file())
+    given.ancestors().take_while(|dir| dir.starts_with(root)).any(|dir| dir.join(ITAIGNORE).is_file())
         && walk(root, false).files.iter().any(|rel| root.join(rel).starts_with(given))
 }
 

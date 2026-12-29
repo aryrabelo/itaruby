@@ -29,7 +29,8 @@ required, real-time. It ships as:
 
 - `ita check <path>...` — batch CLI, human-readable output plus
   machine-readable `--format=json` and `--format=agent` modes. With
-  `--trust-sigs` it also checks Sorbet `sig`s the runtime does not enforce.
+  `--trust-sigs` it also checks Sorbet `sig`s, `T.let` and props that the
+  runtime is not proven to enforce.
 - `ita server` — a real-time LSP server (push and pull diagnostics,
   `textDocument/hover`, `textDocument/definition`).
 - `ita definition <path>:<line>:<col>` / `ita hover <path>:<line>:<col>` —

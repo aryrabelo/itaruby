@@ -7346,7 +7346,7 @@ fn apply_sorbet_enforcement(db: &dyn salsa::Database, index: &mut ProjectIndex) 
     if crate::discovery::SorbetRuntimeHazard::try_get(db).is_some() {
         index.sorbet_runtime_unchecked = true;
     }
-    if crate::TrustSigs::try_get(db).is_some() {
+    if crate::TrustSigs::try_get(db).is_some_and(|trust| *trust.on(db)) {
         index.sigs_trusted = true;
         index.sigs_unproven = std::mem::take(&mut index.sorbet_runtime_unchecked);
     }

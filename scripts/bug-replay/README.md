@@ -87,108 +87,228 @@ then only once every selected record that uses the sha is done). The build is
 part of the run: replay.sh runs `cargo build --release` and checks the exit
 code before any capture, because evidence from the binary proves the binary.
 
-## Real bugs against Sorbet (fixed sample)
+## The ruler: itaruby, Sorbet and Rigor on fixed samples
 
-`replay.sh` judges the newest N candidates. This measurement judges a fixed,
-versioned set, and it is what any "itaruby vs Sorbet" number must come from.
+`replay.sh` judges the newest N candidates. This measurement judges fixed,
+versioned sets, and any "itaruby vs Sorbet" or "itaruby vs Rigor" number must
+come from it. The files hold one cell per defect and tool, and one command
+prints the score, so nobody copies a number by hand.
+
+### Score
+
+`measure.rb table` prints it from the files; `measure.rb table --readme`
+rewrites this block, and the selftest fails when the two differ.
+
+<!-- score:begin -->
+
+Planted defects seen:
+
+| sample | defects | itaruby | Sorbet | Rigor | Rigor + sig-gen |
+|---|---:|---:|---:|---:|---:|
+| brew | 203 | 56 | 174 | 7 | 20 |
+| brew-2 | 210 | 51 | 190 | 6 | 20 |
+| mastodon | 177 | 49 | 99 | 7 | 7 |
+| zammad | 170 | 47 | 98 | 5 | 8 |
+
+The same by family, all samples:
+
+| family | defects | itaruby | Sorbet | Rigor | Rigor + sig-gen |
+|---|---:|---:|---:|---:|---:|
+| method | 119 | 3 | 84 | 16 | 25 |
+| constant | 119 | 113 | 115 | 0 | 0 |
+| arg_drop | 118 | 49 | 108 | 1 | 11 |
+| arg_extra | 117 | 38 | 91 | 1 | 10 |
+| literal_core | 118 | 0 | 65 | 1 | 1 |
+| literal_sig | 59 | 0 | 59 | 0 | 0 |
+| nil_guard | 110 | 0 | 39 | 6 | 8 |
+
+Errors on the clean tree, and what reading them said:
+
+| project | tool | errors | read | false | true | undecided |
+|---|---:|---:|---:|---:|---:|---:|
+| brew | itaruby | 0 | 0 | 0 | 0 | 0 |
+| brew | Sorbet | 4 | 4 | 4 | 0 | 0 |
+| brew | Rigor | 531 | 40 | 37 | 0 | 3 |
+| brew | Rigor + sig-gen | 613 | 0 | - | - | - |
+| mastodon | itaruby | 0 | 0 | 0 | 0 | 0 |
+| mastodon | Sorbet | 14694 | 20 | 20 | 0 | 0 |
+| mastodon | Rigor | 22 | 22 | 20 | 2 | 0 |
+| mastodon | Rigor + sig-gen | 32 | 32 | 30 | 2 | 0 |
+| zammad | itaruby | 14 | 14 | 10 | 4 | 0 |
+| zammad | Sorbet | 18175 | 20 | 20 | 0 | 0 |
+| zammad | Rigor | 153 | 40 | 28 | 7 | 5 |
+| zammad | Rigor + sig-gen | 199 | 30 | 25 | 3 | 2 |
+
+Real bugs seen, before their fix:
+
+| repo | bugs | itaruby | Sorbet | Rigor |
+|---|---:|---:|---:|---:|
+| brew | 64 | 0 | 0 | 0 of 16 |
+| rails | 10 | 0 | - | 0 |
+| mastodon | 12 | 2 | - | 0 |
+| discourse | 9 | 1 | - | 0 |
+
+<!-- score:end -->
+
+A cell is `-` when nobody measured it: it is never a miss. "0 of 16" means
+that only 16 rows were measured.
+
+What stands behind each column (`measured/tools.tsv` has the version and the
+configuration of Sorbet and Rigor, per sample):
+
+- **itaruby**: the checker of the commit you are reading, which CI job `ruler`
+  holds to these cells. Its clean-tree errors come from `scripts/public-baseline/`.
+- **Sorbet** 0.6.13544, the version brew pins. On brew it runs as brew runs it,
+  with its config, sigils and RBIs. On mastodon and zammad, which do not use
+  Sorbet, it runs with `--typed=true app lib` and no `sorbet/` directory: no
+  RBI for Rails or for any gem. That is what gives 14694 and 18175 errors, and
+  it is not how a project that adopts Sorbet runs it.
+- **Rigor** 0.5.1 with rbs 4.4.1 and activesupport 8.1.4.1, which its Rails
+  plugins need to load, configured by what `rigor init` writes and
+  suggests for each project, every suggested plugin on (`rigor/*.yml`). The
+  version its release locks, rbs 4.2.0, was measured on the clean trees only:
+  545 errors instead of 531 on brew, 23 instead of 22 on mastodon, 154 instead
+  of 153 on zammad; two of the errors read as false below go away with it.
+- **Rigor + sig-gen**: the same after one `rigor sig-gen --write` on the clean
+  tree.
+
+No gem of the projects was installed, for any tool. Rigor and Sorbet can see
+more, and be wrong less, with them.
+
+### Run it again
 
 ```sh
 cargo build --release --locked --target-dir target
-ruby scripts/bug-replay/measure.rb all             # writes real.tsv, noise.tsv, planted.tsv
-ruby scripts/bug-replay/why.rb                     # writes silence.tsv, from planted.tsv
-ruby scripts/bug-replay/measure.rb all --compare   # a second run must say "same as measured/"
+R=scripts/bug-replay/measure.rb
+ruby $R planted --compare --jobs 3     # itaruby on the four samples: names each defect that changed, exit 3
+ruby $R planted --jobs 3               # the same, and records it
+ruby $R table --since origin/main      # before and after, ready for a pull request
+ruby $R real                           # itaruby on the real bugs
+ruby $R planted --tools sorbet,rigor   # the others run only when named
+ruby scripts/bug-replay/why.rb         # writes silence.tsv, from planted.tsv
 ```
 
-Clones go to `~/.local/share/itaruby/bug-replay/<id>` (`git clone
---filter=blob:none`, brew/rails/mastodon/discourse). Ruby >= 3.4 for
-`mutate.rb` and `why.rb`; Rosetta on Apple silicon for `real`, because the
-Sorbet that brew pinned until 2024 is x86_64 only.
+Clones go to `~/.local/share/itaruby/bug-replay/<id>`: brew, mastodon and
+zammad for `planted` (the pinned commit is enough), and brew, rails, mastodon
+and discourse with their history (`git clone --filter=blob:none`) for `real`.
+Ruby >= 3.4 for `mutate.rb` and `why.rb`; Rosetta on Apple silicon for the
+Sorbet column of `real`, because the versions brew pinned until 2024 are
+x86_64 only.
+
+**Another version of Sorbet or Rigor**: `ruby $R planted --tools rigor --use
+rigor=0.6.0+rbs4.5.0+activesupport8.1.4.1` installs it apart, measures
+every sample and replaces the cells and the version recorded for that tool; the
+old ones stay in git only. With `--compare` it writes nothing and shows what
+would change.
+A new configuration is an edit of `rigor/<project>.yml` followed by the same
+run. The verdicts of `clean-read.tsv` are about the version read: read again
+after a change.
+
+### The gate
+
+CI runs `measure.rb gate --base HEAD^1` on every pull request and on `main`
+(job `ruler` of `gauntlet.yml`), itaruby alone. It compares defect by defect:
+
+- **A drop** is a defect that is a HIT in the table of `main` and is not one
+  now, or is no longer in the sample. It is red until `measured/drops.tsv` has a
+  line for that defect: sample, mutant and the reason. Silence can be the right
+  answer, because the first rule of this project prefers a missed bug to an
+  accusation of correct code; the line says that somebody looked. There is no
+  wildcard. The table of `main` is the base, so writing the table again does not
+  hide a drop.
+- **A reason for a defect that is seen** is red: an old reason would cover the
+  next drop.
+- **A gain, or another text**, needs no reason, but the recorded table must be
+  the measured one: run `ruby scripts/bug-replay/measure.rb planted --jobs 3`,
+  or take the table from the job's `ruler` artifact.
+- An itaruby that breaks, or a base that cannot be read, is an error and never
+  a column of misses.
+
+Clean-tree errors and real bugs are not judged here; the first are the `public`
+job's.
+
+### The files
 
 - `samples/<id>.tsv` — every drawn pair, read and judged BEFORE any checker
   ran: `bug` (Ruby raises NoMethodError, NameError, ArgumentError or
   TypeError) with the faulty line, or `excluded` with the reason. `sample.rb`
   holds the seed. Renames are not eligible: of 20 mastodon `rename` records
   read, 1 was a bug.
-- `mutations/brew.jsonl` — planted defects, 30 per family, drawn from the
-  pinned brew tree by `mutate.rb`; `brew-excluded.tsv` lists the doubtful
-  ones. They correct the bias below.
-- `measured/` — one row per pair and per mutant, both checkers.
-  `real-silence.tsv` is written by hand: `nil` and `require` by family, the
-  rest by reading each site with the probe of `why.rb`.
+- `mutations/<sample>.jsonl` — planted defects, up to 30 per family, drawn by
+  `mutate.rb` from a pinned tree; `<sample>-excluded.tsv` holds the ones left
+  out and why. `samples.tsv` has the seed, the versions that drew each sample
+  and its sha256; `measure.rb` refuses any other file.
+- `measured/planted.tsv` (brew) and `measured/planted-<sample>.tsv`,
+  `measured/real.tsv`, `measured/noise.tsv` — one row per defect or pair.
+- `measured/clean.tsv` and `measured/clean-read.tsv` — errors of Sorbet and
+  Rigor on the clean trees, and the verdict on each error that was read.
+- `measured/real-silence.tsv` is written by hand: `nil` and `require` by
+  family, the rest by reading each site with the probe of `why.rb`.
 
 The brew pairs were mined with `mine.rb <clone> brew --signal message,body
 --since 2021-01-01`.
 
-**The bias of the real pairs.** brew runs Sorbet in CI, so a bug Sorbet
-reports rarely reaches `main`: brew's history is what Sorbet let through.
-The real pairs favour itaruby. The planted defects have no such filter, but
-`literal_sig` is defined by a `sig`, which favours Sorbet, and it raises only
-where sorbet-runtime is on (brew: developers and its own tests). No mutant is
-executed inside brew: that its line raises follows from the family's rule,
-which the selftest executes on a fixture, and from reading each one.
+**A sample is never drawn again to measure.** The draw depends on the Ruby and
+on the prism gem that run `mutate.rb`, not only on the tree and the seed. With
+seed 424242, Ruby 3.4.2 and Ruby 4.0.10 draw two samples of brew that share 158
+of 210 defects, and Ruby 3.4.2 with prism 2.3.0 instead of 1.2.0 draws another
+`method` family from the first seed. Two pull requests once reported 54 and 51
+of 210 on "the second sample", and both were right about different samples.
+The selftest draws a sample again only with the versions that drew it.
 
-### Result of 2026-12-26 (itaruby `51e3cd9`)
+### What it does not prove
 
-Real bugs, HIT at the faulty line:
+- **No planted defect was executed inside its project.** That its line raises
+  follows from the family's rule, which the selftest executes on a fixture. The
+  defects of brew, mastodon and zammad were also read one by one before any
+  checker ran; the 210 of brew-2 were not, so a few of them may not raise. One is known:
+  `nil_guard-10`, where `String#sub` never returns nil. It stays, because the
+  tools had already run when it was read, and no tool reports it.
+- **Planted defects are not the bugs people write.** Equal parts per family is
+  a choice, so a total says how a tool does on this mix, not how many bugs it
+  would stop. `literal_sig` is defined by a `sig`, which favours Sorbet, and it
+  raises only where sorbet-runtime is on (brew: developers and its own tests).
+- **The real pairs favour itaruby and Rigor over Sorbet.** brew runs Sorbet in
+  CI, so a bug Sorbet reports rarely reaches `main`: brew's history is what
+  Sorbet let through.
+- **The constant hits of itaruby are cheap.** They are E0104 warnings, which it
+  also gives on constants of gems that do exist: 15 of 15 read on mastodon and
+  15 of 15 on zammad were false. The table of clean trees counts errors only,
+  so it does not show them. The mastodon hit `HttpLog` is one too.
+- **A `false` verdict is one reader's.** Most errors of the big sets were not
+  read ("read" against "errors"), and the ones read were drawn. For Rigor, 10 of
+  the 28 false on zammad and 2 of the 20 on mastodon are a second report of a
+  nil that already fails on an earlier line.
+- **Rigor's real column misses one thing it saw.** On mastodon `991796172a` it
+  describes the bug exactly, 5 lines below the site; the rule is 3 lines, so
+  the cell is ELSEWHERE and not a hit. itaruby says nothing there. 47 of the 95
+  pairs were measured with Rigor (all of mastodon, discourse and rails, and the
+  `nil` family of brew), on the files each fix touched; the rest is `-`. That
+  column is imported: `measure.rb real` does not run Rigor.
+- **Rigor's cells come from batches**, at most one defect per file, because one
+  run takes minutes. Defects run alone gave the same answer in the 25 cases
+  tried.
+- **No time is compared here.** `measure.rb time` measures itaruby and Sorbet
+  on brew: on 2026-12-26, median of 10 on an Apple M5 at load 3, itaruby
+  `51e3cd9` took 0.99 s and Sorbet 0.28 s.
 
-| repo | bugs | itaruby | Sorbet |
-|---|---:|---:|---:|
-| Homebrew/brew (Sorbet pinned by each revision, 0.5.6274 to 0.6.13749) | 64 | 0 | 0 |
-| mastodon | 12 | 1 | not used there |
-| discourse | 9 | 1 | not used there |
-| rails | 10 | 0 | not used there |
+### Why itaruby is silent
 
-The mastodon hit (`HttpLog`) is an E0104 warning, which itaruby also gives on
-gem constants that do exist; the discourse hit (`raise new RuntimeError`) is
-an E0101.
-
-Planted defects in brew (`d78c194`, Sorbet 0.6.13544):
-
-| family | mutants | itaruby | Sorbet |
-|---|---:|---:|---:|
-| method renamed | 30 | 0 | 24 |
-| constant renamed | 29 | 27 | 29 |
-| argument dropped | 30 | 7 | 28 |
-| argument added | 28 | 5 | 26 |
-| wrong literal, core method | 30 | 0 | 22 |
-| wrong literal, against a sig | 29 | 0 | 29 |
-| nil guard removed | 27 | 0 | 16 |
-| **total** | **203** | **39** | **174** |
-
-No mutant is caught by itaruby and missed by Sorbet.
-
-| | itaruby | Sorbet |
-|---|---:|---:|
-| new diagnostics on fixed code, touched files (brew pairs) | 0 | 0 |
-| diagnostics on the clean brew tree | 118 (5 errors, 113 warnings) | 4 |
-| wall time on brew, median of 10 (Apple M5, load 3) | 0.99 s | 0.28 s |
-
-The 118 are false positives by the ledger in `scripts/public-baseline/`. The
-4 are one spec whose class lives outside the checked directory; itaruby warns
-there too.
-
-Why itaruby was silent on the 164 planted defects it missed
-(`measured/silence.tsv`):
+On the 147 planted defects of the first brew sample it missed
+(`measured/silence.tsv`, written by `why.rb`):
 
 | misses | reason |
 |---:|---|
-| 62 | receiver unknown: project method with no inferred return 16, method parameter 14, block parameter 13, other expression 12, unresolved constant 3, instance variable 2, core return 2 |
-| 28 | project class kept open: class-body block 15, class-body call 6, eval/send 4, external reopening 2, abstract raise 1 |
-| 27 | nil: no nilability diagnostic (25 of the 27 receivers are unknown too) |
-| 24 | core class kept open, because brew reopens it or a gem may |
-| 12 | gem: ancestor unresolved 6, declared without methods 6 |
-| 7 | receiver known, no judgment: brew's sigs are inert 5, arity of calls with keywords 2 |
-| 4 | code the checker never visits |
+| 64 | receiver unknown: project method with no inferred return 17, method parameter 15, other expression 12, block parameter 13, unresolved constant 3, instance variable 2, core return 2 |
+| 27 | nil: no nilability diagnostic (26 of the 27 receivers are unknown too) |
+| 22 | core class kept open, because brew reopens it or a gem may |
+| 20 | project class kept open: class-body block 11, class-body call 4, eval/send 4, abstract raise 1 |
+| 9 | gem: declared without methods 5, ancestor unresolved 4 |
+| 5 | receiver known, no judgment: brew's sigs are inert |
 
-The last row is small here and cheap to fix. itaruby does not visit the body
-of a definition passed to a call (`private def x`, `private_class_method def
-self.x`, `memoize def x`), nor `h[k] ||= v`, `h[k] += v`, `h[k] &&= v`,
-interpolated regexps and backticks, parameter defaults of blocks and lambdas,
-and `break v`.
-
-On the 93 real bugs it missed (`measured/real-silence.tsv`): load order 33
+On the 92 real bugs it missed (`measured/real-silence.tsv`): load order 33
 (the constant exists, its file was not required), nil 32, a value that is not
-a literal 7, receiver unknown 11, other 10.
+a literal 7, receiver unknown 11, other 9.
 
 ## Adding a signal
 

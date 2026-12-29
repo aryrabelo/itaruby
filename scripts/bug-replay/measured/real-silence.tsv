@@ -75,7 +75,6 @@ rails	d2642762885d79b330930ea473357f965a0b5581	arity	receiver unknown: project m
 rails	a31553c3b968cea958e01d3fc9a8d6591838b012	nil	nil: no nilability diagnostic
 rails	f90160c6c1ec457f0b4b01c6fef78146271bc070	arity	caller and definition never compared (.new in another file)
 mastodon	09191dee66461fcec7ab8ed906c89410065529b2	arity	gem: the caller is in a gem
-mastodon	04c566e2e91815923a02943ecaacd0972b3f60cf	arity	gem: ancestor declared without methods
 mastodon	f97a015cf9c7b16f54453e4c121d72587a84bb70	type	receiver unknown: instance variable
 mastodon	45d98959aca118f8f44ca66d7d358354e43c7d4c	nil	nil: no nilability diagnostic
 mastodon	198b59ca3ec45cbf6e73f53e1f39c7204d8a70c9	nil	nil: no nilability diagnostic

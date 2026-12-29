@@ -277,18 +277,6 @@ if out=$(ruby -rjson -ropen3 -e '
 else
   fail "mutate fixture: $out"
 fi
-BREW=${BUG_REPLAY_CLONES:-$HOME/.local/share/itaruby/bug-replay}/measure-worktrees/brew
-PINNED=$(grep '^brew ' "$ROOT/scripts/public-corpora.txt" | cut -d' ' -f3)
-if [[ $(git -C "$BREW" rev-parse HEAD 2>/dev/null) == "$PINNED" ]]; then
-  ruby "$HERE/mutate.rb" draw "$BREW/Library/Homebrew" >"$SCRATCH/redraw.jsonl" 2>/dev/null
-  if cmp -s "$SCRATCH/redraw.jsonl" "$HERE/mutations/brew.jsonl"; then
-    pass 'mutations/brew.jsonl is the draw of the pinned tree'
-  else
-    fail 'mutations/brew.jsonl is not the draw of the pinned tree'
-  fi
-else
-  echo "SKIP mutations/brew.jsonl redraw — $BREW is not at the pinned sha (measure.rb planted leaves it there)"
-fi
 
 say 'measure — a crashed Sorbet is never silence, and line drift is never a new error'
 FAKE=$SCRATCH/clones/sorbet-static/9.9.9/gems/sorbet-static-9.9.9/libexec/sorbet
@@ -311,6 +299,15 @@ drift=$(ruby -r "$HERE/measure.rb" -e '
   a = [Diag.new("a.rb", 3, "k")]
   puts [added(a, [Diag.new("a.rb", 9, "k")]).size, added(a, a + [Diag.new("a.rb", 9, "k")]).map(&:line), added(a, []).size].flatten.join(",")')
 if [[ $drift == 0,9,0 ]]; then pass 'added: drift 0, a second copy counted, a gone one ignored'; else fail "added: $drift"; fi
+
+say 'the ruler — measure.rb on fake checkers, no build needed'
+if "$HERE/selftest-measure.sh"; then pass 'selftest-measure.sh'; else fail 'selftest-measure.sh'; fi
+
+if ruby -r "$HERE/measure.rb" -e 'exit File.read(File.join(HERE, "README.md"))[SCORE] == "\n#{table(nil)}\n"'; then
+  pass 'the score in README.md is the one the files give'
+else
+  fail 'README.md has another score: run measure.rb table --readme'
+fi
 
 say 'summary'
 if [[ $FAILED -eq 0 ]]; then

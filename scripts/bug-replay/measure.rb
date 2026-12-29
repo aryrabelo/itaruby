@@ -332,10 +332,11 @@ def real(only, tools, compare)
   fresh_cells = {}
   noise = []
   ids = only || DRAWS.keys
+  # rails, mastodon and discourse carry no Sorbet setup.
+  run_on = ->(id) { id == 'brew' ? tools : tools - %w[sorbet] }
   ids.each do |id|
     die("no pairs for #{id}") unless DRAWS.key?(id)
-    # rails, mastodon and discourse carry no Sorbet setup.
-    here = id == 'brew' ? tools : tools - %w[sorbet]
+    here = run_on.(id)
     subjects = draw(id).to_h { |r| [r['fix_sha'], r] }
     rows(id).each do |sha, verdict, family, site, _|
       next unless verdict == 'bug'
@@ -364,7 +365,7 @@ def real(only, tools, compare)
   end
   same = record('real.tsv', %w[repo fix_sha family site], tools.flat_map { |t| [t, "#{t}_new"] }, fresh_cells, compare)
   old = measured('noise.tsv').drop(1)
-  kept = old.reject { |r| ids.include?(r[0]) && tools.include?(r[2]) }
+  kept = old.reject { |r| ids.include?(r[0]) && run_on.(r[0]).include?(r[2]) }
   rows = (kept + noise).sort
   (noise - old).each { |r| puts "noise.tsv: new: #{r.join(' ')}" }
   (old - rows).each { |r| puts "noise.tsv: gone: #{r.join(' ')}" }
@@ -633,7 +634,9 @@ def base_cells(rev)
     rows = hashes(parse(base_file(rev, "measured/#{name}")))
     drawn = base_file(rev, "mutations/#{id}.jsonl") or die("the base #{rev} has #{name} and not its sample")
     defects = drawn.lines.to_h { |l| JSON.parse(l).then { |m| [m['id'], m] } }
-    bad = rows.empty? || rows.any? { |r| !r['ita'].to_s.match?(/\A(HIT |ELSEWHERE |MISS\z)/) || !defects.key?(r['mutant']) }
+    left_out = parse(base_file(rev, "mutations/#{id}-excluded.tsv").to_s).map(&:first)
+    # A row missing from the base would be a hit nobody can lose.
+    bad = rows.map { |r| r['mutant'] } != defects.keys - left_out || rows.any? { |r| !r['ita'].to_s.match?(/\A(HIT |ELSEWHERE |MISS\z)/) }
     die("the base #{rev} has an unread #{name}") if bad
     [id, rows.to_h { |r| [r['mutant'], [r['ita'], r['site'], defects[r['mutant']]]] }]
   end

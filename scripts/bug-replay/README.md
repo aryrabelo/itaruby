@@ -153,10 +153,11 @@ Real bugs seen, before their fix:
 A cell is `-` when nobody measured it: it is never a miss. "0 of 16" means
 that only 16 rows were measured.
 
-What stands behind each column (`measured/tools.tsv`, per sample):
+What stands behind each column (`measured/tools.tsv` has the version and the
+configuration of Sorbet and Rigor, per sample):
 
-- **itaruby**: the commit that last wrote the column. Its clean-tree errors
-  come from `scripts/public-baseline/`.
+- **itaruby**: the checker of the commit you are reading, which CI job `ruler`
+  holds to these cells. Its clean-tree errors come from `scripts/public-baseline/`.
 - **Sorbet** 0.6.13544, the version brew pins. On brew it runs as brew runs it,
   with its config, sigils and RBIs. On mastodon and zammad, which do not use
   Sorbet, it runs with `--typed=true app lib` and no `sorbet/` directory: no
@@ -195,8 +196,10 @@ Sorbet column of `real`, because the versions brew pinned until 2024 are
 x86_64 only.
 
 **Another version of Sorbet or Rigor**: `ruby $R planted --tools rigor --use
-rigor=0.6.0+rbs4.5.0+activesupport8.1.4.1` installs it apart, measures every sample and writes the
-new version next to the new cells; `--compare` first shows what would change.
+rigor=0.6.0+rbs4.5.0+activesupport8.1.4.1` installs it apart, measures
+every sample and replaces the cells and the version recorded for that tool; the
+old ones stay in git only. With `--compare` it writes nothing and shows what
+would change.
 A new configuration is an edit of `rigor/<project>.yml` followed by the same
 run. The verdicts of `clean-read.tsv` are about the version read: read again
 after a change.
@@ -258,7 +261,9 @@ The selftest draws a sample again only with the versions that drew it.
 - **No planted defect was executed inside its project.** That its line raises
   follows from the family's rule, which the selftest executes on a fixture. The
   defects of brew, mastodon and zammad were also read one by one before any
-  checker ran; the 210 of brew-2 were not, so a few of them may not raise.
+  checker ran; the 210 of brew-2 were not, so a few of them may not raise. One is known:
+  `nil_guard-10`, where `String#sub` never returns nil. It stays, because the
+  tools had already run when it was read, and no tool reports it.
 - **Planted defects are not the bugs people write.** Equal parts per family is
   a choice, so a total says how a tool does on this mix, not how many bugs it
   would stop. `literal_sig` is defined by a `sig`, which favours Sorbet, and it

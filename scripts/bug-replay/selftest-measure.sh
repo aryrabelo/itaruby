@@ -5,7 +5,7 @@
 set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SCRATCH=${1:-$HOME/Sites/temp-files/$(date +%Y%m%d-%H%M%S)-ruler-selftest}
+SCRATCH=${1:-$HOME/Sites/temp-files/$(date +%Y%m%d-%H%M%S)-ruler-selftest-$$}
 FAILED=0
 fail() { printf 'FAIL %s\n' "$1"; FAILED=1; }
 pass() { printf 'PASS %s\n' "$1"; }
@@ -241,8 +241,15 @@ want 'gate: a base without its table is an error, not "no drop"' 1 'has no plant
 back
 ruby -e 'f = ARGV[0] + "/measured/planted.tsv"; File.write(f, File.read(f).sub("\tita", "\tother"))' "$LAB"
 commit 'unread table'
+git -C "$SCRATCH" tag unread
 back
-lab '' gate --base HEAD
+ruby -e 'f = ARGV[0] + "/measured/planted.tsv"; File.write(f, File.readlines(f).grep_v(/^m-02/).join)' "$LAB"
+commit 'a row short'
+back
+lab blind gate --base HEAD
+want 'gate: a base table with a defect missing is an error, not a drop nobody sees' 1 'has an unread planted.tsv'
+back
+lab '' gate --base unread
 want 'gate: a base table without itaruby is an error' 1 'has an unread planted.tsv'
 back
 ruby -rdigest -e '
@@ -257,7 +264,8 @@ want 'gate: a sample the base does not have is a first measurement, by name' 0 '
 
 # The shipped files.
 if out=$(ruby -r "$HERE/measure.rb" -e '
-  manifest.each { |r| s = sample(r["sample"]); t = measured(s.file); abort "#{s.file} is not its sample" unless t.drop(1).map { |c| c.first(3) } == s.keys
+  manifest.each { |r| s = sample(r["sample"]); t = measured(s.file); abort "#{s.file} has other columns" unless t[0] == %w[mutant family site] + TOOLS
+    abort "#{s.file} is not its sample" unless t.drop(1).map { |c| c.first(3) } == s.keys
     TOOLS.drop(1).each { |tool| tool_row(tool, s) or abort "no version for #{tool} #{s.id}" }
     abort "unread cell in #{s.file}" unless t.drop(1).all? { |c| c.size == t[0].size && c.drop(3).all? { |x| x.match?(/\A(-|MISS|HIT .+|ELSEWHERE .+)\z/) } } }
   puts "#{manifest.size} samples"' 2>&1); then pass "shipped: $out, each with its cells and versions"; else fail "shipped: $out"; fi
@@ -269,6 +277,10 @@ while IFS=$'\t' read -r id repo seed ruby prism skip _; do
   root=$TREES/measure-worktrees/$repo-copy0
   [[ $repo == brew ]] && root=$root/Library/Homebrew
   pin=$(grep "^$repo " "$HERE/../public-corpora.txt" | cut -d' ' -f3)
+  if [[ ! $pin =~ ^[0-9a-f]{40}$ ]]; then
+    fail "redraw of $id: no pin for $repo in public-corpora.txt"
+    continue
+  fi
   if [[ $(ruby -e 'print RUBY_VERSION') != "$ruby" ]] || ! ruby -e 'gem "prism", ARGV[0]' "$prism" 2>/dev/null ||
     [[ $(git -C "$root" rev-parse HEAD 2>/dev/null) != "$pin" ]]; then
     echo "SKIP redraw of $id: needs Ruby $ruby, prism $prism and the pinned tree"

@@ -106,9 +106,7 @@ fi
 ok 'baseline green (every accusing fixture fires, every silent fixture quiet)'
 
 mutant M1 "$CHK" \
-  '        if self.rebindable_block_depth > 0
-            && call.receiver().is_none_or(|r| r.as_self_node().is_some())
-        {
+  '        if self.rebindable_block_depth > 0 && call.receiver().is_none() {
             self.tally_inconclusive(None);
             self.note_unknown_origin(call, UnkOrigin::ProjectRet, None);
             return Ty::Unknown;
@@ -118,16 +116,15 @@ mutant M1 "$CHK" \
   'the Found/arity path stops consulting the guard: `body html` accuses again'
 
 mutant M2 "$CHK" \
-  '        if self.rebindable_block_depth > 0
-            && call.receiver().is_none_or(|r| r.as_self_node().is_some())
-        {' \
+  '        if self.rebindable_block_depth > 0 && call.receiver().is_none() {' \
   '        if self.rebindable_block_depth > 0 {' \
   explicit_receiver_in_a_rebindable_block_still_accuses \
   'the receiver clause is dropped: every call in a rebindable block is silenced, so an explicit `Helper` receiver `instance_eval` cannot change is wrongly softened'
 
 mutant M4 "$CHK" \
-  '            && call.receiver().is_none_or(|r| r.as_self_node().is_some())' \
-  '            && call.receiver().is_none()' \
+  '            Node::SelfNode { .. } if self.rebindable_block_depth > 0 => Ty::Unknown,
+' \
+  '' \
   self_receiver_in_a_rebindable_block_is_never_accused \
   'the ita-slf self-arm is cut: an explicit `self` receiver in a rebindable block accuses again, though `self` IS the rebound object'
 

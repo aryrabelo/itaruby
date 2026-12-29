@@ -50,7 +50,8 @@
 #            the extender reads as a closed surface
 #   CO-J  the def-body bare `eval` arm is cut
 #         -> def_body_eval_opens_the_enclosing_class must fail
-#   CO-K  the rebindable-block guard goes back to receiverless-only
+#   CO-K  `self` in a rebindable block types as the enclosing class again
+#         (since 2026-12-28 that typing, not the guard, covers `self.x`)
 #         -> self_receiver_in_a_rebindable_block_is_never_accused must
 #            fail: `self.x = v` inside a `define_method` block is blamed
 #            on the lexically enclosing class object
@@ -450,7 +451,7 @@ run_suite() {
     --test singleton_track --test singleton_lookup --test dark_singleton \
     --test extended_hook --test rebindable_guard --test gem_reopen_lockfile \
     --test gem_kernel_dsl --test abstract_raise --test module_include_tsig \
-    --test rdoc_directives --test unvisited_code >"$LOG" 2>&1
+    --test rdoc_directives --test unvisited_code --test open_class_arity >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -598,10 +599,11 @@ mutant CO-J "$IDX" \
   'a bare eval in a method body stops opening its class'
 
 mutant CO-K "$CHK" \
-  '            && call.receiver().is_none_or(|r| r.as_self_node().is_some())' \
-  '            && call.receiver().is_none()' \
+  '            Node::SelfNode { .. } if self.rebindable_block_depth > 0 => Ty::Unknown,
+' \
+  '' \
   self_receiver_in_a_rebindable_block_is_never_accused \
-  'the rebindable guard goes back to receiverless-only: explicit self is blamed on the lexical class'
+  'explicit self in a rebindable block is typed as the lexical class, and blamed on it'
 
 mutant CO-L "$DIS" \
   '        "queue_classic" => Some("QC"),' \
@@ -1401,6 +1403,565 @@ mutant CO-PD17 "$CHK" \
             join_envs(env, &[skipped, ran]);' \
   index_write_value_may_not_run \
   'a local only the value writes is always set: false E0101'
+
+# CO-OA*: argument counts against an open class's own `def`, keyword
+# arguments, and whose methods a block in a method body defines. Each
+# mutant's last line says what breaks.
+mutant CO-OA1 "$CHK" \
+  '                    self.check_open_arity(call, (c, false), &name, given, msg_loc);' \
+  '' \
+  open_class_reports_a_wrong_count \
+  'an open class'\''s own instance `def` is not read'
+
+mutant CO-OA2 "$CHK" \
+  '                        self.check_open_arity(call, (c, true), &name, given, msg_loc);' \
+  '' \
+  open_class_reports_a_wrong_count \
+  'an open class'\''s own class method is not read'
+
+mutant CO-OA3 "$CHK" \
+  '            KeywordHash::Unreadable => None,' \
+  '            KeywordHash::Unreadable => Some(positional),' \
+  unread_arguments \
+  '`name => 2` read as a keyword that adds nothing'
+
+mutant CO-OA4 "$CHK" \
+  '            KeywordHash::Symbols if m.rewritten => None,
+' \
+  '' \
+  two_definitions_and_keywords \
+  'the last of two bodies decides whether keywords are taken'
+
+mutant CO-OA5 "$CHK" \
+  'm.keywords.is_empty() && !m.kwrest => Some(positional + 1)' \
+  'm.keywords.is_empty() && !m.kwrest => Some(positional)' \
+  open_class_reports_a_wrong_count \
+  'keywords passed to a method that takes none are not counted'
+
+mutant CO-OA6 "$CHK" \
+  'm.keywords.is_empty() && !m.kwrest => Some' \
+  'm.keywords.is_empty() => Some' \
+  open_class_reports_a_wrong_count \
+  'keywords passed to a `**rest` count as a position'
+
+mutant CO-OA7 "$CHK" \
+  'positional: (!splatted).then_some(pos_args.len())' \
+  'positional: Some(pos_args.len())' \
+  unread_arguments \
+  'a splat counts as nothing'
+
+mutant CO-OA8 "$CHK" \
+  'if !(outside && self.index.answers_missing(c, singleton))' \
+  'if !(outside && false)' \
+  private_with_method_missing \
+  'a private `def` called from outside accused past `method_missing`'
+
+mutant CO-OA10 "$IDX" \
+  '            if self.include_time_code.contains(&a) {
+                return None;
+            }
+            if let' \
+  '            if let' \
+  include_runs_code \
+  'an included hook that redefines the method is ignored'
+
+mutant CO-OA11 "$IDX" \
+  '            if singleton && class.is_module && a != id {
+                continue;
+            }
+            // A prepend' \
+  '            // A prepend' \
+  module_singleton_method \
+  'an included module'\''s own class method answers'
+
+mutant CO-OA12 "$IDX" \
+  '            if class.hides_names() {
+                return None;
+            }
+        }
+        None' \
+  '        }
+        None' \
+  open_class_in_front \
+  'an open class that lacks the name is walked past'
+
+mutant CO-OA13 "$IDX" \
+  'method.file == caller || class.body_files == [method.file]' \
+  'true' \
+  two_unrelated_classes_share_a_path \
+  'one path is one class'
+
+mutant CO-OA14 "$IDX" \
+  'method.file == caller || class.body_files == [method.file]' \
+  'class.body_files == [method.file]' \
+  two_unrelated_classes_share_a_path \
+  'the file that writes the `def` no longer settles it'
+
+mutant CO-OA15 "$IDX" \
+  '    if says_something && !class' \
+  '    if !class' \
+  a_bare_namespace_is_not_a_second_body \
+  'a bare namespace counts as a second body'
+
+mutant CO-OA16 "$IDX" \
+  '            && !method.rewritten
+            && !method.abstract_stub' \
+  '            && !method.abstract_stub' \
+  two_definitions \
+  'one of two bodies is picked'
+
+mutant CO-OA17 "$IDX" \
+  '            && !method.abstract_stub
+            && !class.rewrites' \
+  '            && !class.rewrites' \
+  abstract_stub \
+  'a stub'\''s signature is read as the one that runs'
+
+mutant CO-OA19 "$IDX" \
+  '            && !class.rewrites.spells(name)
+' \
+  '' \
+  macro_names_the_method \
+  '`memoize :tie` is ignored'
+
+mutant CO-OA20 "$IDX" \
+  '&& bare.match_indices(n).any(' \
+  '&& n == bare && bare.match_indices(n).any(' \
+  macro_derives_the_name \
+  'only the exact name is a mention'
+
+mutant CO-OA21 "$IDX" \
+  '            && !self.has_method_added(owner)
+' \
+  '' \
+  method_added \
+  '`method_added` is ignored'
+
+mutant CO-OA24 "$IDX" \
+  '            && !self.family_redefines(owner, name, singleton)
+' \
+  '' \
+  subclass_overrides \
+  'a subclass'\''s `def` is ignored'
+
+mutant CO-OA25 "$IDX" \
+  'filter(|_| !singleton).map(|m| m.class)' \
+  'filter(|_| false).map(|m| m.class)' \
+  includer_overrides \
+  'an includer'\''s `def` is ignored'
+
+mutant CO-OA26 "$IDX" \
+  '                                self.fragments[i].rewrites.names.insert(nested_name);
+' \
+  '' \
+  singleton_definition_in_a_block \
+  'an object'\''s own `def self.x` is forgotten'
+
+mutant CO-OA27 "$IDX" \
+  '        self.fragments[i].rewrites.names.insert(lit.name.clone());
+' \
+  '' \
+  own_singleton_method \
+  'an object'\''s `define_singleton_method` is forgotten'
+
+mutant CO-OA31 "$IDX" \
+  '            frag.rewrites.any = true;
+            frag.body_unreadable' \
+  '            frag.body_unreadable' \
+  class_in_a_block \
+  'a second body inside a block is ignored'
+
+mutant CO-OA32 "$IDX" \
+  '            class.open = true;
+            class.rewrites.any = true;
+            if let' \
+  '            class.open = true;
+            if let' \
+  singleton_class_patch \
+  'an unread patch of the class object is ignored'
+
+mutant CO-OA33 "$IDX" \
+  '    class.open = true;
+    class.rewrites.any = true;
+' \
+  '    class.open = true;
+' \
+  load_hook \
+  'a load hook'\''s block is ignored'
+
+mutant CO-OA34 "$IDX" \
+  '            b"eval" => true,' \
+  '            b"eval" => false,' \
+  bare_eval \
+  'a bare `eval` in the body is ignored'
+
+mutant CO-OA36 "$IDX" \
+  '                None => true,
+            },
+            b"define_method"' \
+  '                None => false,
+            },
+            b"define_method"' \
+  computed_send_name \
+  '`send(name)` in the body is ignored'
+
+mutant CO-OA37 "$IDX" \
+  '                Some(inner) => Self::defines_unread_name_with(inner.as_bytes(), &args[1..]),' \
+  '                Some(_) => false,' \
+  computed_send \
+  '`send(:define_method, name)` is ignored'
+
+mutant CO-OA38 "$IDX" \
+  '            _ if is_definer_name(name) => args
+                .iter()
+                .any(' \
+  '            _ if is_definer_name(name) => args
+                .iter()
+                .take(0)
+                .any(' \
+  computed_alias \
+  '`alias_method(name, :x)` is ignored'
+
+mutant CO-OA39 "$IDX" \
+  '            b"define_method" | b"define_singleton_method" => {
+                args.first().is_none_or(|a| literal_method_name(a).is_none())
+            }
+            _ if' \
+  '            b"define_method" | b"define_singleton_method" => false,
+            _ if' \
+  computed_define_method \
+  'a computed `define_method` is ignored'
+
+mutant CO-OA40 "$IDX" \
+  '            b"instance_methods" | b"public_instance_methods"' \
+  '            b"itself_methods" | b"public_instance_methods"' \
+  own_methods_listed \
+  'a class that lists its own methods is read as naming none'
+
+mutant CO-OA41 "$IDX" \
+  '        if self.blocks > 0 {
+            self.literal' \
+  '        if false {
+            self.literal' \
+  block_defines_the_name \
+  'a `def` in a macro'\''s block is forgotten'
+
+mutant CO-OA42 "$IDX" \
+  '_: &ruby_prism::InterpolatedSymbolNode<'\''pr>) {
+        self.found.any = true;' \
+  '_: &ruby_prism::InterpolatedSymbolNode<'\''pr>) {' \
+  computed_symbol \
+  'a computed symbol is ignored'
+
+mutant CO-OA43 "$IDX" \
+  '    fn visit_string_node(&mut self, node: &ruby_prism::StringNode<'\''pr>) {
+        self.literal(node.unescaped());
+    }
+
+    /// A computed' \
+  '    /// A computed' \
+  constant_lists_the_name \
+  'a name spelled as a string is ignored'
+
+mutant CO-OA47 "$IDX" \
+  '            class.track(singleton).contains_key(name)
+                || class.rewrites.any
+' \
+  '            class.track(singleton).contains_key(name)
+' \
+  subclass_evals \
+  'a subclass'\''s unread body is ignored'
+
+mutant CO-OA48 "$IDX" \
+  '                || class.rewrites.unread_mixin
+                || class.rewrites.spells(name)
+' \
+  '                || class.rewrites.unread_mixin
+' \
+  subclass_macro_names_the_method \
+  'a subclass'\''s `memoize :tie` is ignored'
+
+mutant CO-OA49 "$IDX" \
+  '
+                || self.mixin_may_answer(class, name, singleton)' \
+  '' \
+  unread_include_in_a_subclass \
+  'a subclass'\''s unread include is ignored'
+
+mutant CO-OA50 "$IDX" \
+  'if self.include_time_code.contains(&kid)
+                    || self' \
+  'if self' \
+  subclass_include_runs_code \
+  'a subclass'\''s include hook is ignored'
+
+mutant CO-OA51 "$IDX" \
+  'front.iter().take_while(|&&a| a != owner).any(' \
+  'front.iter().take(1).any(' \
+  subclass_mixin_overrides \
+  'only the subclass'\''s own `def` is looked at'
+
+mutant CO-OA52 "$IDX" \
+  '            if self.elsewhere {
+                return;
+            }
+' \
+  '' \
+  anonymous_class \
+  'a `Class.new` block'\''s `def` is filed on the class around it'
+
+mutant CO-OA53 "$IDX" \
+  '                None if self.elsewhere && self.self_is_the_class && !names_its_target => {}
+' \
+  '' \
+  anonymous_class_methods_stay_its_own \
+  'a `Class.new` block'\''s `attr_accessor` is filed on the class around it'
+
+mutant CO-OA54 "$IDX" \
+  '    is_eval_name(name)
+        || node.receiver().and_then(|r| const_path_str(&r)).is_some_and(' \
+  '    node.receiver().and_then(|r| const_path_str(&r)).is_some_and(' \
+  anonymous_class \
+  'a `def` evaluated on a peer is filed on the class around it'
+
+mutant CO-OA55 "$IDX" \
+  '                if defines_name(&names, name) {
+                    poison_rewritten(method);' \
+  '                if defines_name(&names, name) {
+                    poison_contract(method);' \
+  extended_object \
+  '`object.extend(M)` and `klass.prepend(M)` are ignored'
+
+mutant CO-OA56 "$IDX" \
+  '            self.extended_module_surface(class, name).is_some()
+        } else' \
+  '            false
+        } else' \
+  extended_module_in_front \
+  'an open extended module is walked past'
+
+mutant CO-OA57 "$IDX" \
+  'None if self.elsewhere && self.self_is_the_class && !names_its_target' \
+  'None if self.elsewhere && !names_its_target' \
+  peer_definer_keeps_the_class_open \
+  'a definer run on a peer closes the class around it: false E0101'
+
+mutant CO-OA58 "$IDX" \
+  '        class.singleton_methods.contains_key(name)
+            || extended.any(' \
+  '        extended.any(' \
+  method_added \
+  'the class'\''s own hook is ignored'
+
+mutant CO-OA59 "$IDX" \
+  '            || extended.any(|m| self.ancestors(m).0.iter().any(|&x| self.class(x).methods.contains_key(name)))' \
+  '            || extended.any(|_| false)' \
+  method_added_by_module \
+  'an extended module'\''s hook is ignored'
+
+mutant CO-OA60 "$IDX" \
+  'if singleton { self.class_object_writes(class, "method_missing") }' \
+  'if singleton { class.singleton_methods.contains_key("method_missing") }' \
+  extended_method_missing \
+  'an extended module'\''s `method_missing` is ignored'
+
+mutant CO-OA63 "$IDX" \
+  '                        || body_text.contains("prepend")
+' \
+  '' \
+  prepend_later \
+  'the prefilter drops the body that prepends'
+
+mutant CO-OA64 "$IDX" \
+  '                        || body_text.contains("extend")
+' \
+  '' \
+  extend_on_a_subclass \
+  'the prefilter drops the body that extends'
+
+mutant CO-OA65 "$IDX" \
+  'filter(|a| !Self::only_names(a))' \
+  'filter(|_| true)' \
+  open_class_reports_a_wrong_count \
+  '`private :plain` counts as a macro that may replace `plain`'
+
+mutant CO-OA66 "$IDX" \
+  'filter(|a| !Self::only_names(a))' \
+  'filter(|_| false)' \
+  private_macro_names_the_method \
+  '`private loosen(:tie)` is not read'
+
+mutant CO-OA67 "$IDX" \
+  '                b"alias_method" => aliases(),
+' \
+  '' \
+  open_class_reports_a_wrong_count \
+  '`alias_method :string, :tie` counts as a macro that may replace `tie`'
+
+mutant CO-OA68 "$IDX" \
+  'self.blocks == 0 && first.is_some_and' \
+  'first.is_some_and' \
+  alias_method_in_a_block \
+  'an `alias_method` in a macro'\''s block is not read'
+
+mutant CO-OA69 "$IDX" \
+  'first.is_some_and(|a| a.as_symbol_node().is_some()) &&' \
+  'first.is_some() &&' \
+  alias_method_string \
+  '`alias_method '\''tie'\'', :loose` is not read'
+
+mutant CO-OA70 "$IDX" \
+  '        if self.blocks > 0 || node.new_name().as_symbol_node().is_none() {' \
+  '        if true {' \
+  open_class_reports_a_wrong_count \
+  '`alias twine tie` counts as a macro that may replace `tie`'
+
+mutant CO-OA71 "$IDX" \
+  '        if self.blocks > 0 || node.new_name().as_symbol_node().is_none() {' \
+  '        if node.new_name().as_symbol_node().is_none() {' \
+  alias_in_a_block \
+  'an `alias` in a macro'\''s block is not read'
+
+mutant CO-OA72 "$IDX" \
+  '        if self.blocks > 0 || node.new_name().as_symbol_node().is_none() {' \
+  '        if self.blocks > 0 {' \
+  computed_alias_keyword \
+  'an alias with a computed name is not read'
+
+mutant CO-OA73 "$IDX" \
+  '            if let Some(block) = node.block() {
+                self.visit(&block);
+            }
+            return;' \
+  '            return;' \
+  filter_block_defines_the_name \
+  'the block of a known macro is not read'
+
+mutant CO-OA74 "$IDX" \
+  '            && !class.rewrites.any
+            && !class.rewrites.remixes
+' \
+  '            && !class.rewrites.remixes
+' \
+  bare_eval \
+  'a body nobody can read is ignored'
+
+mutant CO-OA75 "$IDX" \
+  '            && !class.rewrites.any
+            && !class.rewrites.remixes
+' \
+  '            && !class.rewrites.any
+' \
+  extend_later \
+  'a method body that mixes into `self` is ignored'
+
+mutant CO-OA76 "$IDX" \
+  '            && !self.inherited_code_rewrites(owner, name)
+' \
+  '' \
+  project_macro_defines_the_method \
+  'a project macro that names the method is ignored'
+
+mutant CO-OA77 "$IDX" \
+  'class.rewrites.remixes || class.rewrites.names.contains(name)' \
+  'class.rewrites.names.contains(name)' \
+  project_macro_prepends \
+  'a project macro that prepends is ignored'
+
+mutant CO-OA78 "$IDX" \
+  '            (a != id && rewrites(class))
+                || class
+' \
+  '            class
+' \
+  inherited_macro_defines_the_method \
+  'a superclass'\''s macro is ignored'
+
+mutant CO-OA79 "$IDX" \
+  '                    || self.inherited_code_rewrites(kid, name)
+' \
+  '' \
+  subclass_macro_defines_the_method \
+  'a subclass'\''s macro is ignored'
+
+mutant CO-OA80 "$IDX" \
+  '                || class.rewrites.unread_mixin
+' \
+  '' \
+  subclass_send_include \
+  'a subclass'\''s unfiled include is ignored'
+
+mutant CO-OA81 "$IDX" \
+  '        self.note_unfiled_mixin(node);
+' \
+  '' \
+  send_prepend_in_the_body \
+  'an unfiled mixin in the class body is ignored'
+
+mutant CO-OA82 "$IDX" \
+  '        if call == MixinCall::Prepend {' \
+  '        if false {' \
+  computed_prepend \
+  'an unfiled `prepend` is taken for an `include`'
+
+mutant CO-OA83 "$IDX" \
+  '        b"prepend" => Some((MixinCall::Prepend, args)),
+' \
+  '' \
+  prepend_later \
+  'a `prepend` is not a mixin'
+
+mutant CO-OA84 "$IDX" \
+  '        b"extend" => Some((MixinCall::Extend, args)),
+' \
+  '' \
+  extend_later \
+  'an `extend` is not a mixin'
+
+mutant CO-OA85 "$IDX" \
+  '            Some(inner) => mixin_of(inner.as_bytes(), &args[1..]),' \
+  '            Some(_) => None,' \
+  send_extend_later \
+  '`send(:extend, M)` is not a mixin'
+
+mutant CO-OA86 "$IDX" \
+  '(args.len() > 1).then_some' \
+  'false.then_some' \
+  computed_send_later \
+  '`send(name, M)` on `self` is not read'
+
+mutant CO-OA87 "$IDX" \
+  'call != MixinCall::Include || self_is_the_class || modules' \
+  'call != MixinCall::Include || modules' \
+  include_on_a_subclass \
+  'a class method'\''s `include(mod)` is not read'
+
+mutant CO-OA88 "$IDX" \
+  '|| self_is_the_class || modules.iter().any(|m| const_path_str(m).is_some())' \
+  '|| self_is_the_class' \
+  singleton_include_later \
+  'an `include` in an instance'\''s singleton class is not read'
+
+mutant CO-OA89 "$IDX" \
+  '                        || body_text.contains("include")
+' \
+  '' \
+  include_on_a_subclass \
+  'the prefilter drops the body that includes'
+
+mutant CO-OA90 "$IDX" \
+  '                        || body_text.contains("send")
+' \
+  '' \
+  computed_send_later \
+  'the prefilter drops the body that sends'
+
+mutant CO-OA91 "$IDX" \
+  '            None if names_a_setter(&args[0]) => None,
+' \
+  '' \
+  a_computed_setter_is_no_mixin \
+  '`send(:"#{name}=", value)` is taken for a mixin'
 
 echo
 if (( fail )); then

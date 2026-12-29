@@ -26,6 +26,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conditional or computed prop, its own `initialize` or `new`, a reopening,
   a prop added from outside). None of these checks looks at the protected
   body of a `begin`/`rescue`.
+- A call with the wrong number of arguments reports E0102 in two more cases:
+  - the method is written in a class the checker otherwise leaves alone,
+    because its body calls a macro (`option :color`). It stays silent when
+    something in the project may replace the method: `memoize :h`, a second
+    definition, `prepend`, `method_added`, `eval`, a macro of the project
+    that defines it, a subclass that overrides it. A gem macro that replaces a method without naming it cannot be seen.
+  - the call passes keywords (`hang(height: 1)` against
+    `def hang(rope, height: 1)`). `**opts` and computed keys are not counted.
+    A method that takes no keywords receives them as one more argument, as
+    in Ruby.
 - `values` on a `T::Enum` is an Array, so an unknown method on it reports
   E0101 where core receivers are checked.
 
@@ -39,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixed slice of the project.
 
 ### Fixed
+- A method written in a `Class.new { ... }` or `instance_eval { ... }` block
+  inside a method body is no longer taken for one of the class around it. It
+  could replace the class's own method and make a correct call an E0102.
+- `self` kept in a local inside a block that may run on another object
+  (`me = self`) is no longer typed as the class around the block.
 - Constants that exist only at runtime no longer report E0104 (issue #6).
   Homebrew/brew goes from 118 diagnostics to 6; zammad loses 25, mastodon 13
   and discourse 1, all false, and nothing is new on any public corpus. A

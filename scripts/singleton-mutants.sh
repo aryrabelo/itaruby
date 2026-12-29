@@ -370,12 +370,12 @@ mutant MUT-Q "$IDX" \
   'the bare-call tail consult is cut: the bare raise goes back to conclusive NotFound and lands in the residue bucket — a prospective FALSE E0101 the inventory existed to kill'
 
 mutant MUT-R "$CHK" \
-  '                        let verdict = if kernel_bare_call_method(&name) {
-                            DarkVerdict::KnownTail
-                        } else {' \
-  '                        let verdict = if false && kernel_bare_call_method(&name) {
-                            DarkVerdict::KnownTail
-                        } else {' \
+  '                            let verdict = if kernel_bare_call_method(&name) {
+                                DarkVerdict::KnownTail
+                            } else {' \
+  '                            let verdict = if false && kernel_bare_call_method(&name) {
+                                DarkVerdict::KnownTail
+                            } else {' \
   kernel_tail_raise_buckets_known_tail_and_still_silent \
   'the census KnownTail LABEL is cut: the raise still softens (silence preserved) but the JSONL reads the unattributable open(inconclusive_no_blocker) again — the audit trail is the thing that broke'
 

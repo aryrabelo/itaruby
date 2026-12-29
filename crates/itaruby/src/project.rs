@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use itaruby_semantic::{path_is_ignored, project_root, sorbet_ignore_entries, ITAIGNORE};
+use itaruby_semantic::{path_is_ignored, project_root, project_walk, sorbet_ignore_entries, ITAIGNORE};
 
 /// The files of one run, each spelled the way the report prints it.
 #[derive(Default)]
@@ -151,7 +151,8 @@ fn join(base: &Path, rel: &Path) -> PathBuf {
 /// `.gitignore`-aware walk (via `ignore::WalkBuilder`) for `.rb` files.
 /// H4: a file `<root>/sorbet/config` ignores goes to `ignored`, never
 /// dropped and never checked. `project` is `false` for a path that stands
-/// alone: `.itaignore` says what a project leaves out.
+/// alone: `.itaignore` says what a project leaves out, and what is asked
+/// for by name is never ignored.
 fn walk(root: &Path, project: bool) -> Walk {
     let mut out = Walk { files: Vec::new(), ignored: Vec::new() };
     let is_rb = |path: &Path| path.extension().is_some_and(|ext| ext == "rb");
@@ -162,10 +163,7 @@ fn walk(root: &Path, project: bool) -> Walk {
         return out;
     }
     let ignore_list = sorbet_ignore_entries(root);
-    let mut builder = ignore::WalkBuilder::new(root);
-    if project {
-        builder.add_custom_ignore_filename(ITAIGNORE);
-    }
+    let builder = if project { project_walk(root) } else { ignore::WalkBuilder::new(root) };
     for entry in builder.build().filter_map(Result::ok) {
         if !entry.file_type().is_some_and(|t| t.is_file()) || !is_rb(entry.path()) {
             continue;

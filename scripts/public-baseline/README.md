@@ -958,6 +958,13 @@ mastodon and brew are unmoved. **TRUE POSITIVES lost: 0**; no error line
 moved. Each `sort -u` set equals the fresh output of the release binary,
 line by line.
 
+## Regeneration 2026-12-28 — two new JSON fields
+
+`--format=json` now writes `suggestion` and `defined_at` when it knows them.
+No line came or went: with the two fields removed, each file is the one it
+replaces, line by line. A `suggestion` is the closest name by spelling. It is
+not audited here, and it is not a claim that the name is the right one.
+
 ## Regeneration 2026-12-28 — a reopened Ruby module keeps its own methods
 
 `module X` naming a core or stdlib module now counts as a reopening, as

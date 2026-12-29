@@ -400,7 +400,7 @@ winning on both.
   `testdata/` and `scripts/navfixture/` carry a `.itaignore`, because each
   fixture is a project of its own; a new fixture tree checked by path needs
   one too. No format may hide an error the exit code counts. Proof:
-  `project_index_cli`, `agent_format`, mutants PI-A..PI-M in
+  `project_index_cli`, `agent_format`, mutants PI-A..PI-N in
   `scripts/ignore-indexing-mutants.sh`.
 - What ANY supported Ruby (3.3, 3.4, 4.0) accepts is never accused
   (2026-12-28, binding): the checker does not know which one a project

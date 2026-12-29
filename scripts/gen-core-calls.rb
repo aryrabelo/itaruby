@@ -30,27 +30,25 @@ ARGS = [
 BLOCKS = ["", " { |x| x }", " { |x, y| [x, y] }", " { true }"].freeze
 RESULTS = [Integer, Float, String, Symbol, Array, Hash, NilClass, TrueClass, FalseClass].freeze
 IDENTIFIER = /\A[a-z_]\w*[?!]?\z/i
-OPERATOR = %r{\A(?:[-+*/%]|\*\*|<=>|==|===|!=|<|<=|>|>=|<<|=~|&|\|)\z}
+UNARY = { "!" => "!", "~" => "~", "-@" => "-", "+@" => "+" }.freeze
+KEYWORDS = /\A\w+: /
 
-# Methods that act outside the call: on the process, the terminal, the object
-# space, or for as long as they like.
+# Methods that print, run any other method by name, change the literal's
+# class for the rest of this script, or never end.
 SKIPPED = %i[
-  exit exit! abort fork exec system spawn sleep gets readline readlines binding instance_eval instance_exec send __send__ public_send
-  then yield_self tap loop trap at_exit syscall select test open eval require require_relative load autoload freeze taint untaint
-  pp p puts print putc printf display method singleton_method public_method define_singleton_method instance_variable_set
-  remove_instance_variable extend raise fail throw catch callcc srand rand warn caller caller_locations set_trace_func trace_var
-  untrace_var proc lambda object_id __id__ hash inspect cycle permutation combination repeated_permutation repeated_combination product
-  step upto downto times each_entry lazy to_enum enum_for encode encode! force_encoding unpack unpack1 crypt
+  display send __send__ public_send instance_eval instance_exec define_singleton_method extend instance_variable_set
+  remove_instance_variable cycle step
 ].freeze
 
+# The call as a program writes it; nil for a shape Ruby has no syntax for.
 def spell(receiver, name, args, block)
-  if name.match?(IDENTIFIER)
-    "#{receiver}.#{name}#{"(#{args.join(", ")})" unless args.empty?}#{block}"
-  elsif name == "[]" && block.empty? && args.any?
-    "#{receiver}[#{args.join(", ")}]"
-  elsif name.match?(OPERATOR) && args.size == 1 && block.empty? && !args[0].match?(/\A\w+: /)
-    "#{receiver} #{name} #{args[0]}"
-  end
+  return "#{receiver}.#{name}#{"(#{args.join(", ")})" unless args.empty?}#{block}" if name.match?(IDENTIFIER)
+  return unless block.empty? && args.none?(KEYWORDS)
+  return ("#{UNARY[name]}(#{receiver})" if UNARY.key?(name)) if args.empty?
+  return "#{receiver}[#{args.join(", ")}]" if name == "[]"
+  return ("#{receiver}[#{args[..-2].join(", ")}] = #{args.last}" if args.size > 1) if name == "[]="
+
+  "#{receiver} #{name} #{args[0]}" if args.size == 1 && !UNARY.key?(name)
 end
 
 def argument_lists

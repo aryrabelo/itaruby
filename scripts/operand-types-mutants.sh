@@ -30,7 +30,7 @@
 #            onto `core_ops_unpolluted`, which replaced E0108's two
 #            blanket reads; M13/M17..M26's controls moved to
 #            `core_conclusive.rs` with the fields they read)
-#   M48..M54 the core calls a real Ruby accepts (`tests/core_calls.txt`):
+#   M48..M55 the core calls a real Ruby accepts (`tests/core_calls.txt`):
 #            each widened arity, the 4.0-only inventory line, and the
 #            standard library's names in a world closed without a lock
 # M8..M12 were round 3's refinement mutants, written against the arm in
@@ -66,6 +66,10 @@ cp "$CHK" "$BAK_CHK"
 cp "$IDX" "$BAK_IDX"
 cp "$CORE" "$BAK_CORE"
 cp "$INV" "$BAK_INV"
+for pair in "$CHK $BAK_CHK" "$IDX $BAK_IDX" "$CORE $BAK_CORE" "$INV $BAK_INV"; do
+  read -r source backup <<<"$pair"
+  cmp -s "$source" "$backup" || { echo "ABORT: backup of $source failed; nothing was mutated"; exit 1; }
+done
 restore() { cp "$BAK_CHK" "$CHK"; cp "$BAK_IDX" "$IDX"; cp "$BAK_CORE" "$CORE"; cp "$BAK_INV" "$INV"; }
 trap restore EXIT
 
@@ -563,6 +567,12 @@ mutant M54 "$CHK" \
   a_stdlib_core_extension_proves_no_contradiction \
   'a project class with its own `to_json` is not the only object that answers it'
 
+mutant M55 "$CORE" \
+  '        "to_s" | "inspect" => Some(m(0, Some(1), Str)),' \
+  '        "to_s" => Some(m(0, Some(1), Str)),' \
+  every_core_call_ruby_accepts_stays_silent \
+  '`7.inspect(2)` is `7.to_s(2)`; without its own entry it falls to Object#inspect'
+
 echo '--- restore and prove the shipped source is byte-identical'
 restore
 cmp -s "$CHK" "$BAK_CHK" && ok 'check.rs restored byte-identical' || bad 'check.rs NOT restored'
@@ -579,4 +589,4 @@ trap - EXIT
 rm -f "$BAK_CHK" "$BAK_IDX" "$BAK_CORE" "$BAK_INV"
 
 if (( fail )); then echo 'RESULT: FAIL (operand-types mutants)'; exit 1; fi
-echo 'RESULT: PASS (operand-types mutants — 49 mutants, each accused by a named control)'
+echo 'RESULT: PASS (operand-types mutants — 50 mutants, each accused by a named control)'

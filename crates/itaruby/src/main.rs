@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -86,7 +87,7 @@ fn load_location(cmd: &str, arg: &str) -> Result<(Db, SourceFile, usize), String
         .ok_or_else(|| format!("invalid location `{arg}`, expected <path>:<line>:<col> (1-based)"))?;
     let path = std::fs::canonicalize(path).map_err(|err| format!("cannot read {path}: {err}"))?;
     let mut project = Project::load(std::slice::from_ref(&path));
-    if project.partial {
+    if project.files.iter().any(|file| file.partial) {
         project = Project::load(&[path.parent().unwrap_or(&path).to_path_buf()]);
     }
     for note in &project.notes {
@@ -471,7 +472,7 @@ fn run_check(args: &[String]) -> ExitCode {
         agent: flags.format_agent,
         json: flags.format_json,
         dark: flags.dark.is_some(),
-        partial,
+        partial: &partial,
     };
     // The index needs every file's definitions and one worker builds it
     // while the others wait, so they are read here, on all of them.
@@ -609,8 +610,8 @@ struct Loaded {
     /// The requested ones, `db/schema.rb` left out: it declares.
     to_check: Vec<SourceFile>,
     discovered: DiscoveredSources,
-    /// `Project::partial`.
-    partial: bool,
+    /// `IndexedFile::partial`.
+    partial: HashSet<PathBuf>,
 }
 
 /// Load the project around the given paths into a fresh salsa db
@@ -626,7 +627,7 @@ fn build_project(paths: &[PathBuf]) -> Loaded {
     let mut db = Db::new();
     let discovered = wire_declaration_sources(&mut db, &project.roots);
     let mut rb_files: Vec<PathBuf> = project.files.iter().map(|file| file.path.clone()).collect();
-    let mut declarations: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    let mut declarations: HashSet<PathBuf> = HashSet::new();
     for schema in &discovered.declarations_only {
         if let Some(path) = project.spelled(schema) {
             declarations.insert(path.to_path_buf());
@@ -655,7 +656,7 @@ fn build_project(paths: &[PathBuf]) -> Loaded {
     // H4: `--ignore`d files are read, never checked — suppression-only
     // evidence (see `IgnoredFiles`). Absent when nothing matched, so a
     // project without `sorbet/config` takes the exact old code path.
-    let checked: std::collections::HashSet<&PathBuf> = rb_files.iter().collect();
+    let checked: HashSet<&PathBuf> = rb_files.iter().collect();
     let mut ignored_files = project.ignored;
     ignored_files.retain(|p| !checked.contains(p));
     let ignored: Vec<SourceFile> = ignored_files
@@ -673,7 +674,8 @@ fn build_project(paths: &[PathBuf]) -> Loaded {
     let loaded: Vec<PathBuf> = sources.iter().map(|file| file.path(&db).clone()).collect();
     wire_closed_world(&db, &project.roots, &loaded);
 
-    Loaded { db, sources, to_check, discovered, partial: project.partial }
+    let partial = project.files.into_iter().filter(|file| file.partial).map(|file| file.path).collect();
+    Loaded { db, sources, to_check, discovered, partial }
 }
 
 /// One owned diagnostics vec whichever mode the run uses: the tracked
@@ -733,14 +735,14 @@ fn render_dark_records(
 
 /// How a run renders its diagnostics. `--format=` carries one value, so
 /// `agent` and `json` exclude each other.
-struct Render {
+struct Render<'a> {
     agent: bool,
     json: bool,
     dark: bool,
-    /// The index may lack the constant a name really means, so the closest
-    /// one it does have is no suggestion: `Fatura`, correct and defined in
-    /// `app/models`, was answered with "did you mean `Future`?".
-    partial: bool,
+    /// Files whose index may lack the constant a name really means, so the
+    /// closest one it does have is no suggestion: `Fatura`, correct and
+    /// defined in `app/models`, was answered with "did you mean `Future`?".
+    partial: &'a HashSet<PathBuf>,
 }
 
 /// One checked file, rendered.
@@ -774,7 +776,7 @@ fn check_and_print(db: &Db, file: SourceFile, render: &Render) -> FileReport {
     let (mut diags, dark_recs) = fetch_diagnostics(db, file, render.dark);
     report.dark = render_dark_records(db, file, &index, text, &dark_recs);
     let out = &mut report.lines;
-    if render.partial {
+    if render.partial.contains(file.path(db)) {
         diags.iter_mut().filter(|d| d.code == "E0104").for_each(|d| d.suggestion = None);
     }
     for diag in &diags {

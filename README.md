@@ -129,8 +129,13 @@ around it: the nearest directory, going up, with a `Gemfile`, a
 project. The home directory is never taken for a project from below.
 
 With no project around the path, or when git ignores it, only the files under
-it are read (for `definition` and `hover`, the files beside it). stderr says
-so, and unknown constants come without a suggested name.
+it are read (for `definition` and `hover`, the files beside it). When there
+are Ruby files there, stderr says so, and their unknown constants come
+without a suggested name.
+
+Paths given together are read together, even from different projects: a name
+one of them defines counts as defined for all. Run `ita check` once per
+project to keep them apart.
 
 To keep a tree of fixtures out of the project, name it in a `.itaignore`
 file (`.gitignore` syntax), or put a `.itaignore` holding `*` inside it.

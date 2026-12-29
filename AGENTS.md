@@ -396,13 +396,15 @@ winning on both.
   at any height, never the home directory from below). A part of a project
   says exactly what the whole says about that part. A path the project's own
   walk does not reach (git-ignored, hidden) or with no project stands alone:
-  stderr says the index is partial and E0104 suggests nothing. A path left
-  out by `.itaignore` stands alone too, by its owner's word, so nothing is
-  said.
-  `testdata/` and `scripts/navfixture/` carry a `.itaignore`, because each
-  fixture is a project of its own; a new fixture tree checked by path needs
-  one too. No format may hide an error the exit code counts. Proof:
-  `project_index_cli`, `agent_format`, mutants PI-A..PI-O in
+  stderr says the index is partial and E0104 suggests nothing in its files.
+  A path left out by `.itaignore` stands alone too, by its owner's word, so
+  nothing is said, even where git ignores it as well.
+  `testdata/` and `scripts/navfixture/` carry a `.itaignore`, which keeps
+  their programs out of this repository's index; a new fixture tree checked
+  by path needs one too, and so does one a script copies elsewhere
+  (`testdata/gauntlet_inference/`). Paths given together share one index.
+  No format may hide an error the exit code counts. Proof:
+  `project_index_cli`, `agent_format`, mutants PI-A..PI-S in
   `scripts/ignore-indexing-mutants.sh`.
 - What ANY supported Ruby (3.3, 3.4, 4.0) accepts is never accused
   (2026-12-28, binding): the checker does not know which one a project

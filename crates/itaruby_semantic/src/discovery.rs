@@ -264,7 +264,7 @@ fn project_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
 
 /// Names what is no part of the project though git tracks it, in
 /// `.gitignore` syntax: fixture trees whose programs contradict each other.
-pub const ITAIGNORE: &str = ".itaignore";
+const ITAIGNORE: &str = ".itaignore";
 
 /// The walk that finds a project's files: `.gitignore`, and `.itaignore`
 /// from `root` down. One above `root` speaks for the project around it: a
@@ -272,12 +272,35 @@ pub const ITAIGNORE: &str = ".itaignore";
 /// out.
 pub fn project_walk(root: &Path) -> ignore::WalkBuilder {
     let mut walk = ignore::WalkBuilder::new(root);
-    let left_out = std::fs::canonicalize(root)
+    let one_above = std::fs::canonicalize(root)
         .is_ok_and(|root| root.ancestors().skip(1).any(|dir| dir.join(ITAIGNORE).is_file()));
-    if !left_out {
+    if one_above {
+        // The walker would read that one too, and its only switch against it
+        // also turns off the `.gitignore`s above.
+        let top = root.to_path_buf();
+        walk.filter_entry(move |entry| !itaignored(entry.path(), &top));
+    } else {
         walk.add_custom_ignore_filename(ITAIGNORE);
     }
     walk
+}
+
+/// Does an `.itaignore` from `root` down leave `path` out? The nearest one
+/// with a word on it decides, as with `.gitignore`.
+pub fn itaignored(path: &Path, root: &Path) -> bool {
+    path.ancestors()
+        .skip(1)
+        .take_while(|dir| dir.starts_with(root))
+        .map(|dir| dir.join(ITAIGNORE))
+        .filter(|file| file.is_file())
+        .find_map(|file| {
+            let (rules, _) = ignore::gitignore::Gitignore::new(file);
+            match rules.matched_path_or_any_parents(path, path.is_dir()) {
+                ignore::Match::None => None,
+                word => Some(word.is_ignore()),
+            }
+        })
+        .unwrap_or(false)
 }
 
 /// The project `path` (resolved) belongs to: the nearest directory holding

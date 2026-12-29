@@ -218,6 +218,56 @@ fn an_itaignore_inside_the_fixtures_does_not_hide_them_from_their_own_check() {
     assert_eq!(stderr(&out), "");
 }
 
+/// The owner's word holds where git ignores the tree as well: a copy of the
+/// fixtures under `target/` is read alone, and nothing is warned of.
+#[test]
+fn an_itaignored_copy_under_a_git_ignored_directory_warns_of_nothing() {
+    let tree = Tree::app("itaignore-copy");
+    tree.put(".gitignore", "target/\n");
+    tree.put("target/copy/.itaignore", "*\n");
+    tree.put("target/copy/a/uso.rb", "Fatura.new.parcelas\n");
+    for path in ["target/copy", "target/copy/a", "target/copy/a/uso.rb"] {
+        let out = tree.ita(&["check", path]);
+        assert!(stdout(&out).contains("unresolved constant `Fatura`"), "{path}: got:\n{}", stdout(&out));
+        assert_eq!(stderr(&out), "", "{path}");
+    }
+}
+
+/// Its own `.itaignore` still speaks, and so does the `.gitignore` above.
+#[test]
+fn a_project_inside_an_itaignored_tree_keeps_its_own_itaignore() {
+    let tree = Tree::app("itaignore-both");
+    tree.put(".gitignore", "tmp/\n");
+    tree.put("fixtures/.itaignore", "*\n");
+    tree.put("fixtures/loja/Gemfile", "");
+    tree.put("fixtures/loja/.itaignore", "exemplos/\n");
+    tree.put("fixtures/loja/fatura.rb", FATURA);
+    tree.put("fixtures/loja/cobranca.rb", COBRANCA);
+    tree.put("fixtures/loja/exemplos/fatura.rb", "class Fatura\n  def parcela(n) = n\nend\n");
+    tree.put("fixtures/loja/tmp/fatura.rb", "class Fatura\n  def parcela(n) = n\nend\n");
+    for (dir, path) in
+        [(".", "fixtures/loja"), (".", "fixtures/loja/cobranca.rb"), ("fixtures/loja", "."), ("fixtures/loja", "./")]
+    {
+        let out = tree.ita_in(dir, &["check", path]);
+        assert!(stdout(&out).contains("undefined method `parcela`"), "{dir} {path}: got:\n{}", stdout(&out));
+    }
+}
+
+/// A path read without its project does not cost the suggestions of a
+/// project that was read whole.
+#[test]
+fn only_the_partial_path_loses_its_suggestions() {
+    let files = [("solto/uso.rb", "Fatura\n"), ("loja/uso.rb", "Fatura\n"), ("loja/futura.rb", FUTURA)];
+    let tree = Tree::new("half-partial", &files);
+    std::fs::create_dir(tree.0.join("loja/.git")).unwrap();
+    for order in [["loja", "solto"], ["solto", "loja"]] {
+        let found = json_lines(&tree.ita(&["check", "--format=json", order[0], order[1]]));
+        let offered: Vec<_> =
+            found.iter().map(|d| (d["path"].as_str().unwrap(), d.get("suggestion").is_some())).collect();
+        assert_eq!(offered, [("loja/uso.rb", true), ("solto/uso.rb", false)], "{order:?}");
+    }
+}
+
 /// A project kept among fixtures is whole when it is the one checked.
 #[test]
 fn a_project_inside_an_itaignored_tree_is_read() {

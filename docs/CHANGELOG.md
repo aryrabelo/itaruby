@@ -7,9 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
-- `ita check` on one file or directory reads the whole project (the nearest
-  directory with a `Gemfile`, `Gemfile.lock` or `.git`) and reports only what
-  was asked. Before, a file checked alone missed the misspelled call and
+- `ita check` on one file or directory of a project reads the whole project
+  (the nearest directory with a `Gemfile`, `Gemfile.lock` or `.git`) and
+  reports only what was asked. A path git ignores is still read alone, and
+  stderr says so. Before, a file checked alone missed the misspelled call and
   reported the project's own constants as unresolved.
 - `ita definition` and `ita hover` find a definition in another directory of
   the project. They answered `unknown`.

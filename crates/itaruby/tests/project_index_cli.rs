@@ -209,6 +209,19 @@ fn an_itaignore_inside_the_fixtures_does_not_hide_them_from_their_own_check() {
     assert!(stdout(&tree.ita(&["check", "fixtures"])).contains("undefined method `parcelas`"));
 }
 
+/// A project kept among fixtures is whole when it is the one checked.
+#[test]
+fn a_project_inside_an_itaignored_tree_is_read() {
+    let tree = Tree::app("itaignore-above");
+    tree.put("fixtures/.itaignore", "*\n");
+    tree.put("fixtures/loja/Gemfile", "");
+    tree.put("fixtures/loja/fatura.rb", FATURA);
+    tree.put("fixtures/loja/cobranca.rb", COBRANCA);
+    for path in ["fixtures/loja", "fixtures/loja/cobranca.rb"] {
+        assert!(stdout(&tree.ita(&["check", path])).contains("undefined method `parcela`"), "{path}");
+    }
+}
+
 /// The project's `--ignore` holds for a part of it, and is said.
 #[test]
 fn a_part_sorbet_ignores_is_not_checked_and_says_so() {

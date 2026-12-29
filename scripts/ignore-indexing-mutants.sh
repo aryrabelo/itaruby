@@ -316,11 +316,15 @@ mutant PI-D "$PRJ" \
   a_git_ignored_path_stands_alone \
   'a git-ignored path is looked up in a project that does not hold it: checked nothing, exit 0'
 
+mutant PI-N "$DIS" \
+  '    if !left_out {' \
+  '    if !left_out || true {' \
+  a_project_inside_an_itaignored_tree_is_read \
+  'a project among fixtures reads as empty: checked nothing, exit 0'
+
 mutant PI-E "$PRJ" \
-  '    if project {
-        builder' \
-  '    if false {
-        builder' \
+  '    let builder = if project { project_walk(root) }' \
+  '    let builder = if false { project_walk(root) }' \
   an_itaignored_path_stands_alone_and_stays_out_of_the_index \
   'the fixtures a project names in .itaignore answer for its own classes'
 

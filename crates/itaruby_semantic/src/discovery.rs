@@ -262,6 +262,24 @@ fn project_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
+/// Names what is no part of the project though git tracks it, in
+/// `.gitignore` syntax: fixture trees whose programs contradict each other.
+pub const ITAIGNORE: &str = ".itaignore";
+
+/// The walk that finds a project's files: `.gitignore`, and `.itaignore`
+/// from `root` down. One above `root` speaks for the project around it: a
+/// project kept among fixtures is not empty because its neighbours leave it
+/// out.
+pub fn project_walk(root: &Path) -> ignore::WalkBuilder {
+    let mut walk = ignore::WalkBuilder::new(root);
+    let left_out = std::fs::canonicalize(root)
+        .is_ok_and(|root| root.ancestors().skip(1).any(|dir| dir.join(ITAIGNORE).is_file()));
+    if !left_out {
+        walk.add_custom_ignore_filename(ITAIGNORE);
+    }
+    walk
+}
+
 /// The project `path` (resolved) belongs to: the nearest directory holding
 /// a `PROJECT_MARKERS` entry, however far up. The home directory never
 /// counts from below: with a dotfiles repository there, one lone script

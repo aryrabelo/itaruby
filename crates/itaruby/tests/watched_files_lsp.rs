@@ -239,15 +239,15 @@ fn an_open_file_wins_over_the_disk_until_it_is_closed() {
 #[test]
 fn a_new_rbi_is_read_and_unsaved_text_survives() {
     let mut editor = Editor::open("rbi", true, &[("uso.rb", "1\n")]);
-    editor.did_open("uso.rb", "TocaDaGem::Coisa\n");
-    assert_eq!(editor.codes("uso.rb"), ["E0104"]);
+    editor.did_open("uso.rb", "TocaDaGem::Coisa\nTocaDaGem::Outra\n");
+    assert_eq!(editor.codes("uso.rb"), ["E0104", "E0104"]);
     editor.put("sorbet/rbi/gems/toca.rbi", "# typed: true\n\nclass TocaDaGem::Coisa\nend\n");
     editor.changed(1, &["sorbet/rbi/gems/toca.rbi"]);
-    assert_eq!(editor.codes("uso.rb"), [""; 0]);
+    assert_eq!(editor.codes("uso.rb"), ["E0104"], "the RBI has Coisa; Outra is only in the unsaved text");
     let uri = editor.uri("uso.rb");
-    let change = json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [{ "text": "TocaDaGem::Outra\n" }] });
+    let change = json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [{ "text": "TocaDaGem::Coisa\n" }] });
     editor.notify("textDocument/didChange", &change);
-    assert_eq!(editor.codes("uso.rb"), ["E0104"], "the server still follows the editor");
+    assert_eq!(editor.codes("uso.rb"), [""; 0], "the server still follows the editor");
 }
 
 /// A file `sorbet/config` ignores stays suppression-only when it changes.

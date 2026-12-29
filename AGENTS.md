@@ -402,6 +402,16 @@ winning on both.
   one too. No format may hide an error the exit code counts. Proof:
   `project_index_cli`, `agent_format`, mutants PI-A..PI-N in
   `scripts/ignore-indexing-mutants.sh`.
+- The server's truth is the disk, except for what the editor holds open
+  (2026-12-28, binding). `workspace/didChangeWatchedFiles` is registered at
+  run time for `**/*.rb`, `**/*.rbi` and `**/Gemfile.lock`; the kind of an
+  event is not trusted, the file is read. A `.rb` updates in place; an RBI,
+  the lock, or a `db/schema.rb` that comes or goes reloads the workspace.
+  Closing a file gives it back to the disk. A salsa singleton that may come
+  to exist later is wired empty at load: `try_get` on an absent input leaves
+  no dependency, so its first value would never be asked for. Proof:
+  `watched_files_lsp`, mutants WF-A..WF-J in
+  `scripts/ignore-indexing-mutants.sh`.
 - What ANY supported Ruby (3.3, 3.4, 4.0) accepts is never accused
   (2026-12-28, binding): the checker does not know which one a project
   runs. An arity in `core.rs` is the union over the versions, and

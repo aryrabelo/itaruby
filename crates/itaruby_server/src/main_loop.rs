@@ -35,9 +35,9 @@ use lsp_types::{
     TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
 };
 use itaruby_semantic::{
-    check_file, definition_at, hover_at, path_is_ignored, sorbet_ignore_entries,
+    check_file, definition_at, hover_at, path_is_ignored, project_walk, sorbet_ignore_entries,
     wire_declaration_sources, Db, Diagnostic as SemDiagnostic, DiscoveredSources, IgnoredFiles,
-    LineIndex, ProjectFiles, Severity, SourceFile, ITAIGNORE,
+    LineIndex, ProjectFiles, Severity, SourceFile,
 };
 use salsa::Setter as _;
 
@@ -268,7 +268,9 @@ fn load_workspace(
     send_discovery_log(connection, &discovered)?;
 
     ProjectFiles::new(&db, files.values().copied().collect());
-    if !ignored.is_empty() {
+    // Wired empty too: an answer computed while the input did not exist
+    // would not be asked again when the first ignored file appears.
+    if !project_root.ignore.is_empty() {
         IgnoredFiles::new(&db, ignored.clone());
     }
     // Ignored files ride in `files` only AFTER `ProjectFiles` is built, so
@@ -721,6 +723,7 @@ impl NotificationCtx<'_> {
     }
 
     /// Tell the index which files exist, after one came or went.
+    /// `load_workspace` wired both inputs.
     fn set_members(&mut self) {
         let (ignored, project): (Vec<_>, Vec<_>) = self
             .files
@@ -728,22 +731,9 @@ impl NotificationCtx<'_> {
             .partition(|(path, _)| self.declarations_only.contains(*path) && self.root.is_ignored(path));
         let ignored: Vec<SourceFile> = ignored.into_iter().map(|(_, file)| *file).collect();
         let project: Vec<SourceFile> = project.into_iter().map(|(_, file)| *file).collect();
-        match ProjectFiles::try_get(self.db) {
-            Some(input) => {
-                input.set_files(self.db).to(project);
-            }
-            None => {
-                ProjectFiles::new(self.db, project);
-            }
-        }
-        match IgnoredFiles::try_get(self.db) {
-            Some(input) => {
-                input.set_files(self.db).to(ignored);
-            }
-            None if ignored.is_empty() => {}
-            None => {
-                IgnoredFiles::new(self.db, ignored);
-            }
+        ProjectFiles::get(self.db).set_files(self.db).to(project);
+        if let Some(input) = IgnoredFiles::try_get(self.db) {
+            input.set_files(self.db).to(ignored);
         }
     }
 
@@ -1024,7 +1014,7 @@ fn workspace_root(params: &InitializeParams) -> PathBuf {
 
 fn discover_rb_files(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    for entry in ignore::WalkBuilder::new(root).add_custom_ignore_filename(ITAIGNORE).build() {
+    for entry in project_walk(root).build() {
         let Ok(entry) = entry else { continue };
         let is_file = entry.file_type().is_some_and(|t| t.is_file());
         let is_rb = entry.path().extension().and_then(|e| e.to_str()) == Some("rb");

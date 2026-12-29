@@ -32,7 +32,8 @@ required, real-time. It ships as:
   the given paths and reads the whole project around them. With
   `--trust-sigs` it also checks Sorbet `sig`s the runtime does not enforce.
 - `ita server` — a real-time LSP server (push and pull diagnostics,
-  `textDocument/hover`, `textDocument/definition`).
+  `textDocument/hover`, `textDocument/definition`). It follows `.rb`, `.rbi`
+  and `Gemfile.lock` files that change outside the editor.
 - `ita definition <path>:<line>:<col>` / `ita hover <path>:<line>:<col>` —
   the scriptable, one-shot CLI twins of the LSP requests.
 - `scripts/ruby-lsp-itaruby` — a ruby-lsp addon gem that plugs `ita server`

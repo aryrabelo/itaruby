@@ -5,7 +5,7 @@
 //! `cobranca.rb` stays open and calls `parcela`; whether that is an error
 //! depends only on `fatura.rb`, which the editor never opens.
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};

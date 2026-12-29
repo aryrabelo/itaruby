@@ -28,7 +28,8 @@ itaruby is built to be that add-on: inference-first, zero annotations
 required, real-time. It ships as:
 
 - `ita check <path>...` — batch CLI, human-readable output plus
-  machine-readable `--format=json` and `--format=agent` modes.
+  machine-readable `--format=json` and `--format=agent` modes. With
+  `--trust-sigs` it also checks Sorbet `sig`s the runtime does not enforce.
 - `ita server` — a real-time LSP server (push and pull diagnostics,
   `textDocument/hover`, `textDocument/definition`).
 - `ita definition <path>:<line>:<col>` / `ita hover <path>:<line>:<col>` —

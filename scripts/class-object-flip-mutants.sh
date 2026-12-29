@@ -1067,8 +1067,8 @@ mutant CO-FK1 "$IDX" \
   'a call superclass stops replacing an earlier AbstractRaise: the migration reads as a closed base with no superclass'
 
 mutant CO-FK2 "$IDX" \
-  '                            if open_reason_replaces(f.open_reason, OpenReason::ReopenedExternal) {' \
-  '                            if f.open_reason.is_none() {' \
+  '        if open_reason_replaces(self.open_reason, OpenReason::ReopenedExternal) {' \
+  '        if self.open_reason.is_none() {' \
   reopened_core_class_beats_an_abstract_raise_stub \
   'a core reopening stops replacing an earlier AbstractRaise: the reopened Hash reads as a closed class'
 

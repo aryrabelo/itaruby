@@ -142,6 +142,15 @@ winning on both.
   consumers only where sorbet-runtime provably enforces it (2026-09-23,
   binding); otherwise it is inert: no E0103/E0109, no declared type for
   consumers (`poison_contract`/`PendingSig::Unusable`).
+  Sole exception (approved by the owner 2026-12-28): `ita check
+  --trust-sigs` (`TrustSigs`) lifts the two PROJECT-WIDE latches,
+  `sorbet_runtime_unchecked` and the hidden redefinition nobody can
+  enumerate, and an accusation that needed it says so (`sigs_unproven`,
+  `emit_contract`). It accuses code MRI may run, so it breaks invariant #1
+  on purpose and only for who typed it: the LSP and `sorbet/config` never
+  wire it, no gate, corpus baseline or published number uses it unless
+  labeled, and its judge is `srb tc`, not MRI. Every other guard stays: a
+  redefinition that names the method, literal-only evidence, `.checked`.
   Project-wide inert (`sorbet_runtime_unchecked`, gated in
   `effective_sorbet` and `contract_breaks`): a visible `Gemfile.lock`
   naming `sorbet-runtime-stub` or not naming `sorbet-runtime` (no lock:
@@ -1001,6 +1010,11 @@ NAME, never receiver-blind:
   The lock is read from `GEM` and `GIT` sections; a `PATH` gem is project
   code and opens nothing (learned 2026-12-23, binding, measured: zammad
   locks `delayed_job` from `GIT`, so the table entry alone was inert).
+* `module X` naming a core or stdlib module is a reopening, exactly as
+  `class X` already was (`is_ruby_constant`, 2026-12-28): `module
+  Enumerable; def compact_blank` made `to_a` a false E0101 on every
+  includer. `Singleton` is exempt: all it installs is modeled. A gem's namespace is not in that set, because the project may
+  be the gem (rails).
 * a TOP-LEVEL module the tree writes only as a namespace — nested
   definitions and constants, no method or mixin edge of its own — is
   opened (`OpenReason::NamespaceOnlyModule`, issue #6, 2026-10-06): that

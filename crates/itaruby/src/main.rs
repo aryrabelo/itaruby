@@ -32,12 +32,14 @@ fn main() -> ExitCode {
         Some((cmd, rest)) if cmd == "hover" && rest.len() == 1 => run_hover(&rest[0]),
         _ => {
             eprintln!("usage: ita server");
-            eprintln!("       ita check [--verbose] [--stats] [--format=agent|json] <path>...");
+            eprintln!("       ita check [--verbose] [--stats] [--format=agent|json] [--trust-sigs] <path>...");
             eprintln!("       ita definition <path>:<line>:<col>");
             eprintln!("       ita hover <path>:<line>:<col>");
             eprintln!("  --verbose  phase logs (rbi scan/load) go to stderr; without it,");
             eprintln!("             stderr and stdout carry diagnostics only — no phase noise");
             eprintln!("  --stats    call-site coverage census: how much is actually checked");
+            eprintln!("  --trust-sigs    check every Sorbet sig as written, even where");
+            eprintln!("                  sorbet-runtime is not proven to enforce it");
             eprintln!("  --format=agent  print only constraint-diagnostic markdown blocks,");
             eprintln!("                  one per E0107 contradiction and inferred/union");
             eprintln!("                  declaration candidate, for an AI agent to resolve");
@@ -367,6 +369,8 @@ struct CheckFlags {
     /// Dark singleton census output path (`--dark-singletons=<file>`): a
     /// measurement run that changes no diagnostic, only writes the JSONL.
     dark: Option<String>,
+    /// `--trust-sigs`: off unless written on this command line.
+    trust_sigs: bool,
 }
 
 fn parse_check_flags(args: &[String]) -> Option<CheckFlags> {
@@ -390,6 +394,7 @@ fn parse_check_flags(args: &[String]) -> Option<CheckFlags> {
         format_agent,
         format_json,
         dark,
+        trust_sigs: args.iter().any(|a| a == "--trust-sigs"),
     })
 }
 
@@ -470,7 +475,7 @@ fn write_dark_census(
 
 fn run_check(args: &[String]) -> ExitCode {
     let usage =
-        "usage: ita check [--verbose] [--stats] [--format=agent|json] [--dark-singletons=<file>] <path>...";
+        "usage: ita check [--verbose] [--stats] [--format=agent|json] [--trust-sigs] [--dark-singletons=<file>] <path>...";
     let Some(flags) = parse_check_flags(args) else {
         eprintln!("{usage}");
         return ExitCode::from(2);
@@ -490,6 +495,9 @@ fn run_check(args: &[String]) -> ExitCode {
     }
 
     let (db, sources, discovered) = build_project(&paths);
+    if flags.trust_sigs {
+        itaruby_semantic::TrustSigs::new(&db, true);
+    }
     announce_discovered_sources(&discovered);
 
     // bead ita-uo4: `discover_rb_files` walks `read_dir`, so diagnostics

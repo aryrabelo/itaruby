@@ -1,0 +1,3 @@
+# Fixture programs: each directory is a project of its own, and many contradict
+# each other. `ita check testdata/x` reads `testdata/x` alone.
+*

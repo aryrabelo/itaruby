@@ -6,10 +6,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use itaruby_semantic::open_world;
 use itaruby_semantic::{
     call_stats, check_file, check_file_dark, constraint_report, definition_at, file_defs, find_upward_dir,
-    hover_at, path_is_ignored, sorbet_ignore_entries, wire_declaration_sources, CallStats, ConstraintCall, ConstraintOutcome,
+    hover_at, wire_declaration_sources, CallStats, ConstraintCall, ConstraintOutcome,
     ConstraintProof, DarkSingleton, DarkVerdict, Db, Diagnostic, DiscoveredSources, LineIndex,
     IgnoredFiles, ProjectFiles, Severity, SourceFile,
 };
+
+mod project;
+use project::Project;
 
 // bead ita-ufi hotspot 1: the platform allocator (Apple's `libsystem_malloc`)
 // was ~24%+ of sampled CPU on the reference corpora — this binary allocates
@@ -40,9 +43,9 @@ fn main() -> ExitCode {
             eprintln!("  --stats    call-site coverage census: how much is actually checked");
             eprintln!("  --trust-sigs    check every Sorbet sig as written, even where");
             eprintln!("                  sorbet-runtime is not proven to enforce it");
-            eprintln!("  --format=agent  print only constraint-diagnostic markdown blocks,");
-            eprintln!("                  one per E0107 contradiction and inferred/union");
-            eprintln!("                  declaration candidate, for an AI agent to resolve");
+            eprintln!("  --format=agent  one line per diagnostic, with the suggested name and");
+            eprintln!("                  where it is defined, then one markdown block per E0107");
+            eprintln!("                  contradiction and declaration candidate, for an AI agent");
             eprintln!("  --format=json   print one JSON object per diagnostic (JSONL) instead");
             eprintln!("                  of the human-readable excerpt report");
             ExitCode::from(2)
@@ -75,56 +78,49 @@ fn parse_location_arg(arg: &str) -> Option<(&str, u32, u32)> {
     Some((path, line, col))
 }
 
-fn run_definition(arg: &str) -> ExitCode {
-    let Some((path_str, line, col)) = parse_location_arg(arg) else {
-        eprintln!(
-            "itaruby definition: invalid location `{arg}`, expected <path>:<line>:<col> (1-based)"
-        );
-        return ExitCode::from(2);
-    };
-    let path = PathBuf::from(path_str);
-    let abs_path = match std::fs::canonicalize(&path) {
-        Ok(p) => p,
-        Err(err) => {
-            eprintln!("itaruby definition: cannot read {}: {err}", path.display());
-            return ExitCode::from(2);
-        }
-    };
-
-    // Project scope: every `.rb` file discoverable from the target's
-    // directory, same walk `ita check <dir>` uses — cross-file lookups need
-    // siblings in the index.
-    let root = abs_path
-        .parent()
-        .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
-    let mut rb_files = Vec::new();
-    discover_rb_files(&root, &[], &mut rb_files, &mut Vec::new());
-    if !rb_files.contains(&abs_path) {
-        rb_files.push(abs_path.clone());
+/// The place `ita definition`/`ita hover` was asked about, in an index of
+/// the whole project: the definition is usually in another directory.
+/// With no project around it, the file's own directory is the scope.
+fn load_location(cmd: &str, arg: &str) -> Result<(Db, SourceFile, usize), String> {
+    let (path, line, col) = parse_location_arg(arg)
+        .ok_or_else(|| format!("invalid location `{arg}`, expected <path>:<line>:<col> (1-based)"))?;
+    let path = std::fs::canonicalize(path).map_err(|err| format!("cannot read {path}: {err}"))?;
+    let mut project = Project::load(std::slice::from_ref(&path));
+    if project.partial {
+        project = Project::load(&[path.parent().unwrap_or(&path).to_path_buf()]);
+    }
+    for note in &project.notes {
+        eprintln!("itaruby {cmd}: {note}");
     }
 
     let db = Db::new();
-    let mut sources = Vec::with_capacity(rb_files.len());
-    let mut target = None;
-    for p in &rb_files {
-        let Ok(text) = std::fs::read_to_string(p) else {
-            continue;
-        };
-        let file = SourceFile::new(&db, p.clone(), text);
-        if *p == abs_path {
-            target = Some(file);
+    let text = std::fs::read_to_string(&path).map_err(|err| format!("cannot read {}: {err}", path.display()))?;
+    let offset = LineIndex::new(&text).offset(&text, line - 1, col - 1);
+    let target = SourceFile::new(&db, path.clone(), text);
+    let others: Vec<PathBuf> = project.files.into_iter().map(|file| file.path).collect();
+    let mut sources = Vec::with_capacity(others.len() + 1);
+    for (other, read) in others.iter().zip(read_files(&others)) {
+        if *other == path {
+            sources.push(target);
+        } else if let Ok(text) = read {
+            sources.push(SourceFile::new(&db, other.clone(), text));
         }
-        sources.push(file);
+    }
+    if !sources.contains(&target) {
+        sources.push(target);
     }
     ProjectFiles::new(&db, sources);
+    Ok((db, target, offset))
+}
 
-    let Some(target) = target else {
-        eprintln!("itaruby definition: cannot read {}", abs_path.display());
-        return ExitCode::from(2);
+fn run_definition(arg: &str) -> ExitCode {
+    let (db, target, offset) = match load_location("definition", arg) {
+        Ok(found) => found,
+        Err(err) => {
+            eprintln!("itaruby definition: {err}");
+            return ExitCode::from(2);
+        }
     };
-
-    let text = target.text(&db);
-    let offset = LineIndex::new(text).offset(text, line - 1, col - 1);
     match definition_at(&db, target, offset) {
         Some(site) => {
             let site_text = site.file.text(&db);
@@ -138,56 +134,15 @@ fn run_definition(arg: &str) -> ExitCode {
 
 /// `ita hover <path>:<line>:<col>` — the cheap, scriptable twin of the
 /// LSP hover (w4): same `hover_at` query, same honesty contract (no info
-/// prints `unknown`, never a guess). Project scope mirrors
-/// `run_definition`: every `.rb` sibling of the target joins the index,
-/// cross-file lookups need them.
+/// prints `unknown`, never a guess).
 fn run_hover(arg: &str) -> ExitCode {
-    let Some((path_str, line, col)) = parse_location_arg(arg) else {
-        eprintln!(
-            "itaruby hover: invalid location `{arg}`, expected <path>:<line>:<col> (1-based)"
-        );
-        return ExitCode::from(2);
-    };
-    let path = PathBuf::from(path_str);
-    let abs_path = match std::fs::canonicalize(&path) {
-        Ok(p) => p,
+    let (db, target, offset) = match load_location("hover", arg) {
+        Ok(found) => found,
         Err(err) => {
-            eprintln!("itaruby hover: cannot read {}: {err}", path.display());
+            eprintln!("itaruby hover: {err}");
             return ExitCode::from(2);
         }
     };
-
-    let root = abs_path
-        .parent()
-        .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
-    let mut rb_files = Vec::new();
-    discover_rb_files(&root, &[], &mut rb_files, &mut Vec::new());
-    if !rb_files.contains(&abs_path) {
-        rb_files.push(abs_path.clone());
-    }
-
-    let db = Db::new();
-    let mut sources = Vec::with_capacity(rb_files.len());
-    let mut target = None;
-    for p in &rb_files {
-        let Ok(text) = std::fs::read_to_string(p) else {
-            continue;
-        };
-        let file = SourceFile::new(&db, p.clone(), text);
-        if *p == abs_path {
-            target = Some(file);
-        }
-        sources.push(file);
-    }
-    ProjectFiles::new(&db, sources);
-
-    let Some(target) = target else {
-        eprintln!("itaruby hover: cannot read {}", abs_path.display());
-        return ExitCode::from(2);
-    };
-
-    let text = target.text(&db);
-    let offset = LineIndex::new(text).offset(text, line - 1, col - 1);
     match hover_at(&db, target, offset) {
         Some(info) => {
             if let Some(ty) = info.ty {
@@ -220,14 +175,13 @@ fn run_hover(arg: &str) -> ExitCode {
 /// applies the open-world rules (`check.rs`, condition (e)). Wired only
 /// when clean, and only here: `ita server`/LSP never wire it, so they keep
 /// v0's exact behavior (see `ClosedWorld`).
-fn wire_closed_world(db: &Db, paths: &[String], loaded: &[PathBuf]) {
+fn wire_closed_world(db: &Db, paths: &[PathBuf], loaded: &[PathBuf]) {
     let resolved = map_ordered(loaded, || (), |(), p| std::fs::canonicalize(p).ok());
     let gem_scoped = gem_scoped_files(paths, loaded, &resolved);
     let loaded: std::collections::HashSet<PathBuf> =
         loaded.iter().cloned().chain(resolved.into_iter().flatten()).collect();
     let mut projects: Vec<(PathBuf, open_world::LockEvidence)> = Vec::new();
-    for p in paths {
-        let root = Path::new(p);
+    for root in paths {
         if !gems_detected(root) {
             continue;
         }
@@ -398,23 +352,28 @@ fn parse_check_flags(args: &[String]) -> Option<CheckFlags> {
     })
 }
 
+/// What one file, and then the whole run, amounts to.
+#[derive(Default)]
+struct Counts {
+    errors: usize,
+    warnings: usize,
+    /// `--format=agent` markdown blocks.
+    blocks: usize,
+}
+
 /// The run's closing lines, each opt-in: the `--format=agent` summary
-/// (critic gaps, verdict-constraints r1+r2: under `--format=agent` silence
-/// is ambiguous to an unattended agent — "checked and clean" and "silently
-/// skipped" look identical, and a run with findings says nothing about the
-/// clean files around them; one unconditional footer disambiguates both
-/// without per-file noise at corpus scale), the `--verbose` rbi note, and
-/// the `--stats` census.
-fn print_check_footer(
-    flags: &CheckFlags,
-    db: &Db,
-    sources: &[SourceFile],
-    discovered: &DiscoveredSources,
-    checked: usize,
-    agent_blocks: usize,
-) {
+/// (under it silence is ambiguous to an unattended agent — "checked and
+/// clean" and "silently skipped" look identical; the error count is what
+/// the exit code says), the `--verbose` rbi note, and the `--stats` census.
+fn print_check_footer(flags: &CheckFlags, db: &Db, checked: &[SourceFile], counts: &Counts) {
     if flags.format_agent {
-        println!("_Checked {checked} file(s); {agent_blocks} constraint finding(s)._");
+        println!(
+            "_Checked {} file(s): {} error(s), {} warning(s); {} constraint finding(s)._",
+            checked.len(),
+            counts.errors,
+            counts.warnings,
+            counts.blocks
+        );
     }
 
     if flags.verbose {
@@ -424,12 +383,12 @@ fn print_check_footer(
         );
     }
     if flags.stats {
-        print_stats(db, sources, &discovered.declarations_only);
+        print_stats(db, checked);
     }
 }
 
 /// bead ita-76m.2: a root that does not exist is a usage error, not a
-/// clean run. `discover_rb_files` walks `read_dir`, so a missing path
+/// clean run. The file walk reads directories, so a missing path
 /// yields zero files, zero diagnostics and exit 0 — byte-identical to
 /// "your code is fine". In CI (a typo'd path, the wrong
 /// working-directory, a shallow checkout) that green means nothing was
@@ -443,12 +402,12 @@ fn print_check_footer(
 /// typo — telling the operator "path not found" would send them looking
 /// for the wrong bug. Both still fail: both mean this run would check
 /// nothing; only the message differs, and the message is the whole value.
-fn verify_roots(paths: &[String]) -> Result<(), String> {
+fn verify_roots(paths: &[PathBuf]) -> Result<(), String> {
     for p in paths {
-        match Path::new(p).try_exists() {
+        match p.try_exists() {
             Ok(true) => {}
-            Ok(false) => return Err(format!("itaruby: path not found: {p}")),
-            Err(e) => return Err(format!("itaruby: cannot read path: {p}: {e}")),
+            Ok(false) => return Err(format!("itaruby: path not found: {}", p.display())),
+            Err(e) => return Err(format!("itaruby: cannot read path: {}: {e}", p.display())),
         }
     }
     Ok(())
@@ -480,10 +439,10 @@ fn run_check(args: &[String]) -> ExitCode {
         eprintln!("{usage}");
         return ExitCode::from(2);
     };
-    let paths: Vec<String> = args
+    let paths: Vec<PathBuf> = args
         .iter()
         .filter(|a| !a.starts_with('-'))
-        .cloned()
+        .map(PathBuf::from)
         .collect();
     if paths.is_empty() {
         eprintln!("{usage}");
@@ -494,28 +453,26 @@ fn run_check(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     }
 
-    let (db, sources, discovered) = build_project(&paths);
+    let Loaded { db, sources, mut to_check, discovered, partial } = build_project(&paths);
     if flags.trust_sigs {
         itaruby_semantic::TrustSigs::new(&db, true);
     }
     announce_discovered_sources(&discovered);
 
-    // bead ita-uo4: `discover_rb_files` walks `read_dir`, so diagnostics
-    // came out in whatever order the filesystem handed back — noise in a
-    // diff, unstable across machines. Sorting happens HERE, on the print
-    // loop only: `sources`/`ProjectFiles` order feeds index construction,
-    // so leaving that vector untouched keeps this a rendering fix with no
-    // semantic reach.
-    let mut to_check: Vec<SourceFile> = sources
-        .iter()
-        .copied()
-        .filter(|f| !discovered.declarations_only.contains(f.path(&db)))
-        .collect();
+    // bead ita-uo4: the walk reads directories, so diagnostics came out in
+    // whatever order the filesystem handed back — noise in a diff, unstable
+    // across machines. Sorting happens HERE, on what is printed only:
+    // `sources`/`ProjectFiles` order feeds index construction, so leaving
+    // that vector untouched keeps this a rendering fix with no semantic
+    // reach.
     to_check.sort_by(|a, b| a.path(&db).cmp(b.path(&db)));
 
-    let format_agent = flags.format_agent;
-    let format_json = flags.format_json;
-    let dark = flags.dark.is_some();
+    let render = Render {
+        agent: flags.format_agent,
+        json: flags.format_json,
+        dark: flags.dark.is_some(),
+        partial,
+    };
     // The index needs every file's definitions and one worker builds it
     // while the others wait, so they are read here, on all of them.
     let mut indexed = sources.clone();
@@ -531,22 +488,19 @@ fn run_check(args: &[String]) -> ExitCode {
     // (ita-uo4) on this thread only. Parallelizes the COMPUTATION;
     // the PRINTED byte stream is exactly what a sequential loop
     // produces, which worker took which file is invisible to it.
-    let outputs: Vec<(bool, usize, String, Vec<serde_json::Value>)> =
-        map_ordered(&to_check, || db.clone(), |db, file| {
-            let mut out = String::new();
-            let (err, blocks, dark_lines) =
-                check_and_print(db, *file, format_agent, format_json, dark, &mut out);
-            (err, blocks, out, dark_lines)
-        });
-    let mut had_error = false;
-    let mut agent_blocks = 0usize;
+    let outputs = map_ordered(&to_check, || db.clone(), |db, file| check_and_print(db, *file, &render));
+    let mut counts = Counts::default();
+    let mut blocks = String::new();
     let mut dark_out: Vec<serde_json::Value> = Vec::new();
-    for (err, blocks, out, dark_lines) in outputs {
-        had_error |= err;
-        agent_blocks += blocks;
-        print!("{out}");
-        dark_out.extend(dark_lines);
+    for report in outputs {
+        counts.errors += report.counts.errors;
+        counts.warnings += report.counts.warnings;
+        counts.blocks += report.counts.blocks;
+        print!("{}", report.lines);
+        blocks.push_str(&report.blocks);
+        dark_out.extend(report.dark);
     }
+    print!("{blocks}");
     if let Some(dark_path) = &flags.dark {
         match write_dark_census(dark_path, &dark_out) {
             Ok((total, closed)) => eprintln!(
@@ -558,16 +512,9 @@ fn run_check(args: &[String]) -> ExitCode {
             }
         }
     }
-    print_check_footer(
-        &flags,
-        &db,
-        &sources,
-        &discovered,
-        to_check.len(),
-        agent_blocks,
-    );
+    print_check_footer(&flags, &db, &to_check, &counts);
 
-    if had_error {
+    if counts.errors > 0 {
         ExitCode::from(1)
     } else {
         ExitCode::from(0)
@@ -654,35 +601,43 @@ fn announce_discovered_sources(discovered: &DiscoveredSources) {
     }
 }
 
-/// Load the checked project into a fresh salsa db: walk the given roots
-/// for `.rb` sources, run the shared declaration-source discovery
-/// (bead ita-16g — db/schema.rb > db/structure.sql, sorbet/rbi), read
-/// everything into `ProjectFiles`, then wire `ClosedWorld` (CLI-only, per
-/// its contract). Discovery's full `DiscoveredSources` comes back as the
-/// third tuple slot: `declarations_only` is what `run_check` excludes
-/// from `to_check`/`--stats` exactly as before, and `schema_rb`/
-/// `structure_sql`/`rbi_dir` feed `announce_discovered_sources` (bead
-/// ita-2a9).
-fn build_project(paths: &[String]) -> (Db, Vec<SourceFile>, DiscoveredSources) {
-    let mut rb_files = Vec::new();
-    let mut ignored_files = Vec::new();
-    for p in paths {
-        let root = Path::new(p);
-        let ignore_list = sorbet_ignore_entries(root);
-        discover_rb_files(root, &ignore_list, &mut rb_files, &mut ignored_files);
+/// What `ita check` works on.
+struct Loaded {
+    db: Db,
+    /// Every indexed file.
+    sources: Vec<SourceFile>,
+    /// The requested ones, `db/schema.rb` left out: it declares.
+    to_check: Vec<SourceFile>,
+    discovered: DiscoveredSources,
+    /// `Project::partial`.
+    partial: bool,
+}
+
+/// Load the project around the given paths into a fresh salsa db
+/// (`Project`), run the shared declaration-source discovery (bead ita-16g —
+/// db/schema.rb > db/structure.sql, sorbet/rbi), read everything into
+/// `ProjectFiles`, then wire `ClosedWorld` (CLI-only, per its contract).
+fn build_project(paths: &[PathBuf]) -> Loaded {
+    let project = Project::load(paths);
+    for note in &project.notes {
+        eprintln!("itaruby check: {note}");
     }
 
     let mut db = Db::new();
-    let roots: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
-    let discovered = wire_declaration_sources(&mut db, &roots);
+    let discovered = wire_declaration_sources(&mut db, &project.roots);
+    let mut rb_files: Vec<PathBuf> = project.files.iter().map(|file| file.path.clone()).collect();
+    let mut declarations: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     for schema in &discovered.declarations_only {
-        if !rb_files.contains(schema) {
+        if let Some(path) = project.spelled(schema) {
+            declarations.insert(path.to_path_buf());
+        } else if declarations.insert(schema.clone()) {
             rb_files.push(schema.clone());
         }
     }
 
     let mut sources = Vec::with_capacity(rb_files.len());
-    for (path, read) in rb_files.iter().zip(read_files(&rb_files)) {
+    let mut to_check = Vec::new();
+    for (at, (path, read)) in rb_files.iter().zip(read_files(&rb_files)).enumerate() {
         let text = match read {
             Ok(text) => text,
             Err(err) => {
@@ -690,13 +645,18 @@ fn build_project(paths: &[String]) -> (Db, Vec<SourceFile>, DiscoveredSources) {
                 continue;
             }
         };
-        sources.push(SourceFile::new(&db, path.clone(), text));
+        let file = SourceFile::new(&db, path.clone(), text);
+        sources.push(file);
+        if project.files.get(at).is_some_and(|f| f.reported) && !declarations.contains(path) {
+            to_check.push(file);
+        }
     }
     ProjectFiles::new(&db, sources.clone());
     // H4: `--ignore`d files are read, never checked — suppression-only
     // evidence (see `IgnoredFiles`). Absent when nothing matched, so a
     // project without `sorbet/config` takes the exact old code path.
     let checked: std::collections::HashSet<&PathBuf> = rb_files.iter().collect();
+    let mut ignored_files = project.ignored;
     ignored_files.retain(|p| !checked.contains(p));
     let ignored: Vec<SourceFile> = ignored_files
         .iter()
@@ -711,9 +671,9 @@ fn build_project(paths: &[String]) -> (Db, Vec<SourceFile>, DiscoveredSources) {
     // above is not loaded, so `harvest_unloaded` must try it and fail
     // closed rather than skip it as already seen.
     let loaded: Vec<PathBuf> = sources.iter().map(|file| file.path(&db).clone()).collect();
-    wire_closed_world(&db, paths, &loaded);
+    wire_closed_world(&db, &project.roots, &loaded);
 
-    (db, sources, discovered)
+    Loaded { db, sources, to_check, discovered, partial: project.partial }
 }
 
 /// One owned diagnostics vec whichever mode the run uses: the tracked
@@ -771,64 +731,72 @@ fn render_dark_records(
     dark_lines
 }
 
-/// Check one file, print its diagnostics with excerpts; true when any
-/// Error was seen (`run_check`'s exit code depends on it). Severity is
-/// always computed for every diagnostic regardless of `format_agent`/
-/// `format_json` — the exit code must never depend on which channel is
-/// rendered.
-///
-/// Under `format_agent`, the normal line+excerpt rendering is replaced by
-/// a dedicated markdown channel: one self-contained block per E0107
-/// contradiction (`diag.constraint`, set by `itaruby_semantic` only on
-/// that code — see invariant #1) and one per `Inferred`/`UnionCandidate`
-/// outcome from `constraint_report`'s re-walk (the `call_stats` pattern:
-/// only `--format=agent` pays for it). Every other diagnostic — the vast
-/// majority — is invisible under the flag; this is a channel for the
-/// constraint story only, not a markdown-ified version of the normal
-/// report. Which outcomes exist and what their candidates are is entirely
-/// `itaruby_semantic`'s decision; this function only turns byte offsets
-/// into `path:line:col` and lays out headings — zero semantic reach.
-///
-/// Under `format_json` (contract 2, the ruby-lsp bridge prototype): one
-/// `print_json_diagnostic` line per diagnostic, same iteration order as
-/// the normal channel (`run_check` already sorts `to_check` by path; this
-/// function walks `check_file`'s own order within a file, exactly like
-/// the normal render), no excerpt, no footer. `format_agent` wins if both
-/// flags are somehow set — mutually exclusive in practice since
-/// `--format=` only ever carries one value per invocation.
-///
-/// Under `dark`, the run uses the census entrypoint and additionally returns
-/// one JSON object per bucketed class-object site (see `render_dark_records`).
-fn check_and_print(
-    db: &Db,
-    file: SourceFile,
-    format_agent: bool,
-    format_json: bool,
+/// How a run renders its diagnostics. `--format=` carries one value, so
+/// `agent` and `json` exclude each other.
+struct Render {
+    agent: bool,
+    json: bool,
     dark: bool,
-    out: &mut String,
-) -> (bool, usize, Vec<serde_json::Value>) {
+    /// The index may lack the constant a name really means, so the closest
+    /// one it does have is no suggestion: `Fatura`, correct and defined in
+    /// `app/models`, was answered with "did you mean `Future`?".
+    partial: bool,
+}
+
+/// One checked file, rendered.
+#[derive(Default)]
+struct FileReport {
+    counts: Counts,
+    /// The diagnostics, one line (or excerpt) each.
+    lines: String,
+    /// `--format=agent` markdown, printed after every file's lines.
+    blocks: String,
+    /// `--dark-singletons` records (see `render_dark_records`).
+    dark: Vec<serde_json::Value>,
+}
+
+/// Check one file and render its diagnostics. Errors and warnings are
+/// counted the same whatever the format: the exit code must never depend on
+/// which channel is rendered.
+///
+/// `--format=agent`: one line per diagnostic, then one self-contained block
+/// per E0107 contradiction (`diag.constraint`) and one per `Inferred`/
+/// `UnionCandidate` outcome from `constraint_report`'s re-walk (only this
+/// format pays for it). Which outcomes exist and what their candidates are
+/// is entirely `itaruby_semantic`'s decision.
+///
+/// `--format=json`: one `print_json_diagnostic` line per diagnostic, in the
+/// order of the normal channel, no excerpt, no footer.
+fn check_and_print(db: &Db, file: SourceFile, render: &Render) -> FileReport {
     let text = file.text(db);
     let index = LineIndex::new(text);
-    let mut had_error = false;
-    let mut blocks = 0usize;
-    let (diags, dark_recs) = fetch_diagnostics(db, file, dark);
-    let dark_lines = render_dark_records(db, file, &index, text, &dark_recs);
+    let mut report = FileReport::default();
+    let (mut diags, dark_recs) = fetch_diagnostics(db, file, render.dark);
+    report.dark = render_dark_records(db, file, &index, text, &dark_recs);
+    let out = &mut report.lines;
+    if render.partial {
+        diags.iter_mut().filter(|d| d.code == "E0104").for_each(|d| d.suggestion = None);
+    }
     for diag in &diags {
         let level = match diag.severity {
             Severity::Error => {
-                had_error = true;
+                report.counts.errors += 1;
                 "error"
             }
-            Severity::Warning => "warning",
+            Severity::Warning => {
+                report.counts.warnings += 1;
+                "warning"
+            }
         };
-        if format_agent {
+        if render.agent {
+            print_agent_line(db, file, &index, text, diag, out);
             if let Some(proof) = diag.constraint.as_ref() {
-                render_contradiction_block(db, file, &index, text, proof, out);
-                blocks += 1;
+                render_contradiction_block(db, file, &index, text, proof, &mut report.blocks);
+                report.counts.blocks += 1;
             }
             continue;
         }
-        if format_json {
+        if render.json {
             print_json_diagnostic(db, file, &index, text, diag, level, out);
             continue;
         }
@@ -845,22 +813,45 @@ fn check_and_print(
         .expect("write to String never fails");
         render_excerpt(db, &index, text, diag, out);
     }
-    if format_agent {
+    if render.agent {
         for outcome in constraint_report(db, file) {
-            if render_outcome_block(db, file, &index, text, outcome, out) {
-                blocks += 1;
+            if render_outcome_block(db, file, &index, text, outcome, &mut report.blocks) {
+                report.counts.blocks += 1;
             }
         }
     }
-    (had_error, blocks, dark_lines)
+    report
+}
+
+/// Where the suggested name is defined: path, 1-based line and column.
+fn suggestion_site<'db>(db: &'db Db, diag: &Diagnostic) -> Option<(std::path::Display<'db>, u32, u32)> {
+    let (file, start) = diag.suggestion.as_ref()?.def?;
+    let text = file.text(db);
+    let (line, col) = LineIndex::new(text).line_col(text, start);
+    Some((file.path(db).display(), line + 1, col + 1))
+}
+
+/// `--format=agent`'s line: `path:line:col CODE message; did you mean
+/// `name`?; defined at path:line:col`, each part only when it is known.
+fn print_agent_line(db: &Db, file: SourceFile, index: &LineIndex, text: &str, diag: &Diagnostic, out: &mut String) {
+    let (line, col) = index.line_col(text, diag.start);
+    write!(out, "{}:{}:{} {} {}", file.path(db).display(), line + 1, col + 1, diag.code, diag.message)
+        .expect("write to String never fails");
+    if let Some(s) = &diag.suggestion {
+        write!(out, "; did you mean `{}`?", s.name).expect("write to String never fails");
+    }
+    if let Some((path, line, col)) = suggestion_site(db, diag) {
+        write!(out, "; defined at {path}:{line}:{col}").expect("write to String never fails");
+    }
+    out.push('\n');
 }
 
 /// Contract 2's JSONL line for one diagnostic: `{path, line, column, code,
-/// severity, message}`, 1-based like the normal channel, no excerpt, no
-/// did-you-mean/defined-at payload. `serde_json::json!` handles path/message
-/// escaping for free.
-/// ponytail: `diag.suggestion`/`diag.constraint` are not serialized here —
-/// add a `suggestions` field once the ruby-lsp addon actually consumes them.
+/// severity, message}`, 1-based like the normal channel, no excerpt. Two
+/// more fields only when the checker knows them: `suggestion`, the closest
+/// name that exists, and `defined_at` (`{path, line, column}`), where that
+/// name is defined. `serde_json::json!` handles path/message escaping for
+/// free.
 fn print_json_diagnostic(
     db: &Db,
     file: SourceFile,
@@ -871,7 +862,7 @@ fn print_json_diagnostic(
     out: &mut String,
 ) {
     let (line, col) = index.line_col(text, diag.start);
-    let obj = serde_json::json!({
+    let mut obj = serde_json::json!({
         "path": file.path(db).display().to_string(),
         "line": line + 1,
         "column": col + 1,
@@ -879,6 +870,12 @@ fn print_json_diagnostic(
         "severity": level,
         "message": diag.message,
     });
+    if let Some(s) = &diag.suggestion {
+        obj["suggestion"] = s.name.as_str().into();
+    }
+    if let Some((path, line, col)) = suggestion_site(db, diag) {
+        obj["defined_at"] = serde_json::json!({ "path": path.to_string(), "line": line, "column": col });
+    }
     writeln!(out, "{obj}").expect("write to String never fails");
 }
 
@@ -1130,13 +1127,10 @@ fn pct(part: u64, whole: u64) -> f64 {
     }
 }
 
-fn print_stats(db: &Db, sources: &[SourceFile], declarations_only: &[PathBuf]) {
+fn print_stats(db: &Db, checked: &[SourceFile]) {
     let mut total = CallStats::default();
     let mut files = 0u64;
-    for file in sources
-        .iter()
-        .filter(|f| !declarations_only.contains(f.path(db)))
-    {
+    for file in checked {
         files += 1;
         total.add(&call_stats(db, *file));
     }
@@ -1342,49 +1336,8 @@ fn render_excerpt(db: &Db, index: &LineIndex, text: &str, diag: &Diagnostic, out
         write!(caret_line, " did you mean `{}`?", s.name).expect("write to String never fails");
     }
     writeln!(out, "{caret_line}").expect("write to String never fails");
-    if let Some((file, start)) = diag.suggestion.as_ref().and_then(|s| s.def) {
-        let site_text = file.text(db);
-        let (dl, _) = LineIndex::new(site_text).line_col(site_text, start);
-        writeln!(
-            out,
-            "{pad} | {indent}defined at {}:{}",
-            file.path(db).display(),
-            dl + 1
-        )
-        .expect("write to String never fails");
-    }
-}
-
-/// bead ita-9d4: `ignore_list` is `sorbet/config`'s `--ignore` entries,
-/// root-relative (see `sorbet_ignore_entries`). Empty for every call site
-/// except `build_project`'s (`ita check`'s own root) — `run_definition`/
-/// `run_hover` pass `&[]` and keep their pre-existing, unfiltered walk;
-/// only the checked command's own discovery honors the project's own
-/// ignore list. H4: a matching file goes to `ignored_out` (indexed as
-/// suppression-only `IgnoredFiles`), never dropped and never checked.
-fn discover_rb_files(root: &Path, ignore_list: &[String], out: &mut Vec<PathBuf>, ignored_out: &mut Vec<PathBuf>) {
-    if root.is_file() {
-        if root.extension().and_then(|e| e.to_str()) == Some("rb") {
-            out.push(root.to_path_buf());
-        }
-        return;
-    }
-    for entry in ignore::WalkBuilder::new(root).build() {
-        let Ok(entry) = entry else { continue };
-        let is_file = entry.file_type().is_some_and(|t| t.is_file());
-        let is_rb = entry.path().extension().and_then(|e| e.to_str()) == Some("rb");
-        if !is_file || !is_rb {
-            continue;
-        }
-        if !ignore_list.is_empty() {
-            if let Ok(rel) = entry.path().strip_prefix(root) {
-                if path_is_ignored(rel, ignore_list) {
-                    ignored_out.push(entry.path().to_path_buf());
-                    continue;
-                }
-            }
-        }
-        out.push(entry.path().to_path_buf());
+    if let Some((path, line, _)) = suggestion_site(db, diag) {
+        writeln!(out, "{pad} | {indent}defined at {path}:{line}").expect("write to String never fails");
     }
 }
 
@@ -1445,17 +1398,17 @@ fn has_gem_marker(dir: &Path) -> bool {
 /// resolved path leaves every checked root, counts as scoped (fail closed:
 /// silence). `resolved` answers for the file at the same place in `loaded`.
 fn gem_scoped_files(
-    paths: &[String],
+    paths: &[PathBuf],
     loaded: &[PathBuf],
     resolved: &[Option<PathBuf>],
 ) -> std::collections::HashSet<PathBuf> {
     let roots: Vec<PathBuf> = paths
         .iter()
-        .filter_map(|p| itaruby_semantic::upward_start(Path::new(p)))
+        .filter_map(|p| itaruby_semantic::upward_start(p))
         .collect();
     let lexical_roots: Vec<&Path> = paths
         .iter()
-        .map(Path::new)
+        .map(PathBuf::as_path)
         .map(|p| if p.is_dir() { p } else { p.parent().unwrap_or(p) })
         .collect();
     let mut marker: std::collections::HashMap<PathBuf, bool> = std::collections::HashMap::new();

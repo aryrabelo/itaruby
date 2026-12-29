@@ -112,12 +112,14 @@ impl Project {
     fn add_alone(&mut self, path: &Path, given: &Path, root: Option<&Path>) {
         let found = walk(path, false);
         self.add_all(path, given, &found);
-        if found.files.is_empty() {
+        // Whoever wrote the `.itaignore` said it: this is no part of the
+        // project, so nothing of it is missing here.
+        if found.files.is_empty() || root.is_some_and(|root| left_out(given, root)) {
             return;
         }
         self.partial = true;
         let why = match root {
-            Some(root) => format!("{} is not part of the project at {} (hidden, or ignored by git or {ITAIGNORE})", path.display(), root.display()),
+            Some(root) => format!("{} is not part of the project at {} (hidden or ignored by git)", path.display(), root.display()),
             None => format!("no project root (Gemfile, Gemfile.lock or .git) above {}", path.display()),
         };
         self.notes.push(format!(
@@ -141,6 +143,13 @@ impl Project {
             self.roots.push(root);
         }
     }
+}
+
+/// Is `.itaignore` why the project at `root` does not reach `given`? Yes
+/// when the walk that does not read it gets there.
+fn left_out(given: &Path, root: &Path) -> bool {
+    given.ancestors().skip(1).take_while(|dir| dir.starts_with(root)).any(|dir| dir.join(ITAIGNORE).is_file())
+        && walk(root, false).files.iter().any(|rel| root.join(rel).starts_with(given))
 }
 
 /// `base/rel`, without the trailing slash `join("")` leaves on a file.

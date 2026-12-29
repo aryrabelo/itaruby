@@ -328,6 +328,12 @@ mutant PI-E "$PRJ" \
   an_itaignored_path_stands_alone_and_stays_out_of_the_index \
   'the fixtures a project names in .itaignore answer for its own classes'
 
+mutant PI-O "$PRJ" \
+  '        && walk(root, false).files.iter().any(|rel| root.join(rel).starts_with(given))' \
+  '' \
+  an_itaignored_path_stands_alone_and_stays_out_of_the_index \
+  'any .itaignore hides that a git-ignored path was read without its project'
+
 mutant PI-F "$PRJ" \
   '        let found = walk(path, false);' \
   '        let found = walk(path, true);' \

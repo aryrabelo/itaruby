@@ -126,7 +126,7 @@ Errors on the clean tree, and what reading them said:
 
 | project | tool | errors | read | false | true | undecided |
 |---|---:|---:|---:|---:|---:|---:|
-| brew | itaruby | 5 | 5 | 5 | 0 | 0 |
+| brew | itaruby | 0 | 0 | 0 | 0 | 0 |
 | brew | Sorbet | 4 | 4 | 4 | 0 | 0 |
 | brew | Rigor | 531 | 40 | 37 | 0 | 3 |
 | brew | Rigor + sig-gen | 613 | 0 | - | - | - |
@@ -134,7 +134,7 @@ Errors on the clean tree, and what reading them said:
 | mastodon | Sorbet | 14694 | 20 | 20 | 0 | 0 |
 | mastodon | Rigor | 22 | 22 | 20 | 2 | 0 |
 | mastodon | Rigor + sig-gen | 32 | 32 | 30 | 2 | 0 |
-| zammad | itaruby | 17 | 17 | 13 | 4 | 0 |
+| zammad | itaruby | 14 | 14 | 10 | 4 | 0 |
 | zammad | Sorbet | 18175 | 20 | 20 | 0 | 0 |
 | zammad | Rigor | 153 | 40 | 28 | 7 | 5 |
 | zammad | Rigor + sig-gen | 199 | 30 | 25 | 3 | 2 |

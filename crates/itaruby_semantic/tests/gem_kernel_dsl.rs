@@ -112,8 +112,8 @@ fn bundled_gem_kernel_conversion_function_stays_silent() {
     );
 }
 
-/// Issue #6 FP-I: `Kernel#Pathname` from a class method and from a module
-/// body. brew's 18 B2 lines and solidus' `DummyApp`.
+/// Issue #6 FP-I: `Kernel#Pathname` from a class method, an instance method
+/// and a module body. brew's 18 B2 lines and solidus' `DummyApp`.
 #[test]
 fn stdlib_pathname_conversion_function_stays_silent() {
     let diags = check_fixture("pathname.rb");

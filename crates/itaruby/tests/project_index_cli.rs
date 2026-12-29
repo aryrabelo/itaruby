@@ -185,7 +185,8 @@ fn a_git_ignored_path_stands_alone() {
     assert!(stderr(&out).contains("is not part of the project at"), "got:\n{}", stderr(&out));
 }
 
-/// `.itaignore` says the same of a tree git does track.
+/// `.itaignore` says the same of a tree git does track, and on purpose: its
+/// own check warns of nothing.
 #[test]
 fn an_itaignored_path_stands_alone_and_stays_out_of_the_index() {
     let tree = Tree::app("itaignored");
@@ -195,7 +196,13 @@ fn an_itaignored_path_stands_alone_and_stays_out_of_the_index() {
     assert!(stdout(&tree.ita(&["check", "app"])).contains("undefined method `parcela`"));
     tree.put("fixtures/uso.rb", "Fatura.new.parcelas\n");
     let out = tree.ita(&["check", "fixtures/uso.rb"]);
-    assert!(stderr(&out).contains("is not part of the project at"), "got:\n{}", stderr(&out));
+    assert!(stdout(&out).contains("unresolved constant `Fatura`"), "read alone, got:\n{}", stdout(&out));
+    assert_eq!(stderr(&out), "");
+
+    tree.put(".gitignore", "tmp/\n");
+    tree.put("tmp/uso.rb", "Fatura.new.parcelas\n");
+    let out = tree.ita(&["check", "tmp/uso.rb"]);
+    assert!(stderr(&out).contains("is not part of the project at"), "git's word is not that one, got:\n{}", stderr(&out));
 }
 
 /// The file may sit inside the tree it leaves out, and what is asked for by

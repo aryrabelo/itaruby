@@ -95,7 +95,8 @@ fn integer_method(name: &str) -> Option<CoreMethod> {
     use CoreRet::{Bool, Float, Int, SelfSame, Str, Unknown};
     match name {
         "+" | "-" | "*" | "/" | "%" | "**" => Some(m(1, Some(1), Int)),
-        "to_s" => Some(m(0, Some(1), Str)),
+        // `Integer#inspect` is `to_s`, radix included.
+        "to_s" | "inspect" => Some(m(0, Some(1), Str)),
         "to_i" => Some(m(0, Some(0), Int)),
         "to_f" => Some(m(0, Some(0), Float)),
         "abs" => Some(m(0, Some(0), SelfSame)),

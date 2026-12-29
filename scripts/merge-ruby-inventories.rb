@@ -18,13 +18,16 @@
 # adds lines, each inside its own block (`Array#`, `Kernel~`, `@Digest`, `::`).
 GENERATED = /\A# Generated with Ruby (\d+\.\d+\.\d+) /
 
-abort("usage: merge-ruby-inventories.rb HARVEST HARVEST...") if ARGV.size < 2
+# A version left out takes its methods out of the union, silently.
+SUPPORTED = %w[3.3 3.4 4.0].freeze
 
 files = ARGV.map do |path|
   lines = File.readlines(path, chomp: true)
   version = lines.filter_map { |l| l[GENERATED, 1] }.first or abort("#{path}: no `Generated with Ruby` line")
   [Gem::Version.new(version), lines]
 end.sort_by(&:first)
+missing = SUPPORTED - files.map { |version, _| version.segments.first(2).join(".") }
+abort("no harvest from Ruby #{missing.join(", ")}") if missing.any?
 
 block = ->(line) { line[/\A(?:::|@|[A-Za-z]+[#~])/] }
 base = files.last[1]

@@ -386,11 +386,11 @@ winning on both.
   runs. An arity in `core.rs` is the union over the versions, and
   `core_inventory.txt` and `stdlib_core_ext.txt` are written by
   `scripts/merge-ruby-inventories.rb` from one harvest per version, never
-  from one Ruby alone. Proof: `tests/core_calls.txt`, 11,719 calls the
-  three Rubies ran (`scripts/gen-core-calls.rb`), checked by
+  from one Ruby alone. Proof: `crates/itaruby_semantic/tests/core_calls.txt`,
+  the calls the three Rubies ran (`scripts/gen-core-calls.rb`), checked by
   `every_core_call_ruby_accepts_stays_silent`; the one exception is
   `each_with_index(x)` without a block, whose enumerator raises when
-  walked. Mutants M48..M54.
+  walked. Mutants M48..M55.
 - Core-receiver E0101 in a Bundler project needs COMPLETE evidence, and a
   Tapioca RBI alone is NOT complete for core reopenings (W11, learned
   2026-10-20, binding, measured): `json_expressions` 0.9.0 does

@@ -223,13 +223,17 @@ fn integer_narrowing_typo_fires_too() {
 ///
 /// `each_with_index(1)` without a block is the one accepted call that still
 /// accuses: it builds an enumerator that raises as soon as it is walked.
+/// Each of those calls is E0102 and nothing else.
 #[test]
 fn every_core_call_ruby_accepts_stays_silent() {
     let mut program: Vec<String> = vec!["require \"json\"".into()];
     let mut chained = 0;
+    let mut lazy_errors = Vec::new();
     for line in include_str!("core_calls.txt").lines() {
         let (class, call) = line.split_once('\t').expect("`<class><TAB><call>`");
         if call.contains(".each_with_index(") {
+            assert!(call.ends_with(')'), "with a block it would raise: {call}");
+            lazy_errors.push(call);
             continue;
         }
         program.push(call.to_string());
@@ -250,6 +254,10 @@ fn every_core_call_ruby_accepts_stays_silent() {
     assert!(program.len() > 18_000 && chained > 7_000, "got {} lines, {chained} chained", program.len());
     let diags = check_inline_closed(&program.join("\n"));
     assert!(diags.is_empty(), "{} false: {:#?}", diags.len(), &diags[..diags.len().min(20)]);
+
+    let diags = check_inline_closed(&lazy_errors.join("\n"));
+    assert_eq!(diags.len(), lazy_errors.len());
+    assert!(diags.iter().all(|d| d.contains("[E0102]: `each_with_index` expects 0 arguments")), "got: {diags:?}");
 }
 
 /// The limits of the widened entries: one argument more than any Ruby takes
@@ -263,6 +271,8 @@ fn core_calls_no_ruby_accepts_still_accuse() {
         ("\"a\".upcase(:turkic, :lithuanian, :ascii)", "E0102"),
         ("{ a: 1 }.count(1, 2)", "E0102"),
         ("{ a: 1 }.size(1)", "E0102"),
+        ("7.inspect(2, 3)", "E0102"),
+        ("\"a\".inspect(2)", "E0102"),
         ("[1].rfindd { true }", "E0101"),
         ("7.to_jsonn", "E0101"),
     ] {

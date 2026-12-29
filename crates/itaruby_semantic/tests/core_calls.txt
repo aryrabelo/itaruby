@@ -21,6 +21,30 @@
 -	"  Ab-ab\n".encoding { true }
 -	"  Ab-ab\n".encoding { |x, y| [x, y] }
 -	"  Ab-ab\n".encoding { |x| x }
+-	"  Ab-ab\n".enum_for
+-	"  Ab-ab\n".enum_for { true }
+-	"  Ab-ab\n".enum_for { |x, y| [x, y] }
+-	"  Ab-ab\n".enum_for { |x| x }
+-	"  Ab-ab\n".enum_for("-")
+-	"  Ab-ab\n".enum_for("-") { |x| x }
+-	"  Ab-ab\n".enum_for("\n")
+-	"  Ab-ab\n".enum_for("a")
+-	"  Ab-ab\n".enum_for("a") { true }
+-	"  Ab-ab\n".enum_for("a") { |x, y| [x, y] }
+-	"  Ab-ab\n".enum_for("a") { |x| x }
+-	"  Ab-ab\n".enum_for("a", random: Random.new(1))
+-	"  Ab-ab\n".enum_for(:a)
+-	"  Ab-ab\n".enum_for(:a, :b, :c)
+-	"  Ab-ab\n".enum_for(:a, :b, :c) { true }
+-	"  Ab-ab\n".enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	"  Ab-ab\n".enum_for(:a, :b, :c) { |x| x }
+-	"  Ab-ab\n".enum_for(:a, [2, 9])
+-	"  Ab-ab\n".enum_for(:a, chomp: true)
+-	"  Ab-ab\n".enum_for(:a, chomp: true) { true }
+-	"  Ab-ab\n".enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	"  Ab-ab\n".enum_for(:a, chomp: true) { |x| x }
+-	"  Ab-ab\n".enum_for(:ascii, 1..2)
+-	"  Ab-ab\n".enum_for(:ascii, 1..2) { |x| x }
 -	"  Ab-ab\n".gsub!(-1)
 -	"  Ab-ab\n".gsub!(0)
 -	"  Ab-ab\n".gsub!(1)
@@ -40,10 +64,19 @@
 -	"  Ab-ab\n".match("a", 2)
 -	"  Ab-ab\n".match("a", 2) { |x| x }
 -	"  Ab-ab\n".match(/a/)
+-	"  Ab-ab\n".method(:b)
+-	"  Ab-ab\n".method(:b) { true }
+-	"  Ab-ab\n".method(:b) { |x, y| [x, y] }
+-	"  Ab-ab\n".method(:b) { |x| x }
+-	"  Ab-ab\n".public_method(:b)
+-	"  Ab-ab\n".public_method(:b) { true }
+-	"  Ab-ab\n".public_method(:b) { |x, y| [x, y] }
+-	"  Ab-ab\n".public_method(:b) { |x| x }
 -	"  Ab-ab\n".singleton_class
 -	"  Ab-ab\n".singleton_class { true }
 -	"  Ab-ab\n".singleton_class { |x, y| [x, y] }
 -	"  Ab-ab\n".singleton_class { |x| x }
+-	"  Ab-ab\n".then
 -	"  Ab-ab\n".to_c
 -	"  Ab-ab\n".to_c { true }
 -	"  Ab-ab\n".to_c { |x, y| [x, y] }
@@ -52,10 +85,43 @@
 -	"  Ab-ab\n".to_d { true }
 -	"  Ab-ab\n".to_d { |x, y| [x, y] }
 -	"  Ab-ab\n".to_d { |x| x }
+-	"  Ab-ab\n".to_enum
+-	"  Ab-ab\n".to_enum { true }
+-	"  Ab-ab\n".to_enum { |x, y| [x, y] }
+-	"  Ab-ab\n".to_enum { |x| x }
+-	"  Ab-ab\n".to_enum("-")
+-	"  Ab-ab\n".to_enum("-") { |x| x }
+-	"  Ab-ab\n".to_enum("\n")
+-	"  Ab-ab\n".to_enum("a")
+-	"  Ab-ab\n".to_enum("a") { true }
+-	"  Ab-ab\n".to_enum("a") { |x, y| [x, y] }
+-	"  Ab-ab\n".to_enum("a") { |x| x }
+-	"  Ab-ab\n".to_enum("a", random: Random.new(1))
+-	"  Ab-ab\n".to_enum(:a)
+-	"  Ab-ab\n".to_enum(:a, :b, :c)
+-	"  Ab-ab\n".to_enum(:a, :b, :c) { true }
+-	"  Ab-ab\n".to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	"  Ab-ab\n".to_enum(:a, :b, :c) { |x| x }
+-	"  Ab-ab\n".to_enum(:a, [2, 9])
+-	"  Ab-ab\n".to_enum(:a, chomp: true)
+-	"  Ab-ab\n".to_enum(:a, chomp: true) { true }
+-	"  Ab-ab\n".to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	"  Ab-ab\n".to_enum(:a, chomp: true) { |x| x }
+-	"  Ab-ab\n".to_enum(:ascii, 1..2)
+-	"  Ab-ab\n".to_enum(:ascii, 1..2) { |x| x }
 -	"  Ab-ab\n".to_r
 -	"  Ab-ab\n".to_r { true }
 -	"  Ab-ab\n".to_r { |x, y| [x, y] }
 -	"  Ab-ab\n".to_r { |x| x }
+-	"  Ab-ab\n".upto(-1)
+-	"  Ab-ab\n".upto(-1, "a")
+-	"  Ab-ab\n".upto(/a/, chomp: true)
+-	"  Ab-ab\n".upto(0)
+-	"  Ab-ab\n".upto(1)
+-	"  Ab-ab\n".upto(2)
+-	"  Ab-ab\n".upto(2, "-")
+-	"  Ab-ab\n".upto(:a, chomp: true)
+-	"  Ab-ab\n".yield_self
 -	"3.7kg".class
 -	"3.7kg".class { true }
 -	"3.7kg".class { |x, y| [x, y] }
@@ -79,6 +145,30 @@
 -	"3.7kg".encoding { true }
 -	"3.7kg".encoding { |x, y| [x, y] }
 -	"3.7kg".encoding { |x| x }
+-	"3.7kg".enum_for
+-	"3.7kg".enum_for { true }
+-	"3.7kg".enum_for { |x, y| [x, y] }
+-	"3.7kg".enum_for { |x| x }
+-	"3.7kg".enum_for("-")
+-	"3.7kg".enum_for("-") { |x| x }
+-	"3.7kg".enum_for("\n")
+-	"3.7kg".enum_for("a")
+-	"3.7kg".enum_for("a") { true }
+-	"3.7kg".enum_for("a") { |x, y| [x, y] }
+-	"3.7kg".enum_for("a") { |x| x }
+-	"3.7kg".enum_for("a", random: Random.new(1))
+-	"3.7kg".enum_for(:a)
+-	"3.7kg".enum_for(:a, :b, :c)
+-	"3.7kg".enum_for(:a, :b, :c) { true }
+-	"3.7kg".enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	"3.7kg".enum_for(:a, :b, :c) { |x| x }
+-	"3.7kg".enum_for(:a, [2, 9])
+-	"3.7kg".enum_for(:a, chomp: true)
+-	"3.7kg".enum_for(:a, chomp: true) { true }
+-	"3.7kg".enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	"3.7kg".enum_for(:a, chomp: true) { |x| x }
+-	"3.7kg".enum_for(:ascii, 1..2)
+-	"3.7kg".enum_for(:ascii, 1..2) { |x| x }
 -	"3.7kg".gsub!(-1)
 -	"3.7kg".gsub!(0)
 -	"3.7kg".gsub!(1)
@@ -87,10 +177,19 @@
 -	"3.7kg".gsub(0)
 -	"3.7kg".gsub(1)
 -	"3.7kg".gsub(2)
+-	"3.7kg".method(:b)
+-	"3.7kg".method(:b) { true }
+-	"3.7kg".method(:b) { |x, y| [x, y] }
+-	"3.7kg".method(:b) { |x| x }
+-	"3.7kg".public_method(:b)
+-	"3.7kg".public_method(:b) { true }
+-	"3.7kg".public_method(:b) { |x, y| [x, y] }
+-	"3.7kg".public_method(:b) { |x| x }
 -	"3.7kg".singleton_class
 -	"3.7kg".singleton_class { true }
 -	"3.7kg".singleton_class { |x, y| [x, y] }
 -	"3.7kg".singleton_class { |x| x }
+-	"3.7kg".then
 -	"3.7kg".to_c
 -	"3.7kg".to_c { true }
 -	"3.7kg".to_c { |x, y| [x, y] }
@@ -99,18 +198,83 @@
 -	"3.7kg".to_d { true }
 -	"3.7kg".to_d { |x, y| [x, y] }
 -	"3.7kg".to_d { |x| x }
+-	"3.7kg".to_enum
+-	"3.7kg".to_enum { true }
+-	"3.7kg".to_enum { |x, y| [x, y] }
+-	"3.7kg".to_enum { |x| x }
+-	"3.7kg".to_enum("-")
+-	"3.7kg".to_enum("-") { |x| x }
+-	"3.7kg".to_enum("\n")
+-	"3.7kg".to_enum("a")
+-	"3.7kg".to_enum("a") { true }
+-	"3.7kg".to_enum("a") { |x, y| [x, y] }
+-	"3.7kg".to_enum("a") { |x| x }
+-	"3.7kg".to_enum("a", random: Random.new(1))
+-	"3.7kg".to_enum(:a)
+-	"3.7kg".to_enum(:a, :b, :c)
+-	"3.7kg".to_enum(:a, :b, :c) { true }
+-	"3.7kg".to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	"3.7kg".to_enum(:a, :b, :c) { |x| x }
+-	"3.7kg".to_enum(:a, [2, 9])
+-	"3.7kg".to_enum(:a, chomp: true)
+-	"3.7kg".to_enum(:a, chomp: true) { true }
+-	"3.7kg".to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	"3.7kg".to_enum(:a, chomp: true) { |x| x }
+-	"3.7kg".to_enum(:ascii, 1..2)
+-	"3.7kg".to_enum(:ascii, 1..2) { |x| x }
 -	"3.7kg".to_r
 -	"3.7kg".to_r { true }
 -	"3.7kg".to_r { |x, y| [x, y] }
 -	"3.7kg".to_r { |x| x }
+-	"3.7kg".upto(-1)
+-	"3.7kg".upto(-1, "a")
+-	"3.7kg".upto(/a/, chomp: true)
+-	"3.7kg".upto(0)
+-	"3.7kg".upto(1)
+-	"3.7kg".upto(2)
+-	"3.7kg".upto(2, "-")
+-	"3.7kg".upto(:a, chomp: true)
+-	"3.7kg".yield_self
 -	-1.5.class
 -	-1.5.class { true }
 -	-1.5.class { |x, y| [x, y] }
 -	-1.5.class { |x| x }
+-	-1.5.enum_for
+-	-1.5.enum_for { true }
+-	-1.5.enum_for { |x, y| [x, y] }
+-	-1.5.enum_for { |x| x }
+-	-1.5.enum_for("-")
+-	-1.5.enum_for("-") { |x| x }
+-	-1.5.enum_for("\n")
+-	-1.5.enum_for("a")
+-	-1.5.enum_for("a") { true }
+-	-1.5.enum_for("a") { |x, y| [x, y] }
+-	-1.5.enum_for("a") { |x| x }
+-	-1.5.enum_for("a", random: Random.new(1))
+-	-1.5.enum_for(:a)
+-	-1.5.enum_for(:a, :b, :c)
+-	-1.5.enum_for(:a, :b, :c) { true }
+-	-1.5.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	-1.5.enum_for(:a, :b, :c) { |x| x }
+-	-1.5.enum_for(:a, [2, 9])
+-	-1.5.enum_for(:a, chomp: true)
+-	-1.5.enum_for(:a, chomp: true) { true }
+-	-1.5.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	-1.5.enum_for(:a, chomp: true) { |x| x }
+-	-1.5.enum_for(:ascii, 1..2)
+-	-1.5.enum_for(:ascii, 1..2) { |x| x }
 -	-1.5.i
 -	-1.5.i { true }
 -	-1.5.i { |x, y| [x, y] }
 -	-1.5.i { |x| x }
+-	-1.5.method("-")
+-	-1.5.method("-") { true }
+-	-1.5.method("-") { |x, y| [x, y] }
+-	-1.5.method("-") { |x| x }
+-	-1.5.public_method("-")
+-	-1.5.public_method("-") { true }
+-	-1.5.public_method("-") { |x, y| [x, y] }
+-	-1.5.public_method("-") { |x| x }
 -	-1.5.rationalize
 -	-1.5.rationalize { true }
 -	-1.5.rationalize { |x, y| [x, y] }
@@ -123,6 +287,7 @@
 -	-1.5.rationalize(1) { |x| x }
 -	-1.5.rationalize(2)
 -	-1.5.rationalize(2) { |x| x }
+-	-1.5.then
 -	-1.5.to_c
 -	-1.5.to_c { true }
 -	-1.5.to_c { |x, y| [x, y] }
@@ -139,20 +304,81 @@
 -	-1.5.to_d(1.5)
 -	-1.5.to_d(2)
 -	-1.5.to_d(2) { |x| x }
+-	-1.5.to_enum
+-	-1.5.to_enum { true }
+-	-1.5.to_enum { |x, y| [x, y] }
+-	-1.5.to_enum { |x| x }
+-	-1.5.to_enum("-")
+-	-1.5.to_enum("-") { |x| x }
+-	-1.5.to_enum("\n")
+-	-1.5.to_enum("a")
+-	-1.5.to_enum("a") { true }
+-	-1.5.to_enum("a") { |x, y| [x, y] }
+-	-1.5.to_enum("a") { |x| x }
+-	-1.5.to_enum("a", random: Random.new(1))
+-	-1.5.to_enum(:a)
+-	-1.5.to_enum(:a, :b, :c)
+-	-1.5.to_enum(:a, :b, :c) { true }
+-	-1.5.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	-1.5.to_enum(:a, :b, :c) { |x| x }
+-	-1.5.to_enum(:a, [2, 9])
+-	-1.5.to_enum(:a, chomp: true)
+-	-1.5.to_enum(:a, chomp: true) { true }
+-	-1.5.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	-1.5.to_enum(:a, chomp: true) { |x| x }
+-	-1.5.to_enum(:ascii, 1..2)
+-	-1.5.to_enum(:ascii, 1..2) { |x| x }
 -	-1.5.to_r
 -	-1.5.to_r { true }
 -	-1.5.to_r { |x, y| [x, y] }
 -	-1.5.to_r { |x| x }
+-	-1.5.yield_self
 -	-12 ** -1
 -	-12.class
 -	-12.class { true }
 -	-12.class { |x, y| [x, y] }
 -	-12.class { |x| x }
+-	-12.downto(-1)
+-	-12.downto(0)
+-	-12.downto(1)
+-	-12.downto(2)
+-	-12.enum_for
+-	-12.enum_for { true }
+-	-12.enum_for { |x, y| [x, y] }
+-	-12.enum_for { |x| x }
+-	-12.enum_for("-")
+-	-12.enum_for("-") { |x| x }
+-	-12.enum_for("\n")
+-	-12.enum_for("a")
+-	-12.enum_for("a") { true }
+-	-12.enum_for("a") { |x, y| [x, y] }
+-	-12.enum_for("a") { |x| x }
+-	-12.enum_for("a", random: Random.new(1))
+-	-12.enum_for(:a)
+-	-12.enum_for(:a, :b, :c)
+-	-12.enum_for(:a, :b, :c) { true }
+-	-12.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	-12.enum_for(:a, :b, :c) { |x| x }
+-	-12.enum_for(:a, [2, 9])
+-	-12.enum_for(:a, chomp: true)
+-	-12.enum_for(:a, chomp: true) { true }
+-	-12.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	-12.enum_for(:a, chomp: true) { |x| x }
+-	-12.enum_for(:ascii, 1..2)
+-	-12.enum_for(:ascii, 1..2) { |x| x }
 -	-12.i
 -	-12.i { true }
 -	-12.i { |x, y| [x, y] }
 -	-12.i { |x| x }
+-	-12.method("-")
+-	-12.method("-") { true }
+-	-12.method("-") { |x, y| [x, y] }
+-	-12.method("-") { |x| x }
 -	-12.pow(-1)
+-	-12.public_method("-")
+-	-12.public_method("-") { true }
+-	-12.public_method("-") { |x, y| [x, y] }
+-	-12.public_method("-") { |x| x }
 -	-12.quo(-1)
 -	-12.quo(1)
 -	-12.quo(1) { true }
@@ -172,6 +398,8 @@
 -	-12.rationalize(1) { |x| x }
 -	-12.rationalize(2)
 -	-12.rationalize(2) { |x| x }
+-	-12.then
+-	-12.times
 -	-12.to_c
 -	-12.to_c { true }
 -	-12.to_c { |x, y| [x, y] }
@@ -180,18 +408,79 @@
 -	-12.to_d { true }
 -	-12.to_d { |x, y| [x, y] }
 -	-12.to_d { |x| x }
+-	-12.to_enum
+-	-12.to_enum { true }
+-	-12.to_enum { |x, y| [x, y] }
+-	-12.to_enum { |x| x }
+-	-12.to_enum("-")
+-	-12.to_enum("-") { |x| x }
+-	-12.to_enum("\n")
+-	-12.to_enum("a")
+-	-12.to_enum("a") { true }
+-	-12.to_enum("a") { |x, y| [x, y] }
+-	-12.to_enum("a") { |x| x }
+-	-12.to_enum("a", random: Random.new(1))
+-	-12.to_enum(:a)
+-	-12.to_enum(:a, :b, :c)
+-	-12.to_enum(:a, :b, :c) { true }
+-	-12.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	-12.to_enum(:a, :b, :c) { |x| x }
+-	-12.to_enum(:a, [2, 9])
+-	-12.to_enum(:a, chomp: true)
+-	-12.to_enum(:a, chomp: true) { true }
+-	-12.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	-12.to_enum(:a, chomp: true) { |x| x }
+-	-12.to_enum(:ascii, 1..2)
+-	-12.to_enum(:ascii, 1..2) { |x| x }
 -	-12.to_r
 -	-12.to_r { true }
 -	-12.to_r { |x, y| [x, y] }
 -	-12.to_r { |x| x }
+-	-12.upto(-1)
+-	-12.upto(0)
+-	-12.upto(1)
+-	-12.upto(2)
+-	-12.yield_self
 -	2.567.class
 -	2.567.class { true }
 -	2.567.class { |x, y| [x, y] }
 -	2.567.class { |x| x }
+-	2.567.enum_for
+-	2.567.enum_for { true }
+-	2.567.enum_for { |x, y| [x, y] }
+-	2.567.enum_for { |x| x }
+-	2.567.enum_for("-")
+-	2.567.enum_for("-") { |x| x }
+-	2.567.enum_for("\n")
+-	2.567.enum_for("a")
+-	2.567.enum_for("a") { true }
+-	2.567.enum_for("a") { |x, y| [x, y] }
+-	2.567.enum_for("a") { |x| x }
+-	2.567.enum_for("a", random: Random.new(1))
+-	2.567.enum_for(:a)
+-	2.567.enum_for(:a, :b, :c)
+-	2.567.enum_for(:a, :b, :c) { true }
+-	2.567.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	2.567.enum_for(:a, :b, :c) { |x| x }
+-	2.567.enum_for(:a, [2, 9])
+-	2.567.enum_for(:a, chomp: true)
+-	2.567.enum_for(:a, chomp: true) { true }
+-	2.567.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	2.567.enum_for(:a, chomp: true) { |x| x }
+-	2.567.enum_for(:ascii, 1..2)
+-	2.567.enum_for(:ascii, 1..2) { |x| x }
 -	2.567.i
 -	2.567.i { true }
 -	2.567.i { |x, y| [x, y] }
 -	2.567.i { |x| x }
+-	2.567.method("-")
+-	2.567.method("-") { true }
+-	2.567.method("-") { |x, y| [x, y] }
+-	2.567.method("-") { |x| x }
+-	2.567.public_method("-")
+-	2.567.public_method("-") { true }
+-	2.567.public_method("-") { |x, y| [x, y] }
+-	2.567.public_method("-") { |x| x }
 -	2.567.rationalize
 -	2.567.rationalize { true }
 -	2.567.rationalize { |x, y| [x, y] }
@@ -204,6 +493,7 @@
 -	2.567.rationalize(1) { |x| x }
 -	2.567.rationalize(2)
 -	2.567.rationalize(2) { |x| x }
+-	2.567.then
 -	2.567.to_c
 -	2.567.to_c { true }
 -	2.567.to_c { |x, y| [x, y] }
@@ -220,20 +510,81 @@
 -	2.567.to_d(1.5)
 -	2.567.to_d(2)
 -	2.567.to_d(2) { |x| x }
+-	2.567.to_enum
+-	2.567.to_enum { true }
+-	2.567.to_enum { |x, y| [x, y] }
+-	2.567.to_enum { |x| x }
+-	2.567.to_enum("-")
+-	2.567.to_enum("-") { |x| x }
+-	2.567.to_enum("\n")
+-	2.567.to_enum("a")
+-	2.567.to_enum("a") { true }
+-	2.567.to_enum("a") { |x, y| [x, y] }
+-	2.567.to_enum("a") { |x| x }
+-	2.567.to_enum("a", random: Random.new(1))
+-	2.567.to_enum(:a)
+-	2.567.to_enum(:a, :b, :c)
+-	2.567.to_enum(:a, :b, :c) { true }
+-	2.567.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	2.567.to_enum(:a, :b, :c) { |x| x }
+-	2.567.to_enum(:a, [2, 9])
+-	2.567.to_enum(:a, chomp: true)
+-	2.567.to_enum(:a, chomp: true) { true }
+-	2.567.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	2.567.to_enum(:a, chomp: true) { |x| x }
+-	2.567.to_enum(:ascii, 1..2)
+-	2.567.to_enum(:ascii, 1..2) { |x| x }
 -	2.567.to_r
 -	2.567.to_r { true }
 -	2.567.to_r { |x, y| [x, y] }
 -	2.567.to_r { |x| x }
+-	2.567.yield_self
 -	7 ** -1
 -	7.class
 -	7.class { true }
 -	7.class { |x, y| [x, y] }
 -	7.class { |x| x }
+-	7.downto(-1)
+-	7.downto(0)
+-	7.downto(1)
+-	7.downto(2)
+-	7.enum_for
+-	7.enum_for { true }
+-	7.enum_for { |x, y| [x, y] }
+-	7.enum_for { |x| x }
+-	7.enum_for("-")
+-	7.enum_for("-") { |x| x }
+-	7.enum_for("\n")
+-	7.enum_for("a")
+-	7.enum_for("a") { true }
+-	7.enum_for("a") { |x, y| [x, y] }
+-	7.enum_for("a") { |x| x }
+-	7.enum_for("a", random: Random.new(1))
+-	7.enum_for(:a)
+-	7.enum_for(:a, :b, :c)
+-	7.enum_for(:a, :b, :c) { true }
+-	7.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	7.enum_for(:a, :b, :c) { |x| x }
+-	7.enum_for(:a, [2, 9])
+-	7.enum_for(:a, chomp: true)
+-	7.enum_for(:a, chomp: true) { true }
+-	7.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	7.enum_for(:a, chomp: true) { |x| x }
+-	7.enum_for(:ascii, 1..2)
+-	7.enum_for(:ascii, 1..2) { |x| x }
 -	7.i
 -	7.i { true }
 -	7.i { |x, y| [x, y] }
 -	7.i { |x| x }
+-	7.method("-")
+-	7.method("-") { true }
+-	7.method("-") { |x, y| [x, y] }
+-	7.method("-") { |x| x }
 -	7.pow(-1)
+-	7.public_method("-")
+-	7.public_method("-") { true }
+-	7.public_method("-") { |x, y| [x, y] }
+-	7.public_method("-") { |x| x }
 -	7.quo(-1)
 -	7.quo(1)
 -	7.quo(1) { true }
@@ -253,6 +604,8 @@
 -	7.rationalize(1) { |x| x }
 -	7.rationalize(2)
 -	7.rationalize(2) { |x| x }
+-	7.then
+-	7.times
 -	7.to_c
 -	7.to_c { true }
 -	7.to_c { |x, y| [x, y] }
@@ -261,10 +614,39 @@
 -	7.to_d { true }
 -	7.to_d { |x, y| [x, y] }
 -	7.to_d { |x| x }
+-	7.to_enum
+-	7.to_enum { true }
+-	7.to_enum { |x, y| [x, y] }
+-	7.to_enum { |x| x }
+-	7.to_enum("-")
+-	7.to_enum("-") { |x| x }
+-	7.to_enum("\n")
+-	7.to_enum("a")
+-	7.to_enum("a") { true }
+-	7.to_enum("a") { |x, y| [x, y] }
+-	7.to_enum("a") { |x| x }
+-	7.to_enum("a", random: Random.new(1))
+-	7.to_enum(:a)
+-	7.to_enum(:a, :b, :c)
+-	7.to_enum(:a, :b, :c) { true }
+-	7.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	7.to_enum(:a, :b, :c) { |x| x }
+-	7.to_enum(:a, [2, 9])
+-	7.to_enum(:a, chomp: true)
+-	7.to_enum(:a, chomp: true) { true }
+-	7.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	7.to_enum(:a, chomp: true) { |x| x }
+-	7.to_enum(:ascii, 1..2)
+-	7.to_enum(:ascii, 1..2) { |x| x }
 -	7.to_r
 -	7.to_r { true }
 -	7.to_r { |x, y| [x, y] }
 -	7.to_r { |x| x }
+-	7.upto(-1)
+-	7.upto(0)
+-	7.upto(1)
+-	7.upto(2)
+-	7.yield_self
 -	:abc.class
 -	:abc.class { true }
 -	:abc.class { |x, y| [x, y] }
@@ -273,13 +655,63 @@
 -	:abc.encoding { true }
 -	:abc.encoding { |x, y| [x, y] }
 -	:abc.encoding { |x| x }
+-	:abc.enum_for
+-	:abc.enum_for { true }
+-	:abc.enum_for { |x, y| [x, y] }
+-	:abc.enum_for { |x| x }
+-	:abc.enum_for("-")
+-	:abc.enum_for("-") { |x| x }
+-	:abc.enum_for("\n")
+-	:abc.enum_for("a")
+-	:abc.enum_for("a") { true }
+-	:abc.enum_for("a") { |x, y| [x, y] }
+-	:abc.enum_for("a") { |x| x }
+-	:abc.enum_for("a", random: Random.new(1))
+-	:abc.enum_for(:a)
+-	:abc.enum_for(:a, :b, :c)
+-	:abc.enum_for(:a, :b, :c) { true }
+-	:abc.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	:abc.enum_for(:a, :b, :c) { |x| x }
+-	:abc.enum_for(:a, [2, 9])
+-	:abc.enum_for(:a, chomp: true)
+-	:abc.enum_for(:a, chomp: true) { true }
+-	:abc.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	:abc.enum_for(:a, chomp: true) { |x| x }
+-	:abc.enum_for(:ascii, 1..2)
+-	:abc.enum_for(:ascii, 1..2) { |x| x }
 -	:abc.match("a")
 -	:abc.match("a") { |x| x }
 -	:abc.match(/a/)
+-	:abc.then
+-	:abc.to_enum
+-	:abc.to_enum { true }
+-	:abc.to_enum { |x, y| [x, y] }
+-	:abc.to_enum { |x| x }
+-	:abc.to_enum("-")
+-	:abc.to_enum("-") { |x| x }
+-	:abc.to_enum("\n")
+-	:abc.to_enum("a")
+-	:abc.to_enum("a") { true }
+-	:abc.to_enum("a") { |x, y| [x, y] }
+-	:abc.to_enum("a") { |x| x }
+-	:abc.to_enum("a", random: Random.new(1))
+-	:abc.to_enum(:a)
+-	:abc.to_enum(:a, :b, :c)
+-	:abc.to_enum(:a, :b, :c) { true }
+-	:abc.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	:abc.to_enum(:a, :b, :c) { |x| x }
+-	:abc.to_enum(:a, [2, 9])
+-	:abc.to_enum(:a, chomp: true)
+-	:abc.to_enum(:a, chomp: true) { true }
+-	:abc.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	:abc.to_enum(:a, chomp: true) { |x| x }
+-	:abc.to_enum(:ascii, 1..2)
+-	:abc.to_enum(:ascii, 1..2) { |x| x }
 -	:abc.to_proc
 -	:abc.to_proc { true }
 -	:abc.to_proc { |x, y| [x, y] }
 -	:abc.to_proc { |x| x }
+-	:abc.yield_self
 -	["b", "a"].bsearch
 -	["b", "a"].bsearch_index
 -	["b", "a"].chain
@@ -322,6 +754,10 @@
 -	["b", "a"].collect
 -	["b", "a"].collect!
 -	["b", "a"].collect_concat
+-	["b", "a"].combination(-1)
+-	["b", "a"].combination(0)
+-	["b", "a"].combination(1)
+-	["b", "a"].combination(2)
 -	["b", "a"].delete_if
 -	["b", "a"].detect
 -	["b", "a"].detect(-1)
@@ -339,6 +775,17 @@
 -	["b", "a"].each_cons(1)
 -	["b", "a"].each_cons(1.5)
 -	["b", "a"].each_cons(2)
+-	["b", "a"].each_entry
+-	["b", "a"].each_entry(-1)
+-	["b", "a"].each_entry(-1, "a")
+-	["b", "a"].each_entry(/a/, chomp: true)
+-	["b", "a"].each_entry(0)
+-	["b", "a"].each_entry(1)
+-	["b", "a"].each_entry(1, 2, 3)
+-	["b", "a"].each_entry(2)
+-	["b", "a"].each_entry(2, "-")
+-	["b", "a"].each_entry(:a, :b, :c)
+-	["b", "a"].each_entry(:a, chomp: true)
 -	["b", "a"].each_index
 -	["b", "a"].each_slice(1)
 -	["b", "a"].each_slice(1.5)
@@ -358,6 +805,30 @@
 -	["b", "a"].each_with_object(0)
 -	["b", "a"].each_with_object(1)
 -	["b", "a"].each_with_object(2)
+-	["b", "a"].enum_for
+-	["b", "a"].enum_for { true }
+-	["b", "a"].enum_for { |x, y| [x, y] }
+-	["b", "a"].enum_for { |x| x }
+-	["b", "a"].enum_for("-")
+-	["b", "a"].enum_for("-") { |x| x }
+-	["b", "a"].enum_for("\n")
+-	["b", "a"].enum_for("a")
+-	["b", "a"].enum_for("a") { true }
+-	["b", "a"].enum_for("a") { |x, y| [x, y] }
+-	["b", "a"].enum_for("a") { |x| x }
+-	["b", "a"].enum_for("a", random: Random.new(1))
+-	["b", "a"].enum_for(:a)
+-	["b", "a"].enum_for(:a, :b, :c)
+-	["b", "a"].enum_for(:a, :b, :c) { true }
+-	["b", "a"].enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	["b", "a"].enum_for(:a, :b, :c) { |x| x }
+-	["b", "a"].enum_for(:a, [2, 9])
+-	["b", "a"].enum_for(:a, chomp: true)
+-	["b", "a"].enum_for(:a, chomp: true) { true }
+-	["b", "a"].enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	["b", "a"].enum_for(:a, chomp: true) { |x| x }
+-	["b", "a"].enum_for(:ascii, 1..2)
+-	["b", "a"].enum_for(:ascii, 1..2) { |x| x }
 -	["b", "a"].filter
 -	["b", "a"].filter!
 -	["b", "a"].filter_map
@@ -378,6 +849,10 @@
 -	["b", "a"].group_by
 -	["b", "a"].index
 -	["b", "a"].keep_if
+-	["b", "a"].lazy
+-	["b", "a"].lazy { true }
+-	["b", "a"].lazy { |x, y| [x, y] }
+-	["b", "a"].lazy { |x| x }
 -	["b", "a"].map
 -	["b", "a"].map!
 -	["b", "a"].max_by
@@ -385,6 +860,10 @@
 -	["b", "a"].max_by(0)
 -	["b", "a"].max_by(1)
 -	["b", "a"].max_by(2)
+-	["b", "a"].method("-")
+-	["b", "a"].method("-") { true }
+-	["b", "a"].method("-") { |x, y| [x, y] }
+-	["b", "a"].method("-") { |x| x }
 -	["b", "a"].min_by
 -	["b", "a"].min_by(-1)
 -	["b", "a"].min_by(0)
@@ -392,8 +871,31 @@
 -	["b", "a"].min_by(2)
 -	["b", "a"].minmax_by
 -	["b", "a"].partition
+-	["b", "a"].permutation
+-	["b", "a"].permutation(-1)
+-	["b", "a"].permutation(-1, "a")
+-	["b", "a"].permutation(/a/, chomp: true)
+-	["b", "a"].permutation(0)
+-	["b", "a"].permutation(1)
+-	["b", "a"].permutation(1, 2, 3)
+-	["b", "a"].permutation(2)
+-	["b", "a"].permutation(2, "-")
+-	["b", "a"].permutation(:a, :b, :c)
+-	["b", "a"].permutation(:a, chomp: true)
+-	["b", "a"].public_method("-")
+-	["b", "a"].public_method("-") { true }
+-	["b", "a"].public_method("-") { |x, y| [x, y] }
+-	["b", "a"].public_method("-") { |x| x }
 -	["b", "a"].reject
 -	["b", "a"].reject!
+-	["b", "a"].repeated_combination(-1)
+-	["b", "a"].repeated_combination(0)
+-	["b", "a"].repeated_combination(1)
+-	["b", "a"].repeated_combination(2)
+-	["b", "a"].repeated_permutation(-1)
+-	["b", "a"].repeated_permutation(0)
+-	["b", "a"].repeated_permutation(1)
+-	["b", "a"].repeated_permutation(2)
 -	["b", "a"].reverse_each
 -	["b", "a"].rfind
 -	["b", "a"].rfind(-1)
@@ -407,6 +909,7 @@
 -	["b", "a"].rfind(:a, :b, :c)
 -	["b", "a"].rfind(:a, chomp: true)
 -	["b", "a"].rindex
+-	["b", "a"].select
 -	["b", "a"].select!
 -	["b", "a"].singleton_class
 -	["b", "a"].singleton_class { true }
@@ -432,10 +935,36 @@
 -	["b", "a"].sort_by
 -	["b", "a"].sort_by!
 -	["b", "a"].take_while
+-	["b", "a"].then
+-	["b", "a"].to_enum
+-	["b", "a"].to_enum { true }
+-	["b", "a"].to_enum { |x, y| [x, y] }
+-	["b", "a"].to_enum { |x| x }
+-	["b", "a"].to_enum("-")
+-	["b", "a"].to_enum("-") { |x| x }
+-	["b", "a"].to_enum("\n")
+-	["b", "a"].to_enum("a")
+-	["b", "a"].to_enum("a") { true }
+-	["b", "a"].to_enum("a") { |x, y| [x, y] }
+-	["b", "a"].to_enum("a") { |x| x }
+-	["b", "a"].to_enum("a", random: Random.new(1))
+-	["b", "a"].to_enum(:a)
+-	["b", "a"].to_enum(:a, :b, :c)
+-	["b", "a"].to_enum(:a, :b, :c) { true }
+-	["b", "a"].to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	["b", "a"].to_enum(:a, :b, :c) { |x| x }
+-	["b", "a"].to_enum(:a, [2, 9])
+-	["b", "a"].to_enum(:a, chomp: true)
+-	["b", "a"].to_enum(:a, chomp: true) { true }
+-	["b", "a"].to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	["b", "a"].to_enum(:a, chomp: true) { |x| x }
+-	["b", "a"].to_enum(:ascii, 1..2)
+-	["b", "a"].to_enum(:ascii, 1..2) { |x| x }
 -	["b", "a"].to_set
 -	["b", "a"].to_set { true }
 -	["b", "a"].to_set { |x, y| [x, y] }
 -	["b", "a"].to_set { |x| x }
+-	["b", "a"].yield_self
 -	[3, 1, 2].bsearch
 -	[3, 1, 2].bsearch_index
 -	[3, 1, 2].chain
@@ -478,6 +1007,10 @@
 -	[3, 1, 2].collect
 -	[3, 1, 2].collect!
 -	[3, 1, 2].collect_concat
+-	[3, 1, 2].combination(-1)
+-	[3, 1, 2].combination(0)
+-	[3, 1, 2].combination(1)
+-	[3, 1, 2].combination(2)
 -	[3, 1, 2].delete_if
 -	[3, 1, 2].detect
 -	[3, 1, 2].detect(-1)
@@ -495,6 +1028,17 @@
 -	[3, 1, 2].each_cons(1)
 -	[3, 1, 2].each_cons(1.5)
 -	[3, 1, 2].each_cons(2)
+-	[3, 1, 2].each_entry
+-	[3, 1, 2].each_entry(-1)
+-	[3, 1, 2].each_entry(-1, "a")
+-	[3, 1, 2].each_entry(/a/, chomp: true)
+-	[3, 1, 2].each_entry(0)
+-	[3, 1, 2].each_entry(1)
+-	[3, 1, 2].each_entry(1, 2, 3)
+-	[3, 1, 2].each_entry(2)
+-	[3, 1, 2].each_entry(2, "-")
+-	[3, 1, 2].each_entry(:a, :b, :c)
+-	[3, 1, 2].each_entry(:a, chomp: true)
 -	[3, 1, 2].each_index
 -	[3, 1, 2].each_slice(1)
 -	[3, 1, 2].each_slice(1.5)
@@ -514,6 +1058,30 @@
 -	[3, 1, 2].each_with_object(0)
 -	[3, 1, 2].each_with_object(1)
 -	[3, 1, 2].each_with_object(2)
+-	[3, 1, 2].enum_for
+-	[3, 1, 2].enum_for { true }
+-	[3, 1, 2].enum_for { |x, y| [x, y] }
+-	[3, 1, 2].enum_for { |x| x }
+-	[3, 1, 2].enum_for("-")
+-	[3, 1, 2].enum_for("-") { |x| x }
+-	[3, 1, 2].enum_for("\n")
+-	[3, 1, 2].enum_for("a")
+-	[3, 1, 2].enum_for("a") { true }
+-	[3, 1, 2].enum_for("a") { |x, y| [x, y] }
+-	[3, 1, 2].enum_for("a") { |x| x }
+-	[3, 1, 2].enum_for("a", random: Random.new(1))
+-	[3, 1, 2].enum_for(:a)
+-	[3, 1, 2].enum_for(:a, :b, :c)
+-	[3, 1, 2].enum_for(:a, :b, :c) { true }
+-	[3, 1, 2].enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	[3, 1, 2].enum_for(:a, :b, :c) { |x| x }
+-	[3, 1, 2].enum_for(:a, [2, 9])
+-	[3, 1, 2].enum_for(:a, chomp: true)
+-	[3, 1, 2].enum_for(:a, chomp: true) { true }
+-	[3, 1, 2].enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	[3, 1, 2].enum_for(:a, chomp: true) { |x| x }
+-	[3, 1, 2].enum_for(:ascii, 1..2)
+-	[3, 1, 2].enum_for(:ascii, 1..2) { |x| x }
 -	[3, 1, 2].filter
 -	[3, 1, 2].filter!
 -	[3, 1, 2].filter_map
@@ -534,6 +1102,10 @@
 -	[3, 1, 2].group_by
 -	[3, 1, 2].index
 -	[3, 1, 2].keep_if
+-	[3, 1, 2].lazy
+-	[3, 1, 2].lazy { true }
+-	[3, 1, 2].lazy { |x, y| [x, y] }
+-	[3, 1, 2].lazy { |x| x }
 -	[3, 1, 2].map
 -	[3, 1, 2].map!
 -	[3, 1, 2].max_by
@@ -541,6 +1113,10 @@
 -	[3, 1, 2].max_by(0)
 -	[3, 1, 2].max_by(1)
 -	[3, 1, 2].max_by(2)
+-	[3, 1, 2].method("-")
+-	[3, 1, 2].method("-") { true }
+-	[3, 1, 2].method("-") { |x, y| [x, y] }
+-	[3, 1, 2].method("-") { |x| x }
 -	[3, 1, 2].min_by
 -	[3, 1, 2].min_by(-1)
 -	[3, 1, 2].min_by(0)
@@ -548,8 +1124,31 @@
 -	[3, 1, 2].min_by(2)
 -	[3, 1, 2].minmax_by
 -	[3, 1, 2].partition
+-	[3, 1, 2].permutation
+-	[3, 1, 2].permutation(-1)
+-	[3, 1, 2].permutation(-1, "a")
+-	[3, 1, 2].permutation(/a/, chomp: true)
+-	[3, 1, 2].permutation(0)
+-	[3, 1, 2].permutation(1)
+-	[3, 1, 2].permutation(1, 2, 3)
+-	[3, 1, 2].permutation(2)
+-	[3, 1, 2].permutation(2, "-")
+-	[3, 1, 2].permutation(:a, :b, :c)
+-	[3, 1, 2].permutation(:a, chomp: true)
+-	[3, 1, 2].public_method("-")
+-	[3, 1, 2].public_method("-") { true }
+-	[3, 1, 2].public_method("-") { |x, y| [x, y] }
+-	[3, 1, 2].public_method("-") { |x| x }
 -	[3, 1, 2].reject
 -	[3, 1, 2].reject!
+-	[3, 1, 2].repeated_combination(-1)
+-	[3, 1, 2].repeated_combination(0)
+-	[3, 1, 2].repeated_combination(1)
+-	[3, 1, 2].repeated_combination(2)
+-	[3, 1, 2].repeated_permutation(-1)
+-	[3, 1, 2].repeated_permutation(0)
+-	[3, 1, 2].repeated_permutation(1)
+-	[3, 1, 2].repeated_permutation(2)
 -	[3, 1, 2].reverse_each
 -	[3, 1, 2].rfind
 -	[3, 1, 2].rfind(-1)
@@ -563,6 +1162,7 @@
 -	[3, 1, 2].rfind(:a, :b, :c)
 -	[3, 1, 2].rfind(:a, chomp: true)
 -	[3, 1, 2].rindex
+-	[3, 1, 2].select
 -	[3, 1, 2].select!
 -	[3, 1, 2].singleton_class
 -	[3, 1, 2].singleton_class { true }
@@ -588,10 +1188,36 @@
 -	[3, 1, 2].sort_by
 -	[3, 1, 2].sort_by!
 -	[3, 1, 2].take_while
+-	[3, 1, 2].then
+-	[3, 1, 2].to_enum
+-	[3, 1, 2].to_enum { true }
+-	[3, 1, 2].to_enum { |x, y| [x, y] }
+-	[3, 1, 2].to_enum { |x| x }
+-	[3, 1, 2].to_enum("-")
+-	[3, 1, 2].to_enum("-") { |x| x }
+-	[3, 1, 2].to_enum("\n")
+-	[3, 1, 2].to_enum("a")
+-	[3, 1, 2].to_enum("a") { true }
+-	[3, 1, 2].to_enum("a") { |x, y| [x, y] }
+-	[3, 1, 2].to_enum("a") { |x| x }
+-	[3, 1, 2].to_enum("a", random: Random.new(1))
+-	[3, 1, 2].to_enum(:a)
+-	[3, 1, 2].to_enum(:a, :b, :c)
+-	[3, 1, 2].to_enum(:a, :b, :c) { true }
+-	[3, 1, 2].to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	[3, 1, 2].to_enum(:a, :b, :c) { |x| x }
+-	[3, 1, 2].to_enum(:a, [2, 9])
+-	[3, 1, 2].to_enum(:a, chomp: true)
+-	[3, 1, 2].to_enum(:a, chomp: true) { true }
+-	[3, 1, 2].to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	[3, 1, 2].to_enum(:a, chomp: true) { |x| x }
+-	[3, 1, 2].to_enum(:ascii, 1..2)
+-	[3, 1, 2].to_enum(:ascii, 1..2) { |x| x }
 -	[3, 1, 2].to_set
 -	[3, 1, 2].to_set { true }
 -	[3, 1, 2].to_set { |x, y| [x, y] }
 -	[3, 1, 2].to_set { |x| x }
+-	[3, 1, 2].yield_self
 -	[[1, 2], [3, 4]].bsearch
 -	[[1, 2], [3, 4]].bsearch_index
 -	[[1, 2], [3, 4]].chain
@@ -634,6 +1260,10 @@
 -	[[1, 2], [3, 4]].collect
 -	[[1, 2], [3, 4]].collect!
 -	[[1, 2], [3, 4]].collect_concat
+-	[[1, 2], [3, 4]].combination(-1)
+-	[[1, 2], [3, 4]].combination(0)
+-	[[1, 2], [3, 4]].combination(1)
+-	[[1, 2], [3, 4]].combination(2)
 -	[[1, 2], [3, 4]].delete_if
 -	[[1, 2], [3, 4]].detect
 -	[[1, 2], [3, 4]].detect(-1)
@@ -651,6 +1281,17 @@
 -	[[1, 2], [3, 4]].each_cons(1)
 -	[[1, 2], [3, 4]].each_cons(1.5)
 -	[[1, 2], [3, 4]].each_cons(2)
+-	[[1, 2], [3, 4]].each_entry
+-	[[1, 2], [3, 4]].each_entry(-1)
+-	[[1, 2], [3, 4]].each_entry(-1, "a")
+-	[[1, 2], [3, 4]].each_entry(/a/, chomp: true)
+-	[[1, 2], [3, 4]].each_entry(0)
+-	[[1, 2], [3, 4]].each_entry(1)
+-	[[1, 2], [3, 4]].each_entry(1, 2, 3)
+-	[[1, 2], [3, 4]].each_entry(2)
+-	[[1, 2], [3, 4]].each_entry(2, "-")
+-	[[1, 2], [3, 4]].each_entry(:a, :b, :c)
+-	[[1, 2], [3, 4]].each_entry(:a, chomp: true)
 -	[[1, 2], [3, 4]].each_index
 -	[[1, 2], [3, 4]].each_slice(1)
 -	[[1, 2], [3, 4]].each_slice(1.5)
@@ -670,6 +1311,30 @@
 -	[[1, 2], [3, 4]].each_with_object(0)
 -	[[1, 2], [3, 4]].each_with_object(1)
 -	[[1, 2], [3, 4]].each_with_object(2)
+-	[[1, 2], [3, 4]].enum_for
+-	[[1, 2], [3, 4]].enum_for { true }
+-	[[1, 2], [3, 4]].enum_for { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].enum_for { |x| x }
+-	[[1, 2], [3, 4]].enum_for("-")
+-	[[1, 2], [3, 4]].enum_for("-") { |x| x }
+-	[[1, 2], [3, 4]].enum_for("\n")
+-	[[1, 2], [3, 4]].enum_for("a")
+-	[[1, 2], [3, 4]].enum_for("a") { true }
+-	[[1, 2], [3, 4]].enum_for("a") { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].enum_for("a") { |x| x }
+-	[[1, 2], [3, 4]].enum_for("a", random: Random.new(1))
+-	[[1, 2], [3, 4]].enum_for(:a)
+-	[[1, 2], [3, 4]].enum_for(:a, :b, :c)
+-	[[1, 2], [3, 4]].enum_for(:a, :b, :c) { true }
+-	[[1, 2], [3, 4]].enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].enum_for(:a, :b, :c) { |x| x }
+-	[[1, 2], [3, 4]].enum_for(:a, [2, 9])
+-	[[1, 2], [3, 4]].enum_for(:a, chomp: true)
+-	[[1, 2], [3, 4]].enum_for(:a, chomp: true) { true }
+-	[[1, 2], [3, 4]].enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].enum_for(:a, chomp: true) { |x| x }
+-	[[1, 2], [3, 4]].enum_for(:ascii, 1..2)
+-	[[1, 2], [3, 4]].enum_for(:ascii, 1..2) { |x| x }
 -	[[1, 2], [3, 4]].filter
 -	[[1, 2], [3, 4]].filter!
 -	[[1, 2], [3, 4]].filter_map
@@ -690,6 +1355,10 @@
 -	[[1, 2], [3, 4]].group_by
 -	[[1, 2], [3, 4]].index
 -	[[1, 2], [3, 4]].keep_if
+-	[[1, 2], [3, 4]].lazy
+-	[[1, 2], [3, 4]].lazy { true }
+-	[[1, 2], [3, 4]].lazy { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].lazy { |x| x }
 -	[[1, 2], [3, 4]].map
 -	[[1, 2], [3, 4]].map!
 -	[[1, 2], [3, 4]].max_by
@@ -697,6 +1366,10 @@
 -	[[1, 2], [3, 4]].max_by(0)
 -	[[1, 2], [3, 4]].max_by(1)
 -	[[1, 2], [3, 4]].max_by(2)
+-	[[1, 2], [3, 4]].method("-")
+-	[[1, 2], [3, 4]].method("-") { true }
+-	[[1, 2], [3, 4]].method("-") { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].method("-") { |x| x }
 -	[[1, 2], [3, 4]].min_by
 -	[[1, 2], [3, 4]].min_by(-1)
 -	[[1, 2], [3, 4]].min_by(0)
@@ -704,8 +1377,31 @@
 -	[[1, 2], [3, 4]].min_by(2)
 -	[[1, 2], [3, 4]].minmax_by
 -	[[1, 2], [3, 4]].partition
+-	[[1, 2], [3, 4]].permutation
+-	[[1, 2], [3, 4]].permutation(-1)
+-	[[1, 2], [3, 4]].permutation(-1, "a")
+-	[[1, 2], [3, 4]].permutation(/a/, chomp: true)
+-	[[1, 2], [3, 4]].permutation(0)
+-	[[1, 2], [3, 4]].permutation(1)
+-	[[1, 2], [3, 4]].permutation(1, 2, 3)
+-	[[1, 2], [3, 4]].permutation(2)
+-	[[1, 2], [3, 4]].permutation(2, "-")
+-	[[1, 2], [3, 4]].permutation(:a, :b, :c)
+-	[[1, 2], [3, 4]].permutation(:a, chomp: true)
+-	[[1, 2], [3, 4]].public_method("-")
+-	[[1, 2], [3, 4]].public_method("-") { true }
+-	[[1, 2], [3, 4]].public_method("-") { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].public_method("-") { |x| x }
 -	[[1, 2], [3, 4]].reject
 -	[[1, 2], [3, 4]].reject!
+-	[[1, 2], [3, 4]].repeated_combination(-1)
+-	[[1, 2], [3, 4]].repeated_combination(0)
+-	[[1, 2], [3, 4]].repeated_combination(1)
+-	[[1, 2], [3, 4]].repeated_combination(2)
+-	[[1, 2], [3, 4]].repeated_permutation(-1)
+-	[[1, 2], [3, 4]].repeated_permutation(0)
+-	[[1, 2], [3, 4]].repeated_permutation(1)
+-	[[1, 2], [3, 4]].repeated_permutation(2)
 -	[[1, 2], [3, 4]].reverse_each
 -	[[1, 2], [3, 4]].rfind
 -	[[1, 2], [3, 4]].rfind(-1)
@@ -719,6 +1415,7 @@
 -	[[1, 2], [3, 4]].rfind(:a, :b, :c)
 -	[[1, 2], [3, 4]].rfind(:a, chomp: true)
 -	[[1, 2], [3, 4]].rindex
+-	[[1, 2], [3, 4]].select
 -	[[1, 2], [3, 4]].select!
 -	[[1, 2], [3, 4]].singleton_class
 -	[[1, 2], [3, 4]].singleton_class { true }
@@ -744,14 +1441,64 @@
 -	[[1, 2], [3, 4]].sort_by
 -	[[1, 2], [3, 4]].sort_by!
 -	[[1, 2], [3, 4]].take_while
+-	[[1, 2], [3, 4]].then
+-	[[1, 2], [3, 4]].to_enum
+-	[[1, 2], [3, 4]].to_enum { true }
+-	[[1, 2], [3, 4]].to_enum { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].to_enum { |x| x }
+-	[[1, 2], [3, 4]].to_enum("-")
+-	[[1, 2], [3, 4]].to_enum("-") { |x| x }
+-	[[1, 2], [3, 4]].to_enum("\n")
+-	[[1, 2], [3, 4]].to_enum("a")
+-	[[1, 2], [3, 4]].to_enum("a") { true }
+-	[[1, 2], [3, 4]].to_enum("a") { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].to_enum("a") { |x| x }
+-	[[1, 2], [3, 4]].to_enum("a", random: Random.new(1))
+-	[[1, 2], [3, 4]].to_enum(:a)
+-	[[1, 2], [3, 4]].to_enum(:a, :b, :c)
+-	[[1, 2], [3, 4]].to_enum(:a, :b, :c) { true }
+-	[[1, 2], [3, 4]].to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].to_enum(:a, :b, :c) { |x| x }
+-	[[1, 2], [3, 4]].to_enum(:a, [2, 9])
+-	[[1, 2], [3, 4]].to_enum(:a, chomp: true)
+-	[[1, 2], [3, 4]].to_enum(:a, chomp: true) { true }
+-	[[1, 2], [3, 4]].to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	[[1, 2], [3, 4]].to_enum(:a, chomp: true) { |x| x }
+-	[[1, 2], [3, 4]].to_enum(:ascii, 1..2)
+-	[[1, 2], [3, 4]].to_enum(:ascii, 1..2) { |x| x }
 -	[[1, 2], [3, 4]].to_set
 -	[[1, 2], [3, 4]].to_set { true }
 -	[[1, 2], [3, 4]].to_set { |x, y| [x, y] }
 -	[[1, 2], [3, 4]].to_set { |x| x }
+-	[[1, 2], [3, 4]].yield_self
 -	nil.class
 -	nil.class { true }
 -	nil.class { |x, y| [x, y] }
 -	nil.class { |x| x }
+-	nil.enum_for
+-	nil.enum_for { true }
+-	nil.enum_for { |x, y| [x, y] }
+-	nil.enum_for { |x| x }
+-	nil.enum_for("-")
+-	nil.enum_for("-") { |x| x }
+-	nil.enum_for("\n")
+-	nil.enum_for("a")
+-	nil.enum_for("a") { true }
+-	nil.enum_for("a") { |x, y| [x, y] }
+-	nil.enum_for("a") { |x| x }
+-	nil.enum_for("a", random: Random.new(1))
+-	nil.enum_for(:a)
+-	nil.enum_for(:a, :b, :c)
+-	nil.enum_for(:a, :b, :c) { true }
+-	nil.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	nil.enum_for(:a, :b, :c) { |x| x }
+-	nil.enum_for(:a, [2, 9])
+-	nil.enum_for(:a, chomp: true)
+-	nil.enum_for(:a, chomp: true) { true }
+-	nil.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	nil.enum_for(:a, chomp: true) { |x| x }
+-	nil.enum_for(:ascii, 1..2)
+-	nil.enum_for(:ascii, 1..2) { |x| x }
 -	nil.rationalize
 -	nil.rationalize { true }
 -	nil.rationalize { |x, y| [x, y] }
@@ -768,6 +1515,7 @@
 -	nil.singleton_class { true }
 -	nil.singleton_class { |x, y| [x, y] }
 -	nil.singleton_class { |x| x }
+-	nil.then
 -	nil.to_c
 -	nil.to_c { true }
 -	nil.to_c { |x, y| [x, y] }
@@ -776,18 +1524,93 @@
 -	nil.to_d { true }
 -	nil.to_d { |x, y| [x, y] }
 -	nil.to_d { |x| x }
+-	nil.to_enum
+-	nil.to_enum { true }
+-	nil.to_enum { |x, y| [x, y] }
+-	nil.to_enum { |x| x }
+-	nil.to_enum("-")
+-	nil.to_enum("-") { |x| x }
+-	nil.to_enum("\n")
+-	nil.to_enum("a")
+-	nil.to_enum("a") { true }
+-	nil.to_enum("a") { |x, y| [x, y] }
+-	nil.to_enum("a") { |x| x }
+-	nil.to_enum("a", random: Random.new(1))
+-	nil.to_enum(:a)
+-	nil.to_enum(:a, :b, :c)
+-	nil.to_enum(:a, :b, :c) { true }
+-	nil.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	nil.to_enum(:a, :b, :c) { |x| x }
+-	nil.to_enum(:a, [2, 9])
+-	nil.to_enum(:a, chomp: true)
+-	nil.to_enum(:a, chomp: true) { true }
+-	nil.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	nil.to_enum(:a, chomp: true) { |x| x }
+-	nil.to_enum(:ascii, 1..2)
+-	nil.to_enum(:ascii, 1..2) { |x| x }
 -	nil.to_r
 -	nil.to_r { true }
 -	nil.to_r { |x, y| [x, y] }
 -	nil.to_r { |x| x }
+-	nil.yield_self
 -	true.class
 -	true.class { true }
 -	true.class { |x, y| [x, y] }
 -	true.class { |x| x }
+-	true.enum_for
+-	true.enum_for { true }
+-	true.enum_for { |x, y| [x, y] }
+-	true.enum_for { |x| x }
+-	true.enum_for("-")
+-	true.enum_for("-") { |x| x }
+-	true.enum_for("\n")
+-	true.enum_for("a")
+-	true.enum_for("a") { true }
+-	true.enum_for("a") { |x, y| [x, y] }
+-	true.enum_for("a") { |x| x }
+-	true.enum_for("a", random: Random.new(1))
+-	true.enum_for(:a)
+-	true.enum_for(:a, :b, :c)
+-	true.enum_for(:a, :b, :c) { true }
+-	true.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	true.enum_for(:a, :b, :c) { |x| x }
+-	true.enum_for(:a, [2, 9])
+-	true.enum_for(:a, chomp: true)
+-	true.enum_for(:a, chomp: true) { true }
+-	true.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	true.enum_for(:a, chomp: true) { |x| x }
+-	true.enum_for(:ascii, 1..2)
+-	true.enum_for(:ascii, 1..2) { |x| x }
 -	true.singleton_class
 -	true.singleton_class { true }
 -	true.singleton_class { |x, y| [x, y] }
 -	true.singleton_class { |x| x }
+-	true.then
+-	true.to_enum
+-	true.to_enum { true }
+-	true.to_enum { |x, y| [x, y] }
+-	true.to_enum { |x| x }
+-	true.to_enum("-")
+-	true.to_enum("-") { |x| x }
+-	true.to_enum("\n")
+-	true.to_enum("a")
+-	true.to_enum("a") { true }
+-	true.to_enum("a") { |x, y| [x, y] }
+-	true.to_enum("a") { |x| x }
+-	true.to_enum("a", random: Random.new(1))
+-	true.to_enum(:a)
+-	true.to_enum(:a, :b, :c)
+-	true.to_enum(:a, :b, :c) { true }
+-	true.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	true.to_enum(:a, :b, :c) { |x| x }
+-	true.to_enum(:a, [2, 9])
+-	true.to_enum(:a, chomp: true)
+-	true.to_enum(:a, chomp: true) { true }
+-	true.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	true.to_enum(:a, chomp: true) { |x| x }
+-	true.to_enum(:ascii, 1..2)
+-	true.to_enum(:ascii, 1..2) { |x| x }
+-	true.yield_self
 -	{ "x" => [1] }.chain
 -	{ "x" => [1] }.chain { true }
 -	{ "x" => [1] }.chain { |x, y| [x, y] }
@@ -838,6 +1661,17 @@
 -	{ "x" => [1] }.each_cons(1)
 -	{ "x" => [1] }.each_cons(1.5)
 -	{ "x" => [1] }.each_cons(2)
+-	{ "x" => [1] }.each_entry
+-	{ "x" => [1] }.each_entry(-1)
+-	{ "x" => [1] }.each_entry(-1, "a")
+-	{ "x" => [1] }.each_entry(/a/, chomp: true)
+-	{ "x" => [1] }.each_entry(0)
+-	{ "x" => [1] }.each_entry(1)
+-	{ "x" => [1] }.each_entry(1, 2, 3)
+-	{ "x" => [1] }.each_entry(2)
+-	{ "x" => [1] }.each_entry(2, "-")
+-	{ "x" => [1] }.each_entry(:a, :b, :c)
+-	{ "x" => [1] }.each_entry(:a, chomp: true)
 -	{ "x" => [1] }.each_key
 -	{ "x" => [1] }.each_pair
 -	{ "x" => [1] }.each_slice(1)
@@ -859,6 +1693,30 @@
 -	{ "x" => [1] }.each_with_object(0)
 -	{ "x" => [1] }.each_with_object(1)
 -	{ "x" => [1] }.each_with_object(2)
+-	{ "x" => [1] }.enum_for
+-	{ "x" => [1] }.enum_for { true }
+-	{ "x" => [1] }.enum_for { |x, y| [x, y] }
+-	{ "x" => [1] }.enum_for { |x| x }
+-	{ "x" => [1] }.enum_for("-")
+-	{ "x" => [1] }.enum_for("-") { |x| x }
+-	{ "x" => [1] }.enum_for("\n")
+-	{ "x" => [1] }.enum_for("a")
+-	{ "x" => [1] }.enum_for("a") { true }
+-	{ "x" => [1] }.enum_for("a") { |x, y| [x, y] }
+-	{ "x" => [1] }.enum_for("a") { |x| x }
+-	{ "x" => [1] }.enum_for("a", random: Random.new(1))
+-	{ "x" => [1] }.enum_for(:a)
+-	{ "x" => [1] }.enum_for(:a, :b, :c)
+-	{ "x" => [1] }.enum_for(:a, :b, :c) { true }
+-	{ "x" => [1] }.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	{ "x" => [1] }.enum_for(:a, :b, :c) { |x| x }
+-	{ "x" => [1] }.enum_for(:a, [2, 9])
+-	{ "x" => [1] }.enum_for(:a, chomp: true)
+-	{ "x" => [1] }.enum_for(:a, chomp: true) { true }
+-	{ "x" => [1] }.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	{ "x" => [1] }.enum_for(:a, chomp: true) { |x| x }
+-	{ "x" => [1] }.enum_for(:ascii, 1..2)
+-	{ "x" => [1] }.enum_for(:ascii, 1..2) { |x| x }
 -	{ "x" => [1] }.fetch(/a/, chomp: true) { |x| x }
 -	{ "x" => [1] }.filter
 -	{ "x" => [1] }.filter!
@@ -873,6 +1731,10 @@
 -	{ "x" => [1] }.flat_map
 -	{ "x" => [1] }.group_by
 -	{ "x" => [1] }.keep_if
+-	{ "x" => [1] }.lazy
+-	{ "x" => [1] }.lazy { true }
+-	{ "x" => [1] }.lazy { |x, y| [x, y] }
+-	{ "x" => [1] }.lazy { |x| x }
 -	{ "x" => [1] }.map
 -	{ "x" => [1] }.max_by
 -	{ "x" => [1] }.max_by(-1)
@@ -899,6 +1761,7 @@
 -	{ "x" => [1] }.reverse_each(2, "-")
 -	{ "x" => [1] }.reverse_each(:a, :b, :c)
 -	{ "x" => [1] }.reverse_each(:a, chomp: true)
+-	{ "x" => [1] }.select
 -	{ "x" => [1] }.select!
 -	{ "x" => [1] }.singleton_class
 -	{ "x" => [1] }.singleton_class { true }
@@ -923,6 +1786,31 @@
 -	{ "x" => [1] }.slice_when { |x| x }
 -	{ "x" => [1] }.sort_by
 -	{ "x" => [1] }.take_while
+-	{ "x" => [1] }.then
+-	{ "x" => [1] }.to_enum
+-	{ "x" => [1] }.to_enum { true }
+-	{ "x" => [1] }.to_enum { |x, y| [x, y] }
+-	{ "x" => [1] }.to_enum { |x| x }
+-	{ "x" => [1] }.to_enum("-")
+-	{ "x" => [1] }.to_enum("-") { |x| x }
+-	{ "x" => [1] }.to_enum("\n")
+-	{ "x" => [1] }.to_enum("a")
+-	{ "x" => [1] }.to_enum("a") { true }
+-	{ "x" => [1] }.to_enum("a") { |x, y| [x, y] }
+-	{ "x" => [1] }.to_enum("a") { |x| x }
+-	{ "x" => [1] }.to_enum("a", random: Random.new(1))
+-	{ "x" => [1] }.to_enum(:a)
+-	{ "x" => [1] }.to_enum(:a, :b, :c)
+-	{ "x" => [1] }.to_enum(:a, :b, :c) { true }
+-	{ "x" => [1] }.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	{ "x" => [1] }.to_enum(:a, :b, :c) { |x| x }
+-	{ "x" => [1] }.to_enum(:a, [2, 9])
+-	{ "x" => [1] }.to_enum(:a, chomp: true)
+-	{ "x" => [1] }.to_enum(:a, chomp: true) { true }
+-	{ "x" => [1] }.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	{ "x" => [1] }.to_enum(:a, chomp: true) { |x| x }
+-	{ "x" => [1] }.to_enum(:ascii, 1..2)
+-	{ "x" => [1] }.to_enum(:ascii, 1..2) { |x| x }
 -	{ "x" => [1] }.to_proc
 -	{ "x" => [1] }.to_proc { true }
 -	{ "x" => [1] }.to_proc { |x, y| [x, y] }
@@ -935,6 +1823,8 @@
 -	{ "x" => [1] }.transform_keys!
 -	{ "x" => [1] }.transform_values
 -	{ "x" => [1] }.transform_values!
+-	{ "x" => [1] }.yield_self
+-	{ "x" => [1] }[:ascii] = 1..2
 -	{ a: 1, b: 2 }.chain
 -	{ a: 1, b: 2 }.chain { true }
 -	{ a: 1, b: 2 }.chain { |x, y| [x, y] }
@@ -985,6 +1875,17 @@
 -	{ a: 1, b: 2 }.each_cons(1)
 -	{ a: 1, b: 2 }.each_cons(1.5)
 -	{ a: 1, b: 2 }.each_cons(2)
+-	{ a: 1, b: 2 }.each_entry
+-	{ a: 1, b: 2 }.each_entry(-1)
+-	{ a: 1, b: 2 }.each_entry(-1, "a")
+-	{ a: 1, b: 2 }.each_entry(/a/, chomp: true)
+-	{ a: 1, b: 2 }.each_entry(0)
+-	{ a: 1, b: 2 }.each_entry(1)
+-	{ a: 1, b: 2 }.each_entry(1, 2, 3)
+-	{ a: 1, b: 2 }.each_entry(2)
+-	{ a: 1, b: 2 }.each_entry(2, "-")
+-	{ a: 1, b: 2 }.each_entry(:a, :b, :c)
+-	{ a: 1, b: 2 }.each_entry(:a, chomp: true)
 -	{ a: 1, b: 2 }.each_key
 -	{ a: 1, b: 2 }.each_pair
 -	{ a: 1, b: 2 }.each_slice(1)
@@ -1006,6 +1907,30 @@
 -	{ a: 1, b: 2 }.each_with_object(0)
 -	{ a: 1, b: 2 }.each_with_object(1)
 -	{ a: 1, b: 2 }.each_with_object(2)
+-	{ a: 1, b: 2 }.enum_for
+-	{ a: 1, b: 2 }.enum_for { true }
+-	{ a: 1, b: 2 }.enum_for { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.enum_for { |x| x }
+-	{ a: 1, b: 2 }.enum_for("-")
+-	{ a: 1, b: 2 }.enum_for("-") { |x| x }
+-	{ a: 1, b: 2 }.enum_for("\n")
+-	{ a: 1, b: 2 }.enum_for("a")
+-	{ a: 1, b: 2 }.enum_for("a") { true }
+-	{ a: 1, b: 2 }.enum_for("a") { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.enum_for("a") { |x| x }
+-	{ a: 1, b: 2 }.enum_for("a", random: Random.new(1))
+-	{ a: 1, b: 2 }.enum_for(:a)
+-	{ a: 1, b: 2 }.enum_for(:a, :b, :c)
+-	{ a: 1, b: 2 }.enum_for(:a, :b, :c) { true }
+-	{ a: 1, b: 2 }.enum_for(:a, :b, :c) { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.enum_for(:a, :b, :c) { |x| x }
+-	{ a: 1, b: 2 }.enum_for(:a, [2, 9])
+-	{ a: 1, b: 2 }.enum_for(:a, chomp: true)
+-	{ a: 1, b: 2 }.enum_for(:a, chomp: true) { true }
+-	{ a: 1, b: 2 }.enum_for(:a, chomp: true) { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.enum_for(:a, chomp: true) { |x| x }
+-	{ a: 1, b: 2 }.enum_for(:ascii, 1..2)
+-	{ a: 1, b: 2 }.enum_for(:ascii, 1..2) { |x| x }
 -	{ a: 1, b: 2 }.fetch(/a/, chomp: true) { |x| x }
 -	{ a: 1, b: 2 }.filter
 -	{ a: 1, b: 2 }.filter!
@@ -1020,6 +1945,10 @@
 -	{ a: 1, b: 2 }.flat_map
 -	{ a: 1, b: 2 }.group_by
 -	{ a: 1, b: 2 }.keep_if
+-	{ a: 1, b: 2 }.lazy
+-	{ a: 1, b: 2 }.lazy { true }
+-	{ a: 1, b: 2 }.lazy { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.lazy { |x| x }
 -	{ a: 1, b: 2 }.map
 -	{ a: 1, b: 2 }.max_by
 -	{ a: 1, b: 2 }.max_by(-1)
@@ -1046,6 +1975,7 @@
 -	{ a: 1, b: 2 }.reverse_each(2, "-")
 -	{ a: 1, b: 2 }.reverse_each(:a, :b, :c)
 -	{ a: 1, b: 2 }.reverse_each(:a, chomp: true)
+-	{ a: 1, b: 2 }.select
 -	{ a: 1, b: 2 }.select!
 -	{ a: 1, b: 2 }.singleton_class
 -	{ a: 1, b: 2 }.singleton_class { true }
@@ -1070,6 +2000,31 @@
 -	{ a: 1, b: 2 }.slice_when { |x| x }
 -	{ a: 1, b: 2 }.sort_by
 -	{ a: 1, b: 2 }.take_while
+-	{ a: 1, b: 2 }.then
+-	{ a: 1, b: 2 }.to_enum
+-	{ a: 1, b: 2 }.to_enum { true }
+-	{ a: 1, b: 2 }.to_enum { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.to_enum { |x| x }
+-	{ a: 1, b: 2 }.to_enum("-")
+-	{ a: 1, b: 2 }.to_enum("-") { |x| x }
+-	{ a: 1, b: 2 }.to_enum("\n")
+-	{ a: 1, b: 2 }.to_enum("a")
+-	{ a: 1, b: 2 }.to_enum("a") { true }
+-	{ a: 1, b: 2 }.to_enum("a") { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.to_enum("a") { |x| x }
+-	{ a: 1, b: 2 }.to_enum("a", random: Random.new(1))
+-	{ a: 1, b: 2 }.to_enum(:a)
+-	{ a: 1, b: 2 }.to_enum(:a, :b, :c)
+-	{ a: 1, b: 2 }.to_enum(:a, :b, :c) { true }
+-	{ a: 1, b: 2 }.to_enum(:a, :b, :c) { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.to_enum(:a, :b, :c) { |x| x }
+-	{ a: 1, b: 2 }.to_enum(:a, [2, 9])
+-	{ a: 1, b: 2 }.to_enum(:a, chomp: true)
+-	{ a: 1, b: 2 }.to_enum(:a, chomp: true) { true }
+-	{ a: 1, b: 2 }.to_enum(:a, chomp: true) { |x, y| [x, y] }
+-	{ a: 1, b: 2 }.to_enum(:a, chomp: true) { |x| x }
+-	{ a: 1, b: 2 }.to_enum(:ascii, 1..2)
+-	{ a: 1, b: 2 }.to_enum(:ascii, 1..2) { |x| x }
 -	{ a: 1, b: 2 }.to_proc
 -	{ a: 1, b: 2 }.to_proc { true }
 -	{ a: 1, b: 2 }.to_proc { |x, y| [x, y] }
@@ -1082,6 +2037,8 @@
 -	{ a: 1, b: 2 }.transform_keys!
 -	{ a: 1, b: 2 }.transform_values
 -	{ a: 1, b: 2 }.transform_values!
+-	{ a: 1, b: 2 }.yield_self
+-	{ a: 1, b: 2 }[:ascii] = 1..2
 Array	"  Ab-ab\n".bytes
 Array	"  Ab-ab\n".chars
 Array	"  Ab-ab\n".codepoints
@@ -1194,6 +2151,10 @@ Array	"  Ab-ab\n".split(/a/)
 Array	"  Ab-ab\n".split(1, 1)
 Array	"  Ab-ab\n".split(1, 1.5)
 Array	"  Ab-ab\n".split(:ascii, 1.5)
+Array	"  Ab-ab\n".then { |x, y| [x, y] }
+Array	"  Ab-ab\n".unpack("\n")
+Array	"  Ab-ab\n".unpack("a")
+Array	"  Ab-ab\n".yield_self { |x, y| [x, y] }
 Array	"3.7kg".bytes
 Array	"3.7kg".chars
 Array	"3.7kg".codepoints
@@ -1304,6 +2265,10 @@ Array	"3.7kg".split(/a/)
 Array	"3.7kg".split(1, 1)
 Array	"3.7kg".split(1, 1.5)
 Array	"3.7kg".split(:ascii, 1.5)
+Array	"3.7kg".then { |x, y| [x, y] }
+Array	"3.7kg".unpack("\n")
+Array	"3.7kg".unpack("a")
+Array	"3.7kg".yield_self { |x, y| [x, y] }
 Array	-1.5.coerce(-1)
 Array	-1.5.coerce(0)
 Array	-1.5.coerce(1)
@@ -1400,6 +2365,8 @@ Array	-1.5.singleton_methods(1) { |x, y| [x, y] }
 Array	-1.5.singleton_methods(1) { |x| x }
 Array	-1.5.singleton_methods(2)
 Array	-1.5.singleton_methods(2) { |x| x }
+Array	-1.5.then { |x, y| [x, y] }
+Array	-1.5.yield_self { |x, y| [x, y] }
 Array	-12.coerce(-1)
 Array	-12.coerce(0)
 Array	-12.coerce(1)
@@ -1504,6 +2471,8 @@ Array	-12.singleton_methods(1) { |x, y| [x, y] }
 Array	-12.singleton_methods(1) { |x| x }
 Array	-12.singleton_methods(2)
 Array	-12.singleton_methods(2) { |x| x }
+Array	-12.then { |x, y| [x, y] }
+Array	-12.yield_self { |x, y| [x, y] }
 Array	2.567.coerce(-1)
 Array	2.567.coerce(0)
 Array	2.567.coerce(1)
@@ -1600,6 +2569,8 @@ Array	2.567.singleton_methods(1) { |x, y| [x, y] }
 Array	2.567.singleton_methods(1) { |x| x }
 Array	2.567.singleton_methods(2)
 Array	2.567.singleton_methods(2) { |x| x }
+Array	2.567.then { |x, y| [x, y] }
+Array	2.567.yield_self { |x, y| [x, y] }
 Array	7.coerce(-1)
 Array	7.coerce(0)
 Array	7.coerce(1)
@@ -1712,6 +2683,8 @@ Array	7.singleton_methods(1) { |x, y| [x, y] }
 Array	7.singleton_methods(1) { |x| x }
 Array	7.singleton_methods(2)
 Array	7.singleton_methods(2) { |x| x }
+Array	7.then { |x, y| [x, y] }
+Array	7.yield_self { |x, y| [x, y] }
 Array	:abc.instance_variables
 Array	:abc.instance_variables { true }
 Array	:abc.instance_variables { |x, y| [x, y] }
@@ -1781,6 +2754,8 @@ Array	:abc.singleton_methods(1) { |x, y| [x, y] }
 Array	:abc.singleton_methods(1) { |x| x }
 Array	:abc.singleton_methods(2)
 Array	:abc.singleton_methods(2) { |x| x }
+Array	:abc.then { |x, y| [x, y] }
+Array	:abc.yield_self { |x, y| [x, y] }
 Array	["b", "a"] & [1]
 Array	["b", "a"] & [2, 9]
 Array	["b", "a"] * 0
@@ -1839,6 +2814,10 @@ Array	["b", "a"].collect! { |x| x }
 Array	["b", "a"].collect_concat { true }
 Array	["b", "a"].collect_concat { |x, y| [x, y] }
 Array	["b", "a"].collect_concat { |x| x }
+Array	["b", "a"].combination(1) { true }
+Array	["b", "a"].combination(1) { |x, y| [x, y] }
+Array	["b", "a"].combination(1) { |x| x }
+Array	["b", "a"].combination(2) { |x| x }
 Array	["b", "a"].compact
 Array	["b", "a"].compact { true }
 Array	["b", "a"].compact { |x, y| [x, y] }
@@ -1893,6 +2872,9 @@ Array	["b", "a"].each_cons(1) { true }
 Array	["b", "a"].each_cons(1) { |x, y| [x, y] }
 Array	["b", "a"].each_cons(1) { |x| x }
 Array	["b", "a"].each_cons(2) { |x| x }
+Array	["b", "a"].each_entry { true }
+Array	["b", "a"].each_entry { |x, y| [x, y] }
+Array	["b", "a"].each_entry { |x| x }
 Array	["b", "a"].each_index { true }
 Array	["b", "a"].each_index { |x, y| [x, y] }
 Array	["b", "a"].each_index { |x| x }
@@ -1983,6 +2965,10 @@ Array	["b", "a"].flatten(1) { |x, y| [x, y] }
 Array	["b", "a"].flatten(1) { |x| x }
 Array	["b", "a"].flatten(2)
 Array	["b", "a"].flatten(2) { |x| x }
+Array	["b", "a"].freeze
+Array	["b", "a"].freeze { true }
+Array	["b", "a"].freeze { |x, y| [x, y] }
+Array	["b", "a"].freeze { |x| x }
 Array	["b", "a"].grep(-1)
 Array	["b", "a"].grep(0)
 Array	["b", "a"].grep(1)
@@ -2095,6 +3081,13 @@ Array	["b", "a"].minmax_by { |x| x }
 Array	["b", "a"].partition { true }
 Array	["b", "a"].partition { |x, y| [x, y] }
 Array	["b", "a"].partition { |x| x }
+Array	["b", "a"].permutation { true }
+Array	["b", "a"].permutation { |x, y| [x, y] }
+Array	["b", "a"].permutation { |x| x }
+Array	["b", "a"].permutation(1) { true }
+Array	["b", "a"].permutation(1) { |x, y| [x, y] }
+Array	["b", "a"].permutation(1) { |x| x }
+Array	["b", "a"].permutation(2) { |x| x }
 Array	["b", "a"].pop(0)
 Array	["b", "a"].pop(1)
 Array	["b", "a"].pop(1) { true }
@@ -2145,6 +3138,16 @@ Array	["b", "a"].private_methods(1) { |x, y| [x, y] }
 Array	["b", "a"].private_methods(1) { |x| x }
 Array	["b", "a"].private_methods(2)
 Array	["b", "a"].private_methods(2) { |x| x }
+Array	["b", "a"].product
+Array	["b", "a"].product { true }
+Array	["b", "a"].product { |x, y| [x, y] }
+Array	["b", "a"].product { |x| x }
+Array	["b", "a"].product([1])
+Array	["b", "a"].product([1]) { true }
+Array	["b", "a"].product([1]) { |x, y| [x, y] }
+Array	["b", "a"].product([1]) { |x| x }
+Array	["b", "a"].product([2, 9])
+Array	["b", "a"].product([2, 9]) { |x| x }
 Array	["b", "a"].protected_methods
 Array	["b", "a"].protected_methods { true }
 Array	["b", "a"].protected_methods { |x, y| [x, y] }
@@ -2203,6 +3206,14 @@ Array	["b", "a"].reject { |x| x }
 Array	["b", "a"].reject! { true }
 Array	["b", "a"].reject! { |x, y| [x, y] }
 Array	["b", "a"].reject! { |x| x }
+Array	["b", "a"].repeated_combination(1) { true }
+Array	["b", "a"].repeated_combination(1) { |x, y| [x, y] }
+Array	["b", "a"].repeated_combination(1) { |x| x }
+Array	["b", "a"].repeated_combination(2) { |x| x }
+Array	["b", "a"].repeated_permutation(1) { true }
+Array	["b", "a"].repeated_permutation(1) { |x, y| [x, y] }
+Array	["b", "a"].repeated_permutation(1) { |x| x }
+Array	["b", "a"].repeated_permutation(2) { |x| x }
 Array	["b", "a"].replace([1])
 Array	["b", "a"].replace([1]) { true }
 Array	["b", "a"].replace([1]) { |x, y| [x, y] }
@@ -2252,6 +3263,9 @@ Array	["b", "a"].sample(1) { |x| x }
 Array	["b", "a"].sample(1.5)
 Array	["b", "a"].sample(2)
 Array	["b", "a"].sample(2) { |x| x }
+Array	["b", "a"].select { true }
+Array	["b", "a"].select { |x, y| [x, y] }
+Array	["b", "a"].select { |x| x }
 Array	["b", "a"].shift(0)
 Array	["b", "a"].shift(1)
 Array	["b", "a"].shift(1) { true }
@@ -2322,6 +3336,11 @@ Array	["b", "a"].take(2) { |x| x }
 Array	["b", "a"].take_while { true }
 Array	["b", "a"].take_while { |x, y| [x, y] }
 Array	["b", "a"].take_while { |x| x }
+Array	["b", "a"].tap { true }
+Array	["b", "a"].tap { |x, y| [x, y] }
+Array	["b", "a"].tap { |x| x }
+Array	["b", "a"].then { |x, y| [x, y] }
+Array	["b", "a"].then { |x| x }
 Array	["b", "a"].to_a
 Array	["b", "a"].to_a { true }
 Array	["b", "a"].to_a { |x, y| [x, y] }
@@ -2395,6 +3414,8 @@ Array	["b", "a"].values_at(2)
 Array	["b", "a"].values_at(2) { |x| x }
 Array	["b", "a"].values_at(2, 2)
 Array	["b", "a"].values_at(2, 2) { |x| x }
+Array	["b", "a"].yield_self { |x, y| [x, y] }
+Array	["b", "a"].yield_self { |x| x }
 Array	["b", "a"].zip
 Array	["b", "a"].zip(1..2)
 Array	["b", "a"].zip([1])
@@ -2402,6 +3423,7 @@ Array	["b", "a"].zip([1], chomp: true)
 Array	["b", "a"].zip([2, 9])
 Array	["b", "a"].zip([2, 9], { c: 3 })
 Array	["b", "a"].zip({ c: 3 })
+Array	["b", "a"][-1] = [1]
 Array	["b", "a"][1, 1.5]
 Array	["b", "a"][1, 1]
 Array	["b", "a"][2, 2]
@@ -2463,6 +3485,10 @@ Array	[3, 1, 2].collect! { |x| x }
 Array	[3, 1, 2].collect_concat { true }
 Array	[3, 1, 2].collect_concat { |x, y| [x, y] }
 Array	[3, 1, 2].collect_concat { |x| x }
+Array	[3, 1, 2].combination(1) { true }
+Array	[3, 1, 2].combination(1) { |x, y| [x, y] }
+Array	[3, 1, 2].combination(1) { |x| x }
+Array	[3, 1, 2].combination(2) { |x| x }
 Array	[3, 1, 2].compact
 Array	[3, 1, 2].compact { true }
 Array	[3, 1, 2].compact { |x, y| [x, y] }
@@ -2516,6 +3542,9 @@ Array	[3, 1, 2].each_cons(1) { true }
 Array	[3, 1, 2].each_cons(1) { |x, y| [x, y] }
 Array	[3, 1, 2].each_cons(1) { |x| x }
 Array	[3, 1, 2].each_cons(2) { |x| x }
+Array	[3, 1, 2].each_entry { true }
+Array	[3, 1, 2].each_entry { |x, y| [x, y] }
+Array	[3, 1, 2].each_entry { |x| x }
 Array	[3, 1, 2].each_index { true }
 Array	[3, 1, 2].each_index { |x, y| [x, y] }
 Array	[3, 1, 2].each_index { |x| x }
@@ -2605,6 +3634,10 @@ Array	[3, 1, 2].flatten(1) { |x, y| [x, y] }
 Array	[3, 1, 2].flatten(1) { |x| x }
 Array	[3, 1, 2].flatten(2)
 Array	[3, 1, 2].flatten(2) { |x| x }
+Array	[3, 1, 2].freeze
+Array	[3, 1, 2].freeze { true }
+Array	[3, 1, 2].freeze { |x, y| [x, y] }
+Array	[3, 1, 2].freeze { |x| x }
 Array	[3, 1, 2].grep(-1)
 Array	[3, 1, 2].grep(0)
 Array	[3, 1, 2].grep(1)
@@ -2720,6 +3753,13 @@ Array	[3, 1, 2].minmax_by { |x| x }
 Array	[3, 1, 2].partition { true }
 Array	[3, 1, 2].partition { |x, y| [x, y] }
 Array	[3, 1, 2].partition { |x| x }
+Array	[3, 1, 2].permutation { true }
+Array	[3, 1, 2].permutation { |x, y| [x, y] }
+Array	[3, 1, 2].permutation { |x| x }
+Array	[3, 1, 2].permutation(1) { true }
+Array	[3, 1, 2].permutation(1) { |x, y| [x, y] }
+Array	[3, 1, 2].permutation(1) { |x| x }
+Array	[3, 1, 2].permutation(2) { |x| x }
 Array	[3, 1, 2].pop(0)
 Array	[3, 1, 2].pop(1)
 Array	[3, 1, 2].pop(1) { true }
@@ -2770,6 +3810,16 @@ Array	[3, 1, 2].private_methods(1) { |x, y| [x, y] }
 Array	[3, 1, 2].private_methods(1) { |x| x }
 Array	[3, 1, 2].private_methods(2)
 Array	[3, 1, 2].private_methods(2) { |x| x }
+Array	[3, 1, 2].product
+Array	[3, 1, 2].product { true }
+Array	[3, 1, 2].product { |x, y| [x, y] }
+Array	[3, 1, 2].product { |x| x }
+Array	[3, 1, 2].product([1])
+Array	[3, 1, 2].product([1]) { true }
+Array	[3, 1, 2].product([1]) { |x, y| [x, y] }
+Array	[3, 1, 2].product([1]) { |x| x }
+Array	[3, 1, 2].product([2, 9])
+Array	[3, 1, 2].product([2, 9]) { |x| x }
 Array	[3, 1, 2].protected_methods
 Array	[3, 1, 2].protected_methods { true }
 Array	[3, 1, 2].protected_methods { |x, y| [x, y] }
@@ -2828,6 +3878,14 @@ Array	[3, 1, 2].reject { |x| x }
 Array	[3, 1, 2].reject! { true }
 Array	[3, 1, 2].reject! { |x, y| [x, y] }
 Array	[3, 1, 2].reject! { |x| x }
+Array	[3, 1, 2].repeated_combination(1) { true }
+Array	[3, 1, 2].repeated_combination(1) { |x, y| [x, y] }
+Array	[3, 1, 2].repeated_combination(1) { |x| x }
+Array	[3, 1, 2].repeated_combination(2) { |x| x }
+Array	[3, 1, 2].repeated_permutation(1) { true }
+Array	[3, 1, 2].repeated_permutation(1) { |x, y| [x, y] }
+Array	[3, 1, 2].repeated_permutation(1) { |x| x }
+Array	[3, 1, 2].repeated_permutation(2) { |x| x }
 Array	[3, 1, 2].replace([1])
 Array	[3, 1, 2].replace([1]) { true }
 Array	[3, 1, 2].replace([1]) { |x, y| [x, y] }
@@ -2877,6 +3935,9 @@ Array	[3, 1, 2].sample(1) { |x| x }
 Array	[3, 1, 2].sample(1.5)
 Array	[3, 1, 2].sample(2)
 Array	[3, 1, 2].sample(2) { |x| x }
+Array	[3, 1, 2].select { true }
+Array	[3, 1, 2].select { |x, y| [x, y] }
+Array	[3, 1, 2].select { |x| x }
 Array	[3, 1, 2].shift(0)
 Array	[3, 1, 2].shift(1)
 Array	[3, 1, 2].shift(1) { true }
@@ -2948,6 +4009,11 @@ Array	[3, 1, 2].take(2) { |x| x }
 Array	[3, 1, 2].take_while { true }
 Array	[3, 1, 2].take_while { |x, y| [x, y] }
 Array	[3, 1, 2].take_while { |x| x }
+Array	[3, 1, 2].tap { true }
+Array	[3, 1, 2].tap { |x, y| [x, y] }
+Array	[3, 1, 2].tap { |x| x }
+Array	[3, 1, 2].then { |x, y| [x, y] }
+Array	[3, 1, 2].then { |x| x }
 Array	[3, 1, 2].to_a
 Array	[3, 1, 2].to_a { true }
 Array	[3, 1, 2].to_a { |x, y| [x, y] }
@@ -3021,6 +4087,8 @@ Array	[3, 1, 2].values_at(2)
 Array	[3, 1, 2].values_at(2) { |x| x }
 Array	[3, 1, 2].values_at(2, 2)
 Array	[3, 1, 2].values_at(2, 2) { |x| x }
+Array	[3, 1, 2].yield_self { |x, y| [x, y] }
+Array	[3, 1, 2].yield_self { |x| x }
 Array	[3, 1, 2].zip
 Array	[3, 1, 2].zip(1..2)
 Array	[3, 1, 2].zip([1])
@@ -3028,6 +4096,7 @@ Array	[3, 1, 2].zip([1], chomp: true)
 Array	[3, 1, 2].zip([2, 9])
 Array	[3, 1, 2].zip([2, 9], { c: 3 })
 Array	[3, 1, 2].zip({ c: 3 })
+Array	[3, 1, 2][-1] = [1]
 Array	[3, 1, 2][1, 1.5]
 Array	[3, 1, 2][1, 1]
 Array	[3, 1, 2][2, 2]
@@ -3100,6 +4169,10 @@ Array	[[1, 2], [3, 4]].collect! { |x| x }
 Array	[[1, 2], [3, 4]].collect_concat { true }
 Array	[[1, 2], [3, 4]].collect_concat { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].collect_concat { |x| x }
+Array	[[1, 2], [3, 4]].combination(1) { true }
+Array	[[1, 2], [3, 4]].combination(1) { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].combination(1) { |x| x }
+Array	[[1, 2], [3, 4]].combination(2) { |x| x }
 Array	[[1, 2], [3, 4]].compact
 Array	[[1, 2], [3, 4]].compact { true }
 Array	[[1, 2], [3, 4]].compact { |x, y| [x, y] }
@@ -3173,6 +4246,9 @@ Array	[[1, 2], [3, 4]].each_cons(1) { true }
 Array	[[1, 2], [3, 4]].each_cons(1) { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].each_cons(1) { |x| x }
 Array	[[1, 2], [3, 4]].each_cons(2) { |x| x }
+Array	[[1, 2], [3, 4]].each_entry { true }
+Array	[[1, 2], [3, 4]].each_entry { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].each_entry { |x| x }
 Array	[[1, 2], [3, 4]].each_index { true }
 Array	[[1, 2], [3, 4]].each_index { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].each_index { |x| x }
@@ -3295,6 +4371,10 @@ Array	[[1, 2], [3, 4]].flatten(1) { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].flatten(1) { |x| x }
 Array	[[1, 2], [3, 4]].flatten(2)
 Array	[[1, 2], [3, 4]].flatten(2) { |x| x }
+Array	[[1, 2], [3, 4]].freeze
+Array	[[1, 2], [3, 4]].freeze { true }
+Array	[[1, 2], [3, 4]].freeze { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].freeze { |x| x }
 Array	[[1, 2], [3, 4]].grep(-1)
 Array	[[1, 2], [3, 4]].grep(0)
 Array	[[1, 2], [3, 4]].grep(1)
@@ -3427,6 +4507,13 @@ Array	[[1, 2], [3, 4]].minmax_by { |x| x }
 Array	[[1, 2], [3, 4]].partition { true }
 Array	[[1, 2], [3, 4]].partition { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].partition { |x| x }
+Array	[[1, 2], [3, 4]].permutation { true }
+Array	[[1, 2], [3, 4]].permutation { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].permutation { |x| x }
+Array	[[1, 2], [3, 4]].permutation(1) { true }
+Array	[[1, 2], [3, 4]].permutation(1) { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].permutation(1) { |x| x }
+Array	[[1, 2], [3, 4]].permutation(2) { |x| x }
 Array	[[1, 2], [3, 4]].pop
 Array	[[1, 2], [3, 4]].pop { true }
 Array	[[1, 2], [3, 4]].pop { |x, y| [x, y] }
@@ -3481,6 +4568,16 @@ Array	[[1, 2], [3, 4]].private_methods(1) { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].private_methods(1) { |x| x }
 Array	[[1, 2], [3, 4]].private_methods(2)
 Array	[[1, 2], [3, 4]].private_methods(2) { |x| x }
+Array	[[1, 2], [3, 4]].product
+Array	[[1, 2], [3, 4]].product { true }
+Array	[[1, 2], [3, 4]].product { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].product { |x| x }
+Array	[[1, 2], [3, 4]].product([1])
+Array	[[1, 2], [3, 4]].product([1]) { true }
+Array	[[1, 2], [3, 4]].product([1]) { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].product([1]) { |x| x }
+Array	[[1, 2], [3, 4]].product([2, 9])
+Array	[[1, 2], [3, 4]].product([2, 9]) { |x| x }
 Array	[[1, 2], [3, 4]].protected_methods
 Array	[[1, 2], [3, 4]].protected_methods { true }
 Array	[[1, 2], [3, 4]].protected_methods { |x, y| [x, y] }
@@ -3547,6 +4644,14 @@ Array	[[1, 2], [3, 4]].reject { |x| x }
 Array	[[1, 2], [3, 4]].reject! { true }
 Array	[[1, 2], [3, 4]].reject! { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].reject! { |x| x }
+Array	[[1, 2], [3, 4]].repeated_combination(1) { true }
+Array	[[1, 2], [3, 4]].repeated_combination(1) { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].repeated_combination(1) { |x| x }
+Array	[[1, 2], [3, 4]].repeated_combination(2) { |x| x }
+Array	[[1, 2], [3, 4]].repeated_permutation(1) { true }
+Array	[[1, 2], [3, 4]].repeated_permutation(1) { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].repeated_permutation(1) { |x| x }
+Array	[[1, 2], [3, 4]].repeated_permutation(2) { |x| x }
 Array	[[1, 2], [3, 4]].replace([1])
 Array	[[1, 2], [3, 4]].replace([1]) { true }
 Array	[[1, 2], [3, 4]].replace([1]) { |x, y| [x, y] }
@@ -3607,6 +4712,9 @@ Array	[[1, 2], [3, 4]].sample(1) { |x| x }
 Array	[[1, 2], [3, 4]].sample(1.5)
 Array	[[1, 2], [3, 4]].sample(2)
 Array	[[1, 2], [3, 4]].sample(2) { |x| x }
+Array	[[1, 2], [3, 4]].select { true }
+Array	[[1, 2], [3, 4]].select { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].select { |x| x }
 Array	[[1, 2], [3, 4]].shift
 Array	[[1, 2], [3, 4]].shift { true }
 Array	[[1, 2], [3, 4]].shift { |x, y| [x, y] }
@@ -3698,6 +4806,11 @@ Array	[[1, 2], [3, 4]].take(2) { |x| x }
 Array	[[1, 2], [3, 4]].take_while { true }
 Array	[[1, 2], [3, 4]].take_while { |x, y| [x, y] }
 Array	[[1, 2], [3, 4]].take_while { |x| x }
+Array	[[1, 2], [3, 4]].tap { true }
+Array	[[1, 2], [3, 4]].tap { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].tap { |x| x }
+Array	[[1, 2], [3, 4]].then { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].then { |x| x }
 Array	[[1, 2], [3, 4]].to_a
 Array	[[1, 2], [3, 4]].to_a { true }
 Array	[[1, 2], [3, 4]].to_a { |x, y| [x, y] }
@@ -3775,6 +4888,8 @@ Array	[[1, 2], [3, 4]].values_at(2)
 Array	[[1, 2], [3, 4]].values_at(2) { |x| x }
 Array	[[1, 2], [3, 4]].values_at(2, 2)
 Array	[[1, 2], [3, 4]].values_at(2, 2) { |x| x }
+Array	[[1, 2], [3, 4]].yield_self { |x, y| [x, y] }
+Array	[[1, 2], [3, 4]].yield_self { |x| x }
 Array	[[1, 2], [3, 4]].zip
 Array	[[1, 2], [3, 4]].zip(1..2)
 Array	[[1, 2], [3, 4]].zip([1])
@@ -3783,6 +4898,7 @@ Array	[[1, 2], [3, 4]].zip([2, 9])
 Array	[[1, 2], [3, 4]].zip([2, 9], { c: 3 })
 Array	[[1, 2], [3, 4]].zip({ c: 3 })
 Array	[[1, 2], [3, 4]][-1]
+Array	[[1, 2], [3, 4]][-1] = [1]
 Array	[[1, 2], [3, 4]][0]
 Array	[[1, 2], [3, 4]][1, 1.5]
 Array	[[1, 2], [3, 4]][1, 1]
@@ -3856,10 +4972,12 @@ Array	nil.singleton_methods(1) { |x, y| [x, y] }
 Array	nil.singleton_methods(1) { |x| x }
 Array	nil.singleton_methods(2)
 Array	nil.singleton_methods(2) { |x| x }
+Array	nil.then { |x, y| [x, y] }
 Array	nil.to_a
 Array	nil.to_a { true }
 Array	nil.to_a { |x, y| [x, y] }
 Array	nil.to_a { |x| x }
+Array	nil.yield_self { |x, y| [x, y] }
 Array	true.instance_variables
 Array	true.instance_variables { true }
 Array	true.instance_variables { |x, y| [x, y] }
@@ -3928,6 +5046,8 @@ Array	true.singleton_methods(1) { |x, y| [x, y] }
 Array	true.singleton_methods(1) { |x| x }
 Array	true.singleton_methods(2)
 Array	true.singleton_methods(2) { |x| x }
+Array	true.then { |x, y| [x, y] }
+Array	true.yield_self { |x, y| [x, y] }
 Array	{ "x" => [1] }.collect { true }
 Array	{ "x" => [1] }.collect { |x, y| [x, y] }
 Array	{ "x" => [1] }.collect { |x| x }
@@ -4206,6 +5326,7 @@ Array	{ "x" => [1] }.take(2) { |x| x }
 Array	{ "x" => [1] }.take_while { true }
 Array	{ "x" => [1] }.take_while { |x, y| [x, y] }
 Array	{ "x" => [1] }.take_while { |x| x }
+Array	{ "x" => [1] }.then { |x, y| [x, y] }
 Array	{ "x" => [1] }.to_a
 Array	{ "x" => [1] }.to_a { true }
 Array	{ "x" => [1] }.to_a { |x, y| [x, y] }
@@ -4244,6 +5365,7 @@ Array	{ "x" => [1] }.values_at(:a, :b, :c)
 Array	{ "x" => [1] }.values_at(:a, :b, :c) { |x| x }
 Array	{ "x" => [1] }.values_at(:a, chomp: true)
 Array	{ "x" => [1] }.values_at(:a, chomp: true) { |x| x }
+Array	{ "x" => [1] }.yield_self { |x, y| [x, y] }
 Array	{ "x" => [1] }.zip
 Array	{ "x" => [1] }.zip(1..2)
 Array	{ "x" => [1] }.zip([1])
@@ -4251,6 +5373,7 @@ Array	{ "x" => [1] }.zip([1], chomp: true)
 Array	{ "x" => [1] }.zip([2, 9])
 Array	{ "x" => [1] }.zip([2, 9], { c: 3 })
 Array	{ "x" => [1] }.zip({ c: 3 })
+Array	{ "x" => [1] }[:a] = [2, 9]
 Array	{ a: 1, b: 2 }.collect { true }
 Array	{ a: 1, b: 2 }.collect { |x, y| [x, y] }
 Array	{ a: 1, b: 2 }.collect { |x| x }
@@ -4516,6 +5639,7 @@ Array	{ a: 1, b: 2 }.take(2) { |x| x }
 Array	{ a: 1, b: 2 }.take_while { true }
 Array	{ a: 1, b: 2 }.take_while { |x, y| [x, y] }
 Array	{ a: 1, b: 2 }.take_while { |x| x }
+Array	{ a: 1, b: 2 }.then { |x, y| [x, y] }
 Array	{ a: 1, b: 2 }.to_a
 Array	{ a: 1, b: 2 }.to_a { true }
 Array	{ a: 1, b: 2 }.to_a { |x, y| [x, y] }
@@ -4554,6 +5678,7 @@ Array	{ a: 1, b: 2 }.values_at(:a, :b, :c)
 Array	{ a: 1, b: 2 }.values_at(:a, :b, :c) { |x| x }
 Array	{ a: 1, b: 2 }.values_at(:a, chomp: true)
 Array	{ a: 1, b: 2 }.values_at(:a, chomp: true) { |x| x }
+Array	{ a: 1, b: 2 }.yield_self { |x, y| [x, y] }
 Array	{ a: 1, b: 2 }.zip
 Array	{ a: 1, b: 2 }.zip(1..2)
 Array	{ a: 1, b: 2 }.zip([1])
@@ -4561,6 +5686,21 @@ Array	{ a: 1, b: 2 }.zip([1], chomp: true)
 Array	{ a: 1, b: 2 }.zip([2, 9])
 Array	{ a: 1, b: 2 }.zip([2, 9], { c: 3 })
 Array	{ a: 1, b: 2 }.zip({ c: 3 })
+Array	{ a: 1, b: 2 }[:a] = [2, 9]
+FalseClass	!("  Ab-ab\n")
+FalseClass	!("3.7kg")
+FalseClass	!(-1.5)
+FalseClass	!(-12)
+FalseClass	!(2.567)
+FalseClass	!(7)
+FalseClass	!(:abc)
+FalseClass	!(["b", "a"])
+FalseClass	!([3, 1, 2])
+FalseClass	!([[1, 2], [3, 4]])
+FalseClass	!(true)
+FalseClass	!({ "x" => [1] })
+FalseClass	!({ a: 1, b: 2 })
+FalseClass	"  Ab-ab\n" !~ /a/
 FalseClass	"  Ab-ab\n" < "\n"
 FalseClass	"  Ab-ab\n" <= "\n"
 FalseClass	"  Ab-ab\n" == -1
@@ -5139,6 +6279,7 @@ FalseClass	7.zero?
 FalseClass	7.zero? { true }
 FalseClass	7.zero? { |x, y| [x, y] }
 FalseClass	7.zero? { |x| x }
+FalseClass	:abc !~ /a/
 FalseClass	:abc < :a
 FalseClass	:abc <= :a
 FalseClass	:abc == -1
@@ -5636,6 +6777,10 @@ FalseClass	true === -1
 FalseClass	true === 0
 FalseClass	true === 1
 FalseClass	true === 2
+FalseClass	true ^ -1
+FalseClass	true ^ 0
+FalseClass	true ^ 1
+FalseClass	true ^ 2
 FalseClass	true.eql?(-1)
 FalseClass	true.eql?(0)
 FalseClass	true.eql?(1)
@@ -5988,6 +7133,10 @@ Float	"3.7kg".to_f
 Float	"3.7kg".to_f { true }
 Float	"3.7kg".to_f { |x, y| [x, y] }
 Float	"3.7kg".to_f { |x| x }
+Float	+(-1.5)
+Float	+(2.567)
+Float	-(-1.5)
+Float	-(2.567)
 Float	-1.5 % -1
 Float	-1.5 % 1
 Float	-1.5 % 1.5
@@ -6064,6 +7213,10 @@ Float	-1.5.floor(1) { |x, y| [x, y] }
 Float	-1.5.floor(1) { |x| x }
 Float	-1.5.floor(2)
 Float	-1.5.floor(2) { |x| x }
+Float	-1.5.freeze
+Float	-1.5.freeze { true }
+Float	-1.5.freeze { |x, y| [x, y] }
+Float	-1.5.freeze { |x| x }
 Float	-1.5.itself
 Float	-1.5.itself { true }
 Float	-1.5.itself { |x, y| [x, y] }
@@ -6122,6 +7275,10 @@ Float	-1.5.round(1) { |x, y| [x, y] }
 Float	-1.5.round(1) { |x| x }
 Float	-1.5.round(2)
 Float	-1.5.round(2) { |x| x }
+Float	-1.5.tap { true }
+Float	-1.5.tap { |x, y| [x, y] }
+Float	-1.5.tap { |x| x }
+Float	-1.5.then { |x| x }
 Float	-1.5.to_f
 Float	-1.5.to_f { true }
 Float	-1.5.to_f { |x, y| [x, y] }
@@ -6132,6 +7289,7 @@ Float	-1.5.truncate(1) { |x, y| [x, y] }
 Float	-1.5.truncate(1) { |x| x }
 Float	-1.5.truncate(2)
 Float	-1.5.truncate(2) { |x| x }
+Float	-1.5.yield_self { |x| x }
 Float	-12 % 1.5
 Float	-12 / 1.5
 Float	-12.angle
@@ -6233,6 +7391,10 @@ Float	2.567.floor(1) { |x, y| [x, y] }
 Float	2.567.floor(1) { |x| x }
 Float	2.567.floor(2)
 Float	2.567.floor(2) { |x| x }
+Float	2.567.freeze
+Float	2.567.freeze { true }
+Float	2.567.freeze { |x, y| [x, y] }
+Float	2.567.freeze { |x| x }
 Float	2.567.itself
 Float	2.567.itself { true }
 Float	2.567.itself { |x, y| [x, y] }
@@ -6287,6 +7449,10 @@ Float	2.567.round(1) { |x, y| [x, y] }
 Float	2.567.round(1) { |x| x }
 Float	2.567.round(2)
 Float	2.567.round(2) { |x| x }
+Float	2.567.tap { true }
+Float	2.567.tap { |x, y| [x, y] }
+Float	2.567.tap { |x| x }
+Float	2.567.then { |x| x }
 Float	2.567.to_f
 Float	2.567.to_f { true }
 Float	2.567.to_f { |x, y| [x, y] }
@@ -6297,6 +7463,7 @@ Float	2.567.truncate(1) { |x, y| [x, y] }
 Float	2.567.truncate(1) { |x| x }
 Float	2.567.truncate(2)
 Float	2.567.truncate(2) { |x| x }
+Float	2.567.yield_self { |x| x }
 Float	7 % 1.5
 Float	7 / 1.5
 Float	7.clamp(1, 1.5)
@@ -6426,6 +7593,9 @@ Hash	{ "x" => [1] }.each_cons(1) { true }
 Hash	{ "x" => [1] }.each_cons(1) { |x, y| [x, y] }
 Hash	{ "x" => [1] }.each_cons(1) { |x| x }
 Hash	{ "x" => [1] }.each_cons(2) { |x| x }
+Hash	{ "x" => [1] }.each_entry { true }
+Hash	{ "x" => [1] }.each_entry { |x, y| [x, y] }
+Hash	{ "x" => [1] }.each_entry { |x| x }
 Hash	{ "x" => [1] }.each_key { true }
 Hash	{ "x" => [1] }.each_key { |x, y| [x, y] }
 Hash	{ "x" => [1] }.each_key { |x| x }
@@ -6473,6 +7643,10 @@ Hash	{ "x" => [1] }.fetch(:a, chomp: true)
 Hash	{ "x" => [1] }.filter { true }
 Hash	{ "x" => [1] }.filter { |x, y| [x, y] }
 Hash	{ "x" => [1] }.filter { |x| x }
+Hash	{ "x" => [1] }.freeze
+Hash	{ "x" => [1] }.freeze { true }
+Hash	{ "x" => [1] }.freeze { |x, y| [x, y] }
+Hash	{ "x" => [1] }.freeze { |x| x }
 Hash	{ "x" => [1] }.group_by { true }
 Hash	{ "x" => [1] }.group_by { |x, y| [x, y] }
 Hash	{ "x" => [1] }.group_by { |x| x }
@@ -6532,6 +7706,9 @@ Hash	{ "x" => [1] }.replace({ c: 3 }) { |x| x }
 Hash	{ "x" => [1] }.reverse_each { true }
 Hash	{ "x" => [1] }.reverse_each { |x, y| [x, y] }
 Hash	{ "x" => [1] }.reverse_each { |x| x }
+Hash	{ "x" => [1] }.select { true }
+Hash	{ "x" => [1] }.select { |x, y| [x, y] }
+Hash	{ "x" => [1] }.select { |x| x }
 Hash	{ "x" => [1] }.slice
 Hash	{ "x" => [1] }.slice { true }
 Hash	{ "x" => [1] }.slice { |x, y| [x, y] }
@@ -6576,6 +7753,10 @@ Hash	{ "x" => [1] }.tally({ c: 3 })
 Hash	{ "x" => [1] }.tally({ c: 3 }) { true }
 Hash	{ "x" => [1] }.tally({ c: 3 }) { |x, y| [x, y] }
 Hash	{ "x" => [1] }.tally({ c: 3 }) { |x| x }
+Hash	{ "x" => [1] }.tap { true }
+Hash	{ "x" => [1] }.tap { |x, y| [x, y] }
+Hash	{ "x" => [1] }.tap { |x| x }
+Hash	{ "x" => [1] }.then { |x| x }
 Hash	{ "x" => [1] }.to_h
 Hash	{ "x" => [1] }.to_h { |x, y| [x, y] }
 Hash	{ "x" => [1] }.to_hash
@@ -6622,6 +7803,7 @@ Hash	{ "x" => [1] }.update({ c: 3 })
 Hash	{ "x" => [1] }.update({ c: 3 }) { true }
 Hash	{ "x" => [1] }.update({ c: 3 }) { |x, y| [x, y] }
 Hash	{ "x" => [1] }.update({ c: 3 }) { |x| x }
+Hash	{ "x" => [1] }.yield_self { |x| x }
 Hash	{ a: 1, b: 2 }.clear
 Hash	{ a: 1, b: 2 }.clear { true }
 Hash	{ a: 1, b: 2 }.clear { |x, y| [x, y] }
@@ -6660,6 +7842,9 @@ Hash	{ a: 1, b: 2 }.each_cons(1) { true }
 Hash	{ a: 1, b: 2 }.each_cons(1) { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.each_cons(1) { |x| x }
 Hash	{ a: 1, b: 2 }.each_cons(2) { |x| x }
+Hash	{ a: 1, b: 2 }.each_entry { true }
+Hash	{ a: 1, b: 2 }.each_entry { |x, y| [x, y] }
+Hash	{ a: 1, b: 2 }.each_entry { |x| x }
 Hash	{ a: 1, b: 2 }.each_key { true }
 Hash	{ a: 1, b: 2 }.each_key { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.each_key { |x| x }
@@ -6706,6 +7891,10 @@ Hash	{ a: 1, b: 2 }.fetch(/a/, chomp: true)
 Hash	{ a: 1, b: 2 }.filter { true }
 Hash	{ a: 1, b: 2 }.filter { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.filter { |x| x }
+Hash	{ a: 1, b: 2 }.freeze
+Hash	{ a: 1, b: 2 }.freeze { true }
+Hash	{ a: 1, b: 2 }.freeze { |x, y| [x, y] }
+Hash	{ a: 1, b: 2 }.freeze { |x| x }
 Hash	{ a: 1, b: 2 }.group_by { true }
 Hash	{ a: 1, b: 2 }.group_by { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.group_by { |x| x }
@@ -6765,6 +7954,9 @@ Hash	{ a: 1, b: 2 }.replace({ c: 3 }) { |x| x }
 Hash	{ a: 1, b: 2 }.reverse_each { true }
 Hash	{ a: 1, b: 2 }.reverse_each { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.reverse_each { |x| x }
+Hash	{ a: 1, b: 2 }.select { true }
+Hash	{ a: 1, b: 2 }.select { |x, y| [x, y] }
+Hash	{ a: 1, b: 2 }.select { |x| x }
 Hash	{ a: 1, b: 2 }.slice
 Hash	{ a: 1, b: 2 }.slice { true }
 Hash	{ a: 1, b: 2 }.slice { |x, y| [x, y] }
@@ -6809,6 +8001,10 @@ Hash	{ a: 1, b: 2 }.tally({ c: 3 })
 Hash	{ a: 1, b: 2 }.tally({ c: 3 }) { true }
 Hash	{ a: 1, b: 2 }.tally({ c: 3 }) { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.tally({ c: 3 }) { |x| x }
+Hash	{ a: 1, b: 2 }.tap { true }
+Hash	{ a: 1, b: 2 }.tap { |x, y| [x, y] }
+Hash	{ a: 1, b: 2 }.tap { |x| x }
+Hash	{ a: 1, b: 2 }.then { |x| x }
 Hash	{ a: 1, b: 2 }.to_h
 Hash	{ a: 1, b: 2 }.to_h { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.to_hash
@@ -6855,7 +8051,12 @@ Hash	{ a: 1, b: 2 }.update({ c: 3 })
 Hash	{ a: 1, b: 2 }.update({ c: 3 }) { true }
 Hash	{ a: 1, b: 2 }.update({ c: 3 }) { |x, y| [x, y] }
 Hash	{ a: 1, b: 2 }.update({ c: 3 }) { |x| x }
+Hash	{ a: 1, b: 2 }.yield_self { |x| x }
 Integer	"  Ab-ab\n" =~ /a/
+Integer	"  Ab-ab\n".__id__
+Integer	"  Ab-ab\n".__id__ { true }
+Integer	"  Ab-ab\n".__id__ { |x, y| [x, y] }
+Integer	"  Ab-ab\n".__id__ { |x| x }
 Integer	"  Ab-ab\n".byteindex("-")
 Integer	"  Ab-ab\n".byteindex("-") { |x| x }
 Integer	"  Ab-ab\n".byteindex("-", 2)
@@ -6904,6 +8105,10 @@ Integer	"  Ab-ab\n".getbyte(1) { |x, y| [x, y] }
 Integer	"  Ab-ab\n".getbyte(1) { |x| x }
 Integer	"  Ab-ab\n".getbyte(2)
 Integer	"  Ab-ab\n".getbyte(2) { |x| x }
+Integer	"  Ab-ab\n".hash
+Integer	"  Ab-ab\n".hash { true }
+Integer	"  Ab-ab\n".hash { |x, y| [x, y] }
+Integer	"  Ab-ab\n".hash { |x| x }
 Integer	"  Ab-ab\n".hex
 Integer	"  Ab-ab\n".hex { true }
 Integer	"  Ab-ab\n".hex { |x, y| [x, y] }
@@ -6927,6 +8132,10 @@ Integer	"  Ab-ab\n".length
 Integer	"  Ab-ab\n".length { true }
 Integer	"  Ab-ab\n".length { |x, y| [x, y] }
 Integer	"  Ab-ab\n".length { |x| x }
+Integer	"  Ab-ab\n".object_id
+Integer	"  Ab-ab\n".object_id { true }
+Integer	"  Ab-ab\n".object_id { |x, y| [x, y] }
+Integer	"  Ab-ab\n".object_id { |x| x }
 Integer	"  Ab-ab\n".oct
 Integer	"  Ab-ab\n".oct { true }
 Integer	"  Ab-ab\n".oct { |x, y| [x, y] }
@@ -6973,6 +8182,10 @@ Integer	"  Ab-ab\n".to_i(2)
 Integer	"  Ab-ab\n".to_i(2) { true }
 Integer	"  Ab-ab\n".to_i(2) { |x, y| [x, y] }
 Integer	"  Ab-ab\n".to_i(2) { |x| x }
+Integer	"3.7kg".__id__
+Integer	"3.7kg".__id__ { true }
+Integer	"3.7kg".__id__ { |x, y| [x, y] }
+Integer	"3.7kg".__id__ { |x| x }
 Integer	"3.7kg".bytesize
 Integer	"3.7kg".bytesize { true }
 Integer	"3.7kg".bytesize { |x, y| [x, y] }
@@ -6998,6 +8211,10 @@ Integer	"3.7kg".getbyte(1) { |x, y| [x, y] }
 Integer	"3.7kg".getbyte(1) { |x| x }
 Integer	"3.7kg".getbyte(2)
 Integer	"3.7kg".getbyte(2) { |x| x }
+Integer	"3.7kg".hash
+Integer	"3.7kg".hash { true }
+Integer	"3.7kg".hash { |x, y| [x, y] }
+Integer	"3.7kg".hash { |x| x }
 Integer	"3.7kg".hex
 Integer	"3.7kg".hex { true }
 Integer	"3.7kg".hex { |x, y| [x, y] }
@@ -7006,6 +8223,10 @@ Integer	"3.7kg".length
 Integer	"3.7kg".length { true }
 Integer	"3.7kg".length { |x, y| [x, y] }
 Integer	"3.7kg".length { |x| x }
+Integer	"3.7kg".object_id
+Integer	"3.7kg".object_id { true }
+Integer	"3.7kg".object_id { |x, y| [x, y] }
+Integer	"3.7kg".object_id { |x| x }
 Integer	"3.7kg".oct
 Integer	"3.7kg".oct { true }
 Integer	"3.7kg".oct { |x, y| [x, y] }
@@ -7044,10 +8265,18 @@ Integer	"3.7kg".to_i(2)
 Integer	"3.7kg".to_i(2) { true }
 Integer	"3.7kg".to_i(2) { |x, y| [x, y] }
 Integer	"3.7kg".to_i(2) { |x| x }
+Integer	+(-12)
+Integer	+(7)
+Integer	-(-12)
+Integer	-(7)
 Integer	-1.5 <=> -1
 Integer	-1.5 <=> 0
 Integer	-1.5 <=> 1
 Integer	-1.5 <=> 2
+Integer	-1.5.__id__
+Integer	-1.5.__id__ { true }
+Integer	-1.5.__id__ { |x, y| [x, y] }
+Integer	-1.5.__id__ { |x| x }
 Integer	-1.5.ceil
 Integer	-1.5.ceil { true }
 Integer	-1.5.ceil { |x, y| [x, y] }
@@ -7084,6 +8313,10 @@ Integer	-1.5.floor { |x, y| [x, y] }
 Integer	-1.5.floor { |x| x }
 Integer	-1.5.floor(-1)
 Integer	-1.5.floor(0)
+Integer	-1.5.hash
+Integer	-1.5.hash { true }
+Integer	-1.5.hash { |x, y| [x, y] }
+Integer	-1.5.hash { |x| x }
 Integer	-1.5.imag
 Integer	-1.5.imag { true }
 Integer	-1.5.imag { |x, y| [x, y] }
@@ -7096,6 +8329,10 @@ Integer	-1.5.numerator
 Integer	-1.5.numerator { true }
 Integer	-1.5.numerator { |x, y| [x, y] }
 Integer	-1.5.numerator { |x| x }
+Integer	-1.5.object_id
+Integer	-1.5.object_id { true }
+Integer	-1.5.object_id { |x, y| [x, y] }
+Integer	-1.5.object_id { |x| x }
 Integer	-1.5.round
 Integer	-1.5.round { true }
 Integer	-1.5.round { |x, y| [x, y] }
@@ -7153,10 +8390,22 @@ Integer	-12 <=> -1
 Integer	-12 <=> 0
 Integer	-12 <=> 1
 Integer	-12 <=> 2
+Integer	-12 >> -1
+Integer	-12 >> 0
+Integer	-12 >> 1
+Integer	-12 >> 2
+Integer	-12 ^ -1
+Integer	-12 ^ 0
+Integer	-12 ^ 1
+Integer	-12 ^ 2
 Integer	-12 | -1
 Integer	-12 | 0
 Integer	-12 | 1
 Integer	-12 | 2
+Integer	-12.__id__
+Integer	-12.__id__ { true }
+Integer	-12.__id__ { |x, y| [x, y] }
+Integer	-12.__id__ { |x| x }
 Integer	-12.abs
 Integer	-12.abs { true }
 Integer	-12.abs { |x, y| [x, y] }
@@ -7225,6 +8474,10 @@ Integer	-12.div(1) { |x| x }
 Integer	-12.div(1.5)
 Integer	-12.div(2)
 Integer	-12.div(2) { |x| x }
+Integer	-12.downto(1) { true }
+Integer	-12.downto(1) { |x, y| [x, y] }
+Integer	-12.downto(1) { |x| x }
+Integer	-12.downto(2) { |x| x }
 Integer	-12.dup
 Integer	-12.dup { true }
 Integer	-12.dup { |x, y| [x, y] }
@@ -7241,6 +8494,10 @@ Integer	-12.floor(1) { |x, y| [x, y] }
 Integer	-12.floor(1) { |x| x }
 Integer	-12.floor(2)
 Integer	-12.floor(2) { |x| x }
+Integer	-12.freeze
+Integer	-12.freeze { true }
+Integer	-12.freeze { |x, y| [x, y] }
+Integer	-12.freeze { |x| x }
 Integer	-12.gcd(-1)
 Integer	-12.gcd(0)
 Integer	-12.gcd(1)
@@ -7249,6 +8506,10 @@ Integer	-12.gcd(1) { |x, y| [x, y] }
 Integer	-12.gcd(1) { |x| x }
 Integer	-12.gcd(2)
 Integer	-12.gcd(2) { |x| x }
+Integer	-12.hash
+Integer	-12.hash { true }
+Integer	-12.hash { |x, y| [x, y] }
+Integer	-12.hash { |x| x }
 Integer	-12.imag
 Integer	-12.imag { true }
 Integer	-12.imag { |x, y| [x, y] }
@@ -7292,6 +8553,10 @@ Integer	-12.numerator
 Integer	-12.numerator { true }
 Integer	-12.numerator { |x, y| [x, y] }
 Integer	-12.numerator { |x| x }
+Integer	-12.object_id
+Integer	-12.object_id { true }
+Integer	-12.object_id { |x, y| [x, y] }
+Integer	-12.object_id { |x| x }
 Integer	-12.ord
 Integer	-12.ord { true }
 Integer	-12.ord { |x, y| [x, y] }
@@ -7348,6 +8613,13 @@ Integer	-12.succ
 Integer	-12.succ { true }
 Integer	-12.succ { |x, y| [x, y] }
 Integer	-12.succ { |x| x }
+Integer	-12.tap { true }
+Integer	-12.tap { |x, y| [x, y] }
+Integer	-12.tap { |x| x }
+Integer	-12.then { |x| x }
+Integer	-12.times { true }
+Integer	-12.times { |x, y| [x, y] }
+Integer	-12.times { |x| x }
 Integer	-12.to_i
 Integer	-12.to_i { true }
 Integer	-12.to_i { |x, y| [x, y] }
@@ -7368,6 +8640,11 @@ Integer	-12.truncate(1) { |x, y| [x, y] }
 Integer	-12.truncate(1) { |x| x }
 Integer	-12.truncate(2)
 Integer	-12.truncate(2) { |x| x }
+Integer	-12.upto(1) { true }
+Integer	-12.upto(1) { |x, y| [x, y] }
+Integer	-12.upto(1) { |x| x }
+Integer	-12.upto(2) { |x| x }
+Integer	-12.yield_self { |x| x }
 Integer	-12[-1, -1]
 Integer	-12[-1]
 Integer	-12[0]
@@ -7380,6 +8657,10 @@ Integer	2.567 <=> -1
 Integer	2.567 <=> 0
 Integer	2.567 <=> 1
 Integer	2.567 <=> 2
+Integer	2.567.__id__
+Integer	2.567.__id__ { true }
+Integer	2.567.__id__ { |x, y| [x, y] }
+Integer	2.567.__id__ { |x| x }
 Integer	2.567.angle
 Integer	2.567.angle { true }
 Integer	2.567.angle { |x, y| [x, y] }
@@ -7420,6 +8701,10 @@ Integer	2.567.floor { |x, y| [x, y] }
 Integer	2.567.floor { |x| x }
 Integer	2.567.floor(-1)
 Integer	2.567.floor(0)
+Integer	2.567.hash
+Integer	2.567.hash { true }
+Integer	2.567.hash { |x, y| [x, y] }
+Integer	2.567.hash { |x| x }
 Integer	2.567.imag
 Integer	2.567.imag { true }
 Integer	2.567.imag { |x, y| [x, y] }
@@ -7432,6 +8717,10 @@ Integer	2.567.numerator
 Integer	2.567.numerator { true }
 Integer	2.567.numerator { |x, y| [x, y] }
 Integer	2.567.numerator { |x| x }
+Integer	2.567.object_id
+Integer	2.567.object_id { true }
+Integer	2.567.object_id { |x, y| [x, y] }
+Integer	2.567.object_id { |x| x }
 Integer	2.567.phase
 Integer	2.567.phase { true }
 Integer	2.567.phase { |x, y| [x, y] }
@@ -7493,10 +8782,22 @@ Integer	7 <=> -1
 Integer	7 <=> 0
 Integer	7 <=> 1
 Integer	7 <=> 2
+Integer	7 >> -1
+Integer	7 >> 0
+Integer	7 >> 1
+Integer	7 >> 2
+Integer	7 ^ -1
+Integer	7 ^ 0
+Integer	7 ^ 1
+Integer	7 ^ 2
 Integer	7 | -1
 Integer	7 | 0
 Integer	7 | 1
 Integer	7 | 2
+Integer	7.__id__
+Integer	7.__id__ { true }
+Integer	7.__id__ { |x, y| [x, y] }
+Integer	7.__id__ { |x| x }
 Integer	7.abs
 Integer	7.abs { true }
 Integer	7.abs { |x, y| [x, y] }
@@ -7569,6 +8870,10 @@ Integer	7.div(1) { |x| x }
 Integer	7.div(1.5)
 Integer	7.div(2)
 Integer	7.div(2) { |x| x }
+Integer	7.downto(1) { true }
+Integer	7.downto(1) { |x, y| [x, y] }
+Integer	7.downto(1) { |x| x }
+Integer	7.downto(2) { |x| x }
 Integer	7.dup
 Integer	7.dup { true }
 Integer	7.dup { |x, y| [x, y] }
@@ -7585,6 +8890,10 @@ Integer	7.floor(1) { |x, y| [x, y] }
 Integer	7.floor(1) { |x| x }
 Integer	7.floor(2)
 Integer	7.floor(2) { |x| x }
+Integer	7.freeze
+Integer	7.freeze { true }
+Integer	7.freeze { |x, y| [x, y] }
+Integer	7.freeze { |x| x }
 Integer	7.gcd(-1)
 Integer	7.gcd(0)
 Integer	7.gcd(1)
@@ -7593,6 +8902,10 @@ Integer	7.gcd(1) { |x, y| [x, y] }
 Integer	7.gcd(1) { |x| x }
 Integer	7.gcd(2)
 Integer	7.gcd(2) { |x| x }
+Integer	7.hash
+Integer	7.hash { true }
+Integer	7.hash { |x, y| [x, y] }
+Integer	7.hash { |x| x }
 Integer	7.imag
 Integer	7.imag { true }
 Integer	7.imag { |x, y| [x, y] }
@@ -7636,6 +8949,10 @@ Integer	7.numerator
 Integer	7.numerator { true }
 Integer	7.numerator { |x, y| [x, y] }
 Integer	7.numerator { |x| x }
+Integer	7.object_id
+Integer	7.object_id { true }
+Integer	7.object_id { |x, y| [x, y] }
+Integer	7.object_id { |x| x }
 Integer	7.ord
 Integer	7.ord { true }
 Integer	7.ord { |x, y| [x, y] }
@@ -7696,6 +9013,13 @@ Integer	7.succ
 Integer	7.succ { true }
 Integer	7.succ { |x, y| [x, y] }
 Integer	7.succ { |x| x }
+Integer	7.tap { true }
+Integer	7.tap { |x, y| [x, y] }
+Integer	7.tap { |x| x }
+Integer	7.then { |x| x }
+Integer	7.times { true }
+Integer	7.times { |x, y| [x, y] }
+Integer	7.times { |x| x }
 Integer	7.to_i
 Integer	7.to_i { true }
 Integer	7.to_i { |x, y| [x, y] }
@@ -7716,6 +9040,11 @@ Integer	7.truncate(1) { |x, y| [x, y] }
 Integer	7.truncate(1) { |x| x }
 Integer	7.truncate(2)
 Integer	7.truncate(2) { |x| x }
+Integer	7.upto(1) { true }
+Integer	7.upto(1) { |x, y| [x, y] }
+Integer	7.upto(1) { |x| x }
+Integer	7.upto(2) { |x| x }
+Integer	7.yield_self { |x| x }
 Integer	7[-1, -1]
 Integer	7[-1]
 Integer	7[0]
@@ -7725,14 +9054,30 @@ Integer	7[1]
 Integer	7[2, 2]
 Integer	7[2]
 Integer	:abc =~ /a/
+Integer	:abc.__id__
+Integer	:abc.__id__ { true }
+Integer	:abc.__id__ { |x, y| [x, y] }
+Integer	:abc.__id__ { |x| x }
+Integer	:abc.hash
+Integer	:abc.hash { true }
+Integer	:abc.hash { |x, y| [x, y] }
+Integer	:abc.hash { |x| x }
 Integer	:abc.length
 Integer	:abc.length { true }
 Integer	:abc.length { |x, y| [x, y] }
 Integer	:abc.length { |x| x }
+Integer	:abc.object_id
+Integer	:abc.object_id { true }
+Integer	:abc.object_id { |x, y| [x, y] }
+Integer	:abc.object_id { |x| x }
 Integer	:abc.size
 Integer	:abc.size { true }
 Integer	:abc.size { |x, y| [x, y] }
 Integer	:abc.size { |x| x }
+Integer	["b", "a"].__id__
+Integer	["b", "a"].__id__ { true }
+Integer	["b", "a"].__id__ { |x, y| [x, y] }
+Integer	["b", "a"].__id__ { |x| x }
 Integer	["b", "a"].bsearch_index { true }
 Integer	["b", "a"].count
 Integer	["b", "a"].count { true }
@@ -7757,6 +9102,10 @@ Integer	["b", "a"].fetch(2, "-") { |x| x }
 Integer	["b", "a"].find_index { true }
 Integer	["b", "a"].find_index { |x, y| [x, y] }
 Integer	["b", "a"].find_index { |x| x }
+Integer	["b", "a"].hash
+Integer	["b", "a"].hash { true }
+Integer	["b", "a"].hash { |x, y| [x, y] }
+Integer	["b", "a"].hash { |x| x }
 Integer	["b", "a"].index { true }
 Integer	["b", "a"].index { |x, y| [x, y] }
 Integer	["b", "a"].index { |x| x }
@@ -7766,6 +9115,10 @@ Integer	["b", "a"].length
 Integer	["b", "a"].length { true }
 Integer	["b", "a"].length { |x, y| [x, y] }
 Integer	["b", "a"].length { |x| x }
+Integer	["b", "a"].object_id
+Integer	["b", "a"].object_id { true }
+Integer	["b", "a"].object_id { |x, y| [x, y] }
+Integer	["b", "a"].object_id { |x| x }
 Integer	["b", "a"].reduce(1) { |x| x }
 Integer	["b", "a"].reduce(2) { |x| x }
 Integer	["b", "a"].rindex { true }
@@ -7775,6 +9128,11 @@ Integer	["b", "a"].size
 Integer	["b", "a"].size { true }
 Integer	["b", "a"].size { |x, y| [x, y] }
 Integer	["b", "a"].size { |x| x }
+Integer	["b", "a"][1, 2] = 3
+Integer	[3, 1, 2].__id__
+Integer	[3, 1, 2].__id__ { true }
+Integer	[3, 1, 2].__id__ { |x, y| [x, y] }
+Integer	[3, 1, 2].__id__ { |x| x }
 Integer	[3, 1, 2].at(-1)
 Integer	[3, 1, 2].at(0)
 Integer	[3, 1, 2].at(1)
@@ -7866,6 +9224,10 @@ Integer	[3, 1, 2].first
 Integer	[3, 1, 2].first { true }
 Integer	[3, 1, 2].first { |x, y| [x, y] }
 Integer	[3, 1, 2].first { |x| x }
+Integer	[3, 1, 2].hash
+Integer	[3, 1, 2].hash { true }
+Integer	[3, 1, 2].hash { |x, y| [x, y] }
+Integer	[3, 1, 2].hash { |x| x }
 Integer	[3, 1, 2].index { true }
 Integer	[3, 1, 2].index { |x, y| [x, y] }
 Integer	[3, 1, 2].index { |x| x }
@@ -7904,6 +9266,10 @@ Integer	[3, 1, 2].min(nil)
 Integer	[3, 1, 2].min_by { true }
 Integer	[3, 1, 2].min_by { |x, y| [x, y] }
 Integer	[3, 1, 2].min_by { |x| x }
+Integer	[3, 1, 2].object_id
+Integer	[3, 1, 2].object_id { true }
+Integer	[3, 1, 2].object_id { |x, y| [x, y] }
+Integer	[3, 1, 2].object_id { |x| x }
 Integer	[3, 1, 2].pop
 Integer	[3, 1, 2].pop { true }
 Integer	[3, 1, 2].pop { |x, y| [x, y] }
@@ -7973,8 +9339,13 @@ Integer	[3, 1, 2].sum(2)
 Integer	[3, 1, 2].sum(2) { |x| x }
 Integer	[3, 1, 2][-1]
 Integer	[3, 1, 2][0]
+Integer	[3, 1, 2][1, 2] = 3
 Integer	[3, 1, 2][1]
 Integer	[3, 1, 2][2]
+Integer	[[1, 2], [3, 4]].__id__
+Integer	[[1, 2], [3, 4]].__id__ { true }
+Integer	[[1, 2], [3, 4]].__id__ { |x, y| [x, y] }
+Integer	[[1, 2], [3, 4]].__id__ { |x| x }
 Integer	[[1, 2], [3, 4]].bsearch_index { true }
 Integer	[[1, 2], [3, 4]].count
 Integer	[[1, 2], [3, 4]].count { true }
@@ -8000,6 +9371,10 @@ Integer	[[1, 2], [3, 4]].fetch(2, "-") { |x| x }
 Integer	[[1, 2], [3, 4]].find_index { true }
 Integer	[[1, 2], [3, 4]].find_index { |x, y| [x, y] }
 Integer	[[1, 2], [3, 4]].find_index { |x| x }
+Integer	[[1, 2], [3, 4]].hash
+Integer	[[1, 2], [3, 4]].hash { true }
+Integer	[[1, 2], [3, 4]].hash { |x, y| [x, y] }
+Integer	[[1, 2], [3, 4]].hash { |x| x }
 Integer	[[1, 2], [3, 4]].index { true }
 Integer	[[1, 2], [3, 4]].index { |x, y| [x, y] }
 Integer	[[1, 2], [3, 4]].index { |x| x }
@@ -8009,6 +9384,10 @@ Integer	[[1, 2], [3, 4]].length
 Integer	[[1, 2], [3, 4]].length { true }
 Integer	[[1, 2], [3, 4]].length { |x, y| [x, y] }
 Integer	[[1, 2], [3, 4]].length { |x| x }
+Integer	[[1, 2], [3, 4]].object_id
+Integer	[[1, 2], [3, 4]].object_id { true }
+Integer	[[1, 2], [3, 4]].object_id { |x, y| [x, y] }
+Integer	[[1, 2], [3, 4]].object_id { |x| x }
 Integer	[[1, 2], [3, 4]].reduce(1) { |x| x }
 Integer	[[1, 2], [3, 4]].reduce(2) { |x| x }
 Integer	[[1, 2], [3, 4]].rindex { true }
@@ -8018,10 +9397,39 @@ Integer	[[1, 2], [3, 4]].size
 Integer	[[1, 2], [3, 4]].size { true }
 Integer	[[1, 2], [3, 4]].size { |x, y| [x, y] }
 Integer	[[1, 2], [3, 4]].size { |x| x }
+Integer	[[1, 2], [3, 4]][1, 2] = 3
+Integer	nil.__id__
+Integer	nil.__id__ { true }
+Integer	nil.__id__ { |x, y| [x, y] }
+Integer	nil.__id__ { |x| x }
+Integer	nil.hash
+Integer	nil.hash { true }
+Integer	nil.hash { |x, y| [x, y] }
+Integer	nil.hash { |x| x }
+Integer	nil.object_id
+Integer	nil.object_id { true }
+Integer	nil.object_id { |x, y| [x, y] }
+Integer	nil.object_id { |x| x }
 Integer	nil.to_i
 Integer	nil.to_i { true }
 Integer	nil.to_i { |x, y| [x, y] }
 Integer	nil.to_i { |x| x }
+Integer	true.__id__
+Integer	true.__id__ { true }
+Integer	true.__id__ { |x, y| [x, y] }
+Integer	true.__id__ { |x| x }
+Integer	true.hash
+Integer	true.hash { true }
+Integer	true.hash { |x, y| [x, y] }
+Integer	true.hash { |x| x }
+Integer	true.object_id
+Integer	true.object_id { true }
+Integer	true.object_id { |x, y| [x, y] }
+Integer	true.object_id { |x| x }
+Integer	{ "x" => [1] }.__id__
+Integer	{ "x" => [1] }.__id__ { true }
+Integer	{ "x" => [1] }.__id__ { |x, y| [x, y] }
+Integer	{ "x" => [1] }.__id__ { |x| x }
 Integer	{ "x" => [1] }.count
 Integer	{ "x" => [1] }.count { true }
 Integer	{ "x" => [1] }.count { |x, y| [x, y] }
@@ -8045,18 +9453,30 @@ Integer	{ "x" => [1] }.fetch(2) { |x| x }
 Integer	{ "x" => [1] }.find_index { true }
 Integer	{ "x" => [1] }.find_index { |x, y| [x, y] }
 Integer	{ "x" => [1] }.find_index { |x| x }
+Integer	{ "x" => [1] }.hash
+Integer	{ "x" => [1] }.hash { true }
+Integer	{ "x" => [1] }.hash { |x, y| [x, y] }
+Integer	{ "x" => [1] }.hash { |x| x }
 Integer	{ "x" => [1] }.inject(1) { |x| x }
 Integer	{ "x" => [1] }.inject(2) { |x| x }
 Integer	{ "x" => [1] }.length
 Integer	{ "x" => [1] }.length { true }
 Integer	{ "x" => [1] }.length { |x, y| [x, y] }
 Integer	{ "x" => [1] }.length { |x| x }
+Integer	{ "x" => [1] }.object_id
+Integer	{ "x" => [1] }.object_id { true }
+Integer	{ "x" => [1] }.object_id { |x, y| [x, y] }
+Integer	{ "x" => [1] }.object_id { |x| x }
 Integer	{ "x" => [1] }.reduce(1) { |x| x }
 Integer	{ "x" => [1] }.reduce(2) { |x| x }
 Integer	{ "x" => [1] }.size
 Integer	{ "x" => [1] }.size { true }
 Integer	{ "x" => [1] }.size { |x, y| [x, y] }
 Integer	{ "x" => [1] }.size { |x| x }
+Integer	{ a: 1, b: 2 }.__id__
+Integer	{ a: 1, b: 2 }.__id__ { true }
+Integer	{ a: 1, b: 2 }.__id__ { |x, y| [x, y] }
+Integer	{ a: 1, b: 2 }.__id__ { |x| x }
 Integer	{ a: 1, b: 2 }.count
 Integer	{ a: 1, b: 2 }.count { true }
 Integer	{ a: 1, b: 2 }.count { |x, y| [x, y] }
@@ -8084,18 +9504,28 @@ Integer	{ a: 1, b: 2 }.fetch(:b)
 Integer	{ a: 1, b: 2 }.find_index { true }
 Integer	{ a: 1, b: 2 }.find_index { |x, y| [x, y] }
 Integer	{ a: 1, b: 2 }.find_index { |x| x }
+Integer	{ a: 1, b: 2 }.hash
+Integer	{ a: 1, b: 2 }.hash { true }
+Integer	{ a: 1, b: 2 }.hash { |x, y| [x, y] }
+Integer	{ a: 1, b: 2 }.hash { |x| x }
 Integer	{ a: 1, b: 2 }.inject(1) { |x| x }
 Integer	{ a: 1, b: 2 }.inject(2) { |x| x }
 Integer	{ a: 1, b: 2 }.length
 Integer	{ a: 1, b: 2 }.length { true }
 Integer	{ a: 1, b: 2 }.length { |x, y| [x, y] }
 Integer	{ a: 1, b: 2 }.length { |x| x }
+Integer	{ a: 1, b: 2 }.object_id
+Integer	{ a: 1, b: 2 }.object_id { true }
+Integer	{ a: 1, b: 2 }.object_id { |x, y| [x, y] }
+Integer	{ a: 1, b: 2 }.object_id { |x| x }
 Integer	{ a: 1, b: 2 }.reduce(1) { |x| x }
 Integer	{ a: 1, b: 2 }.reduce(2) { |x| x }
 Integer	{ a: 1, b: 2 }.size
 Integer	{ a: 1, b: 2 }.size { true }
 Integer	{ a: 1, b: 2 }.size { |x, y| [x, y] }
 Integer	{ a: 1, b: 2 }.size { |x| x }
+Integer	~(-12)
+Integer	~(7)
 NilClass	"  Ab-ab\n" <=> -1
 NilClass	"  Ab-ab\n" <=> 0
 NilClass	"  Ab-ab\n" <=> 1
@@ -8204,6 +9634,12 @@ NilClass	"  Ab-ab\n".strip!("a")
 NilClass	"  Ab-ab\n".strip!("a") { true }
 NilClass	"  Ab-ab\n".strip!("a") { |x, y| [x, y] }
 NilClass	"  Ab-ab\n".strip!("a") { |x| x }
+NilClass	"  Ab-ab\n".unpack("\n") { |x| x }
+NilClass	"  Ab-ab\n".unpack("a") { true }
+NilClass	"  Ab-ab\n".unpack("a") { |x, y| [x, y] }
+NilClass	"  Ab-ab\n".unpack("a") { |x| x }
+NilClass	"  Ab-ab\n".unpack1("\n")
+NilClass	"  Ab-ab\n".unpack1("\n") { |x| x }
 NilClass	"  Ab-ab\n"[-1, -1]
 NilClass	"3.7kg" <=> -1
 NilClass	"3.7kg" <=> 0
@@ -8470,7 +9906,13 @@ NilClass	"3.7kg".tr_s!("\n", "-") { |x, y| [x, y] }
 NilClass	"3.7kg".tr_s!("\n", "-") { |x| x }
 NilClass	"3.7kg".tr_s!("\n", "\n")
 NilClass	"3.7kg".tr_s!("\n", "\n") { |x| x }
-NilClass	"3.7kg"[/a/, chomp: true]
+NilClass	"3.7kg".unpack("\n") { |x| x }
+NilClass	"3.7kg".unpack("a") { true }
+NilClass	"3.7kg".unpack("a") { |x, y| [x, y] }
+NilClass	"3.7kg".unpack("a") { |x| x }
+NilClass	"3.7kg".unpack1("\n")
+NilClass	"3.7kg".unpack1("\n") { |x| x }
+NilClass	"3.7kg"[-1, -1]
 NilClass	-1.5.infinite?
 NilClass	-1.5.infinite? { true }
 NilClass	-1.5.infinite? { |x, y| [x, y] }
@@ -8803,10 +10245,19 @@ NilClass	nil.dup
 NilClass	nil.dup { true }
 NilClass	nil.dup { |x, y| [x, y] }
 NilClass	nil.dup { |x| x }
+NilClass	nil.freeze
+NilClass	nil.freeze { true }
+NilClass	nil.freeze { |x, y| [x, y] }
+NilClass	nil.freeze { |x| x }
 NilClass	nil.itself
 NilClass	nil.itself { true }
 NilClass	nil.itself { |x, y| [x, y] }
 NilClass	nil.itself { |x| x }
+NilClass	nil.tap { true }
+NilClass	nil.tap { |x, y| [x, y] }
+NilClass	nil.tap { |x| x }
+NilClass	nil.then { |x| x }
+NilClass	nil.yield_self { |x| x }
 NilClass	true <=> -1
 NilClass	true <=> 0
 NilClass	true <=> 1
@@ -9253,6 +10704,40 @@ String	"  Ab-ab\n".each_line("-") { |x| x }
 String	"  Ab-ab\n".each_line("a") { true }
 String	"  Ab-ab\n".each_line("a") { |x, y| [x, y] }
 String	"  Ab-ab\n".each_line("a") { |x| x }
+String	"  Ab-ab\n".encode
+String	"  Ab-ab\n".encode { true }
+String	"  Ab-ab\n".encode { |x, y| [x, y] }
+String	"  Ab-ab\n".encode { |x| x }
+String	"  Ab-ab\n".encode!
+String	"  Ab-ab\n".encode! { true }
+String	"  Ab-ab\n".encode! { |x, y| [x, y] }
+String	"  Ab-ab\n".encode! { |x| x }
+String	"  Ab-ab\n".encode!("\n", "\n")
+String	"  Ab-ab\n".encode!("\n", "\n") { true }
+String	"  Ab-ab\n".encode!("\n", "\n") { |x, y| [x, y] }
+String	"  Ab-ab\n".encode!("\n", "\n") { |x| x }
+String	"  Ab-ab\n".encode!(chomp: true)
+String	"  Ab-ab\n".encode!(half: :even)
+String	"  Ab-ab\n".encode!(half: :even) { true }
+String	"  Ab-ab\n".encode!(half: :even) { |x, y| [x, y] }
+String	"  Ab-ab\n".encode!(half: :even) { |x| x }
+String	"  Ab-ab\n".encode!(random: Random.new(1))
+String	"  Ab-ab\n".encode!(random: Random.new(1)) { |x| x }
+String	"  Ab-ab\n".encode("\n", "\n")
+String	"  Ab-ab\n".encode("\n", "\n") { true }
+String	"  Ab-ab\n".encode("\n", "\n") { |x, y| [x, y] }
+String	"  Ab-ab\n".encode("\n", "\n") { |x| x }
+String	"  Ab-ab\n".encode(chomp: true)
+String	"  Ab-ab\n".encode(half: :even)
+String	"  Ab-ab\n".encode(half: :even) { true }
+String	"  Ab-ab\n".encode(half: :even) { |x, y| [x, y] }
+String	"  Ab-ab\n".encode(half: :even) { |x| x }
+String	"  Ab-ab\n".encode(random: Random.new(1))
+String	"  Ab-ab\n".encode(random: Random.new(1)) { |x| x }
+String	"  Ab-ab\n".freeze
+String	"  Ab-ab\n".freeze { true }
+String	"  Ab-ab\n".freeze { |x, y| [x, y] }
+String	"  Ab-ab\n".freeze { |x| x }
 String	"  Ab-ab\n".grapheme_clusters { true }
 String	"  Ab-ab\n".grapheme_clusters { |x, y| [x, y] }
 String	"  Ab-ab\n".grapheme_clusters { |x| x }
@@ -9288,6 +10773,10 @@ String	"  Ab-ab\n".insert(2, "-")
 String	"  Ab-ab\n".insert(2, "-") { true }
 String	"  Ab-ab\n".insert(2, "-") { |x, y| [x, y] }
 String	"  Ab-ab\n".insert(2, "-") { |x| x }
+String	"  Ab-ab\n".inspect
+String	"  Ab-ab\n".inspect { true }
+String	"  Ab-ab\n".inspect { |x, y| [x, y] }
+String	"  Ab-ab\n".inspect { |x| x }
 String	"  Ab-ab\n".itself
 String	"  Ab-ab\n".itself { true }
 String	"  Ab-ab\n".itself { |x, y| [x, y] }
@@ -9588,6 +11077,10 @@ String	"  Ab-ab\n".swapcase(:ascii)
 String	"  Ab-ab\n".swapcase(:ascii) { true }
 String	"  Ab-ab\n".swapcase(:ascii) { |x, y| [x, y] }
 String	"  Ab-ab\n".swapcase(:ascii) { |x| x }
+String	"  Ab-ab\n".tap { true }
+String	"  Ab-ab\n".tap { |x, y| [x, y] }
+String	"  Ab-ab\n".tap { |x| x }
+String	"  Ab-ab\n".then { |x| x }
 String	"  Ab-ab\n".to_json
 String	"  Ab-ab\n".to_json { true }
 String	"  Ab-ab\n".to_json { |x, y| [x, y] }
@@ -9678,6 +11171,10 @@ String	"  Ab-ab\n".unicode_normalize!
 String	"  Ab-ab\n".unicode_normalize! { true }
 String	"  Ab-ab\n".unicode_normalize! { |x, y| [x, y] }
 String	"  Ab-ab\n".unicode_normalize! { |x| x }
+String	"  Ab-ab\n".unpack1("a")
+String	"  Ab-ab\n".unpack1("a") { true }
+String	"  Ab-ab\n".unpack1("a") { |x, y| [x, y] }
+String	"  Ab-ab\n".unpack1("a") { |x| x }
 String	"  Ab-ab\n".upcase
 String	"  Ab-ab\n".upcase { true }
 String	"  Ab-ab\n".upcase { |x, y| [x, y] }
@@ -9694,13 +11191,26 @@ String	"  Ab-ab\n".upcase(:ascii)
 String	"  Ab-ab\n".upcase(:ascii) { true }
 String	"  Ab-ab\n".upcase(:ascii) { |x, y| [x, y] }
 String	"  Ab-ab\n".upcase(:ascii) { |x| x }
+String	"  Ab-ab\n".upto("-") { |x| x }
+String	"  Ab-ab\n".upto("a") { true }
+String	"  Ab-ab\n".upto("a") { |x, y| [x, y] }
+String	"  Ab-ab\n".upto("a") { |x| x }
+String	"  Ab-ab\n".upto("a", 2) { |x| x }
+String	"  Ab-ab\n".upto("a", random: Random.new(1)) { true }
+String	"  Ab-ab\n".upto("a", random: Random.new(1)) { |x, y| [x, y] }
+String	"  Ab-ab\n".upto("a", random: Random.new(1)) { |x| x }
+String	"  Ab-ab\n".yield_self { |x| x }
+String	"  Ab-ab\n"["\n"] = "-"
 String	"  Ab-ab\n"[-1]
+String	"  Ab-ab\n"[-1] = "a"
 String	"  Ab-ab\n"[0]
 String	"  Ab-ab\n"[1, 1.5]
 String	"  Ab-ab\n"[1, 1]
+String	"  Ab-ab\n"[1.5] = "\n"
 String	"  Ab-ab\n"[1]
 String	"  Ab-ab\n"[2, 2]
 String	"  Ab-ab\n"[2]
+String	"  Ab-ab\n"[2] = "-"
 String	"3.7kg" % -1
 String	"3.7kg" % 0
 String	"3.7kg" % 1
@@ -9920,6 +11430,40 @@ String	"3.7kg".each_line("-") { |x| x }
 String	"3.7kg".each_line("a") { true }
 String	"3.7kg".each_line("a") { |x, y| [x, y] }
 String	"3.7kg".each_line("a") { |x| x }
+String	"3.7kg".encode
+String	"3.7kg".encode { true }
+String	"3.7kg".encode { |x, y| [x, y] }
+String	"3.7kg".encode { |x| x }
+String	"3.7kg".encode!
+String	"3.7kg".encode! { true }
+String	"3.7kg".encode! { |x, y| [x, y] }
+String	"3.7kg".encode! { |x| x }
+String	"3.7kg".encode!("\n", "\n")
+String	"3.7kg".encode!("\n", "\n") { true }
+String	"3.7kg".encode!("\n", "\n") { |x, y| [x, y] }
+String	"3.7kg".encode!("\n", "\n") { |x| x }
+String	"3.7kg".encode!(chomp: true)
+String	"3.7kg".encode!(half: :even)
+String	"3.7kg".encode!(half: :even) { true }
+String	"3.7kg".encode!(half: :even) { |x, y| [x, y] }
+String	"3.7kg".encode!(half: :even) { |x| x }
+String	"3.7kg".encode!(random: Random.new(1))
+String	"3.7kg".encode!(random: Random.new(1)) { |x| x }
+String	"3.7kg".encode("\n", "\n")
+String	"3.7kg".encode("\n", "\n") { true }
+String	"3.7kg".encode("\n", "\n") { |x, y| [x, y] }
+String	"3.7kg".encode("\n", "\n") { |x| x }
+String	"3.7kg".encode(chomp: true)
+String	"3.7kg".encode(half: :even)
+String	"3.7kg".encode(half: :even) { true }
+String	"3.7kg".encode(half: :even) { |x, y| [x, y] }
+String	"3.7kg".encode(half: :even) { |x| x }
+String	"3.7kg".encode(random: Random.new(1))
+String	"3.7kg".encode(random: Random.new(1)) { |x| x }
+String	"3.7kg".freeze
+String	"3.7kg".freeze { true }
+String	"3.7kg".freeze { |x, y| [x, y] }
+String	"3.7kg".freeze { |x| x }
 String	"3.7kg".grapheme_clusters { true }
 String	"3.7kg".grapheme_clusters { |x, y| [x, y] }
 String	"3.7kg".grapheme_clusters { |x| x }
@@ -9943,6 +11487,10 @@ String	"3.7kg".insert(2, "-")
 String	"3.7kg".insert(2, "-") { true }
 String	"3.7kg".insert(2, "-") { |x, y| [x, y] }
 String	"3.7kg".insert(2, "-") { |x| x }
+String	"3.7kg".inspect
+String	"3.7kg".inspect { true }
+String	"3.7kg".inspect { |x, y| [x, y] }
+String	"3.7kg".inspect { |x| x }
 String	"3.7kg".itself
 String	"3.7kg".itself { true }
 String	"3.7kg".itself { |x, y| [x, y] }
@@ -10203,6 +11751,10 @@ String	"3.7kg".swapcase(:ascii)
 String	"3.7kg".swapcase(:ascii) { true }
 String	"3.7kg".swapcase(:ascii) { |x, y| [x, y] }
 String	"3.7kg".swapcase(:ascii) { |x| x }
+String	"3.7kg".tap { true }
+String	"3.7kg".tap { |x, y| [x, y] }
+String	"3.7kg".tap { |x| x }
+String	"3.7kg".then { |x| x }
 String	"3.7kg".to_json
 String	"3.7kg".to_json { true }
 String	"3.7kg".to_json { |x, y| [x, y] }
@@ -10281,6 +11833,10 @@ String	"3.7kg".unicode_normalize!
 String	"3.7kg".unicode_normalize! { true }
 String	"3.7kg".unicode_normalize! { |x, y| [x, y] }
 String	"3.7kg".unicode_normalize! { |x| x }
+String	"3.7kg".unpack1("a")
+String	"3.7kg".unpack1("a") { true }
+String	"3.7kg".unpack1("a") { |x, y| [x, y] }
+String	"3.7kg".unpack1("a") { |x| x }
 String	"3.7kg".upcase
 String	"3.7kg".upcase { true }
 String	"3.7kg".upcase { |x, y| [x, y] }
@@ -10297,13 +11853,34 @@ String	"3.7kg".upcase(:ascii)
 String	"3.7kg".upcase(:ascii) { true }
 String	"3.7kg".upcase(:ascii) { |x, y| [x, y] }
 String	"3.7kg".upcase(:ascii) { |x| x }
+String	"3.7kg".upto("-") { |x| x }
+String	"3.7kg".upto("a") { true }
+String	"3.7kg".upto("a") { |x, y| [x, y] }
+String	"3.7kg".upto("a") { |x| x }
+String	"3.7kg".upto("a", 2) { |x| x }
+String	"3.7kg".upto("a", random: Random.new(1)) { true }
+String	"3.7kg".upto("a", random: Random.new(1)) { |x, y| [x, y] }
+String	"3.7kg".upto("a", random: Random.new(1)) { |x| x }
+String	"3.7kg".yield_self { |x| x }
 String	"3.7kg"[-1]
+String	"3.7kg"[-1] = "a"
 String	"3.7kg"[0]
 String	"3.7kg"[1, 1.5]
 String	"3.7kg"[1, 1]
+String	"3.7kg"[1.5] = "-"
+String	"3.7kg"[1.5] = "\n"
 String	"3.7kg"[1]
 String	"3.7kg"[2, 2]
 String	"3.7kg"[2]
+String	"3.7kg"[2] = "-"
+String	+("  Ab-ab\n")
+String	+("3.7kg")
+String	-("  Ab-ab\n")
+String	-("3.7kg")
+String	-1.5.inspect
+String	-1.5.inspect { true }
+String	-1.5.inspect { |x, y| [x, y] }
+String	-1.5.inspect { |x| x }
 String	-1.5.pretty_inspect
 String	-1.5.pretty_inspect { true }
 String	-1.5.pretty_inspect { |x, y| [x, y] }
@@ -10354,6 +11931,14 @@ String	-1.5.to_yaml(nil) { |x| x }
 String	-1.5.to_yaml(random: Random.new(1))
 String	-1.5.to_yaml({ c: 3 })
 String	-1.5.to_yaml({ c: 3 }) { |x| x }
+String	-12.inspect
+String	-12.inspect { true }
+String	-12.inspect { |x, y| [x, y] }
+String	-12.inspect { |x| x }
+String	-12.inspect(2)
+String	-12.inspect(2) { true }
+String	-12.inspect(2) { |x, y| [x, y] }
+String	-12.inspect(2) { |x| x }
 String	-12.pretty_inspect
 String	-12.pretty_inspect { true }
 String	-12.pretty_inspect { |x, y| [x, y] }
@@ -10408,6 +11993,10 @@ String	-12.to_yaml(nil) { |x| x }
 String	-12.to_yaml(random: Random.new(1))
 String	-12.to_yaml({ c: 3 })
 String	-12.to_yaml({ c: 3 }) { |x| x }
+String	2.567.inspect
+String	2.567.inspect { true }
+String	2.567.inspect { |x, y| [x, y] }
+String	2.567.inspect { |x| x }
 String	2.567.pretty_inspect
 String	2.567.pretty_inspect { true }
 String	2.567.pretty_inspect { |x, y| [x, y] }
@@ -10462,6 +12051,14 @@ String	7.chr
 String	7.chr { true }
 String	7.chr { |x, y| [x, y] }
 String	7.chr { |x| x }
+String	7.inspect
+String	7.inspect { true }
+String	7.inspect { |x, y| [x, y] }
+String	7.inspect { |x| x }
+String	7.inspect(2)
+String	7.inspect(2) { true }
+String	7.inspect(2) { |x, y| [x, y] }
+String	7.inspect(2) { |x| x }
 String	7.pretty_inspect
 String	7.pretty_inspect { true }
 String	7.pretty_inspect { |x, y| [x, y] }
@@ -10520,6 +12117,10 @@ String	:abc.id2name
 String	:abc.id2name { true }
 String	:abc.id2name { |x, y| [x, y] }
 String	:abc.id2name { |x| x }
+String	:abc.inspect
+String	:abc.inspect { true }
+String	:abc.inspect { |x, y| [x, y] }
+String	:abc.inspect { |x| x }
 String	:abc.name
 String	:abc.name { true }
 String	:abc.name { |x, y| [x, y] }
@@ -10642,6 +12243,10 @@ String	["b", "a"].first { true }
 String	["b", "a"].first { |x, y| [x, y] }
 String	["b", "a"].first { |x| x }
 String	["b", "a"].inject { |x| x }
+String	["b", "a"].inspect
+String	["b", "a"].inspect { true }
+String	["b", "a"].inspect { |x, y| [x, y] }
+String	["b", "a"].inspect { |x| x }
 String	["b", "a"].join
 String	["b", "a"].join { true }
 String	["b", "a"].join { |x, y| [x, y] }
@@ -10767,9 +12372,15 @@ String	["b", "a"].to_yaml(random: Random.new(1))
 String	["b", "a"].to_yaml({ c: 3 })
 String	["b", "a"].to_yaml({ c: 3 }) { |x| x }
 String	["b", "a"][-1]
+String	["b", "a"][-1] = "a"
 String	["b", "a"][0]
 String	["b", "a"][1]
+String	["b", "a"][2] = "-"
 String	[3, 1, 2] * "a"
+String	[3, 1, 2].inspect
+String	[3, 1, 2].inspect { true }
+String	[3, 1, 2].inspect { |x, y| [x, y] }
+String	[3, 1, 2].inspect { |x| x }
 String	[3, 1, 2].join
 String	[3, 1, 2].join { true }
 String	[3, 1, 2].join { |x, y| [x, y] }
@@ -10840,8 +12451,14 @@ String	[3, 1, 2].to_yaml(nil) { |x| x }
 String	[3, 1, 2].to_yaml(random: Random.new(1))
 String	[3, 1, 2].to_yaml({ c: 3 })
 String	[3, 1, 2].to_yaml({ c: 3 }) { |x| x }
+String	[3, 1, 2][-1] = "a"
+String	[3, 1, 2][2] = "-"
 String	[[1, 2], [3, 4]] * "a"
 String	[[1, 2], [3, 4]].fetch(2, "-")
+String	[[1, 2], [3, 4]].inspect
+String	[[1, 2], [3, 4]].inspect { true }
+String	[[1, 2], [3, 4]].inspect { |x, y| [x, y] }
+String	[[1, 2], [3, 4]].inspect { |x| x }
 String	[[1, 2], [3, 4]].join
 String	[[1, 2], [3, 4]].join { true }
 String	[[1, 2], [3, 4]].join { |x, y| [x, y] }
@@ -10912,6 +12529,12 @@ String	[[1, 2], [3, 4]].to_yaml(nil) { |x| x }
 String	[[1, 2], [3, 4]].to_yaml(random: Random.new(1))
 String	[[1, 2], [3, 4]].to_yaml({ c: 3 })
 String	[[1, 2], [3, 4]].to_yaml({ c: 3 }) { |x| x }
+String	[[1, 2], [3, 4]][-1] = "a"
+String	[[1, 2], [3, 4]][2] = "-"
+String	nil.inspect
+String	nil.inspect { true }
+String	nil.inspect { |x, y| [x, y] }
+String	nil.inspect { |x| x }
 String	nil.pretty_inspect
 String	nil.pretty_inspect { true }
 String	nil.pretty_inspect { |x, y| [x, y] }
@@ -10958,6 +12581,10 @@ String	nil.to_yaml(nil) { |x| x }
 String	nil.to_yaml(random: Random.new(1))
 String	nil.to_yaml({ c: 3 })
 String	nil.to_yaml({ c: 3 }) { |x| x }
+String	true.inspect
+String	true.inspect { true }
+String	true.inspect { |x, y| [x, y] }
+String	true.inspect { |x| x }
 String	true.pretty_inspect
 String	true.pretty_inspect { true }
 String	true.pretty_inspect { |x, y| [x, y] }
@@ -11010,6 +12637,10 @@ String	true.to_yaml({ c: 3 })
 String	true.to_yaml({ c: 3 }) { |x| x }
 String	{ "x" => [1] }.fetch(-1, "a")
 String	{ "x" => [1] }.fetch(2, "-")
+String	{ "x" => [1] }.inspect
+String	{ "x" => [1] }.inspect { true }
+String	{ "x" => [1] }.inspect { |x, y| [x, y] }
+String	{ "x" => [1] }.inspect { |x| x }
 String	{ "x" => [1] }.pretty_inspect
 String	{ "x" => [1] }.pretty_inspect { true }
 String	{ "x" => [1] }.pretty_inspect { |x, y| [x, y] }
@@ -11062,8 +12693,14 @@ String	{ "x" => [1] }.to_yaml(nil) { |x| x }
 String	{ "x" => [1] }.to_yaml(random: Random.new(1))
 String	{ "x" => [1] }.to_yaml({ c: 3 })
 String	{ "x" => [1] }.to_yaml({ c: 3 }) { |x| x }
+String	{ "x" => [1] }[-1] = "a"
+String	{ "x" => [1] }[2] = "-"
 String	{ a: 1, b: 2 }.fetch(-1, "a")
 String	{ a: 1, b: 2 }.fetch(2, "-")
+String	{ a: 1, b: 2 }.inspect
+String	{ a: 1, b: 2 }.inspect { true }
+String	{ a: 1, b: 2 }.inspect { |x, y| [x, y] }
+String	{ a: 1, b: 2 }.inspect { |x| x }
 String	{ a: 1, b: 2 }.pretty_inspect
 String	{ a: 1, b: 2 }.pretty_inspect { true }
 String	{ a: 1, b: 2 }.pretty_inspect { |x, y| [x, y] }
@@ -11116,6 +12753,8 @@ String	{ a: 1, b: 2 }.to_yaml(nil) { |x| x }
 String	{ a: 1, b: 2 }.to_yaml(random: Random.new(1))
 String	{ a: 1, b: 2 }.to_yaml({ c: 3 })
 String	{ a: 1, b: 2 }.to_yaml({ c: 3 }) { |x| x }
+String	{ a: 1, b: 2 }[-1] = "a"
+String	{ a: 1, b: 2 }[2] = "-"
 Symbol	"  Ab-ab\n".intern
 Symbol	"  Ab-ab\n".intern { true }
 Symbol	"  Ab-ab\n".intern { |x, y| [x, y] }
@@ -11162,6 +12801,10 @@ Symbol	:abc.dup
 Symbol	:abc.dup { true }
 Symbol	:abc.dup { |x, y| [x, y] }
 Symbol	:abc.dup { |x| x }
+Symbol	:abc.freeze
+Symbol	:abc.freeze { true }
+Symbol	:abc.freeze { |x, y| [x, y] }
+Symbol	:abc.freeze { |x| x }
 Symbol	:abc.intern
 Symbol	:abc.intern { true }
 Symbol	:abc.intern { |x, y| [x, y] }
@@ -11186,6 +12829,10 @@ Symbol	:abc.swapcase(:ascii)
 Symbol	:abc.swapcase(:ascii) { true }
 Symbol	:abc.swapcase(:ascii) { |x, y| [x, y] }
 Symbol	:abc.swapcase(:ascii) { |x| x }
+Symbol	:abc.tap { true }
+Symbol	:abc.tap { |x, y| [x, y] }
+Symbol	:abc.tap { |x| x }
+Symbol	:abc.then { |x| x }
 Symbol	:abc.to_sym
 Symbol	:abc.to_sym { true }
 Symbol	:abc.to_sym { |x, y| [x, y] }
@@ -11198,8 +12845,12 @@ Symbol	:abc.upcase(:ascii)
 Symbol	:abc.upcase(:ascii) { true }
 Symbol	:abc.upcase(:ascii) { |x, y| [x, y] }
 Symbol	:abc.upcase(:ascii) { |x| x }
+Symbol	:abc.yield_self { |x| x }
 Symbol	["b", "a"].fetch(2, :a)
+Symbol	["b", "a"][2] = :a
+Symbol	[3, 1, 2][2] = :a
 Symbol	[[1, 2], [3, 4]].fetch(2, :a)
+Symbol	[[1, 2], [3, 4]][2] = :a
 Symbol	{ "x" => [1] }.fetch(:a, chomp: true) { |x| x }
 Symbol	{ a: 1, b: 2 }.key(1)
 Symbol	{ a: 1, b: 2 }.key(1) { true }
@@ -11207,10 +12858,12 @@ Symbol	{ a: 1, b: 2 }.key(1) { |x, y| [x, y] }
 Symbol	{ a: 1, b: 2 }.key(1) { |x| x }
 Symbol	{ a: 1, b: 2 }.key(2)
 Symbol	{ a: 1, b: 2 }.key(2) { |x| x }
+TrueClass	!(nil)
 TrueClass	"  Ab-ab\n" != -1
 TrueClass	"  Ab-ab\n" != 0
 TrueClass	"  Ab-ab\n" != 1
 TrueClass	"  Ab-ab\n" != 2
+TrueClass	"  Ab-ab\n" !~ nil
 TrueClass	"  Ab-ab\n" < "-"
 TrueClass	"  Ab-ab\n" < "a"
 TrueClass	"  Ab-ab\n" <= "-"
@@ -11253,6 +12906,7 @@ TrueClass	"  Ab-ab\n".match?("a", 2) { true }
 TrueClass	"  Ab-ab\n".match?("a", 2) { |x, y| [x, y] }
 TrueClass	"  Ab-ab\n".match?("a", 2) { |x| x }
 TrueClass	"  Ab-ab\n".match?(/a/)
+TrueClass	"  Ab-ab\n".then { true }
 TrueClass	"  Ab-ab\n".unicode_normalized?
 TrueClass	"  Ab-ab\n".unicode_normalized? { true }
 TrueClass	"  Ab-ab\n".unicode_normalized? { |x, y| [x, y] }
@@ -11261,10 +12915,13 @@ TrueClass	"  Ab-ab\n".valid_encoding?
 TrueClass	"  Ab-ab\n".valid_encoding? { true }
 TrueClass	"  Ab-ab\n".valid_encoding? { |x, y| [x, y] }
 TrueClass	"  Ab-ab\n".valid_encoding? { |x| x }
+TrueClass	"  Ab-ab\n".yield_self { true }
 TrueClass	"3.7kg" != -1
 TrueClass	"3.7kg" != 0
 TrueClass	"3.7kg" != 1
 TrueClass	"3.7kg" != 2
+TrueClass	"3.7kg" !~ /a/
+TrueClass	"3.7kg" !~ nil
 TrueClass	"3.7kg" < "a"
 TrueClass	"3.7kg" <= "a"
 TrueClass	"3.7kg" > "-"
@@ -11275,6 +12932,7 @@ TrueClass	"3.7kg".ascii_only?
 TrueClass	"3.7kg".ascii_only? { true }
 TrueClass	"3.7kg".ascii_only? { |x, y| [x, y] }
 TrueClass	"3.7kg".ascii_only? { |x| x }
+TrueClass	"3.7kg".then { true }
 TrueClass	"3.7kg".unicode_normalized?
 TrueClass	"3.7kg".unicode_normalized? { true }
 TrueClass	"3.7kg".unicode_normalized? { |x, y| [x, y] }
@@ -11283,6 +12941,7 @@ TrueClass	"3.7kg".valid_encoding?
 TrueClass	"3.7kg".valid_encoding? { true }
 TrueClass	"3.7kg".valid_encoding? { |x, y| [x, y] }
 TrueClass	"3.7kg".valid_encoding? { |x| x }
+TrueClass	"3.7kg".yield_self { true }
 TrueClass	-1.5 != -1
 TrueClass	-1.5 != 0
 TrueClass	-1.5 != 1
@@ -11313,6 +12972,8 @@ TrueClass	-1.5.real? { |x, y| [x, y] }
 TrueClass	-1.5.real? { |x| x }
 TrueClass	-1.5.respond_to?("-")
 TrueClass	-1.5.respond_to?("-") { |x| x }
+TrueClass	-1.5.then { true }
+TrueClass	-1.5.yield_self { true }
 TrueClass	-12 != -1
 TrueClass	-12 != 0
 TrueClass	-12 != 1
@@ -11372,6 +13033,8 @@ TrueClass	-12.real? { |x, y| [x, y] }
 TrueClass	-12.real? { |x| x }
 TrueClass	-12.respond_to?("-")
 TrueClass	-12.respond_to?("-") { |x| x }
+TrueClass	-12.then { true }
+TrueClass	-12.yield_self { true }
 TrueClass	2.567 != -1
 TrueClass	2.567 != 0
 TrueClass	2.567 != 1
@@ -11402,6 +13065,8 @@ TrueClass	2.567.real? { |x, y| [x, y] }
 TrueClass	2.567.real? { |x| x }
 TrueClass	2.567.respond_to?("-")
 TrueClass	2.567.respond_to?("-") { |x| x }
+TrueClass	2.567.then { true }
+TrueClass	2.567.yield_self { true }
 TrueClass	7 != -1
 TrueClass	7 != 0
 TrueClass	7 != 1
@@ -11467,10 +13132,13 @@ TrueClass	7.real? { |x, y| [x, y] }
 TrueClass	7.real? { |x| x }
 TrueClass	7.respond_to?("-")
 TrueClass	7.respond_to?("-") { |x| x }
+TrueClass	7.then { true }
+TrueClass	7.yield_self { true }
 TrueClass	:abc != -1
 TrueClass	:abc != 0
 TrueClass	:abc != 1
 TrueClass	:abc != 2
+TrueClass	:abc !~ nil
 TrueClass	:abc < :ascii
 TrueClass	:abc < :b
 TrueClass	:abc <= :ascii
@@ -11499,6 +13167,8 @@ TrueClass	:abc.start_with?(/a/, chomp: true)
 TrueClass	:abc.start_with?(/a/, chomp: true) { true }
 TrueClass	:abc.start_with?(/a/, chomp: true) { |x, y| [x, y] }
 TrueClass	:abc.start_with?(/a/, chomp: true) { |x| x }
+TrueClass	:abc.then { true }
+TrueClass	:abc.yield_self { true }
 TrueClass	["b", "a"] != -1
 TrueClass	["b", "a"] != 0
 TrueClass	["b", "a"] != 1
@@ -11527,6 +13197,8 @@ TrueClass	["b", "a"].reduce { true }
 TrueClass	["b", "a"].reduce(1) { true }
 TrueClass	["b", "a"].respond_to?("-")
 TrueClass	["b", "a"].respond_to?("-") { |x| x }
+TrueClass	["b", "a"].then { true }
+TrueClass	["b", "a"].yield_self { true }
 TrueClass	[3, 1, 2] != -1
 TrueClass	[3, 1, 2] != 0
 TrueClass	[3, 1, 2] != 1
@@ -11577,6 +13249,8 @@ TrueClass	[3, 1, 2].reduce { true }
 TrueClass	[3, 1, 2].reduce(1) { true }
 TrueClass	[3, 1, 2].respond_to?("-")
 TrueClass	[3, 1, 2].respond_to?("-") { |x| x }
+TrueClass	[3, 1, 2].then { true }
+TrueClass	[3, 1, 2].yield_self { true }
 TrueClass	[[1, 2], [3, 4]] != -1
 TrueClass	[[1, 2], [3, 4]] != 0
 TrueClass	[[1, 2], [3, 4]] != 1
@@ -11605,10 +13279,20 @@ TrueClass	[[1, 2], [3, 4]].reduce { true }
 TrueClass	[[1, 2], [3, 4]].reduce(1) { true }
 TrueClass	[[1, 2], [3, 4]].respond_to?("-")
 TrueClass	[[1, 2], [3, 4]].respond_to?("-") { |x| x }
+TrueClass	[[1, 2], [3, 4]].then { true }
+TrueClass	[[1, 2], [3, 4]].yield_self { true }
 TrueClass	nil != -1
 TrueClass	nil != 0
 TrueClass	nil != 1
 TrueClass	nil != 2
+TrueClass	nil !~ -1
+TrueClass	nil !~ 0
+TrueClass	nil !~ 1
+TrueClass	nil !~ 2
+TrueClass	nil ^ -1
+TrueClass	nil ^ 0
+TrueClass	nil ^ 1
+TrueClass	nil ^ 2
 TrueClass	nil | -1
 TrueClass	nil | 0
 TrueClass	nil | 1
@@ -11621,6 +13305,8 @@ TrueClass	nil.nil?
 TrueClass	nil.nil? { true }
 TrueClass	nil.nil? { |x, y| [x, y] }
 TrueClass	nil.nil? { |x| x }
+TrueClass	nil.then { true }
+TrueClass	nil.yield_self { true }
 TrueClass	true != -1
 TrueClass	true != 0
 TrueClass	true != 1
@@ -11641,6 +13327,10 @@ TrueClass	true.dup
 TrueClass	true.dup { true }
 TrueClass	true.dup { |x, y| [x, y] }
 TrueClass	true.dup { |x| x }
+TrueClass	true.freeze
+TrueClass	true.freeze { true }
+TrueClass	true.freeze { |x, y| [x, y] }
+TrueClass	true.freeze { |x| x }
 TrueClass	true.frozen?
 TrueClass	true.frozen? { true }
 TrueClass	true.frozen? { |x, y| [x, y] }
@@ -11649,6 +13339,13 @@ TrueClass	true.itself
 TrueClass	true.itself { true }
 TrueClass	true.itself { |x, y| [x, y] }
 TrueClass	true.itself { |x| x }
+TrueClass	true.tap { true }
+TrueClass	true.tap { |x, y| [x, y] }
+TrueClass	true.tap { |x| x }
+TrueClass	true.then { true }
+TrueClass	true.then { |x| x }
+TrueClass	true.yield_self { true }
+TrueClass	true.yield_self { |x| x }
 TrueClass	{ "x" => [1] } != -1
 TrueClass	{ "x" => [1] } != 0
 TrueClass	{ "x" => [1] } != 1
@@ -11678,6 +13375,8 @@ TrueClass	{ "x" => [1] }.one? { true }
 TrueClass	{ "x" => [1] }.one? { |x, y| [x, y] }
 TrueClass	{ "x" => [1] }.one? { |x| x }
 TrueClass	{ "x" => [1] }.reduce(1) { true }
+TrueClass	{ "x" => [1] }.then { true }
+TrueClass	{ "x" => [1] }.yield_self { true }
 TrueClass	{ a: 1, b: 2 } != -1
 TrueClass	{ a: 1, b: 2 } != 0
 TrueClass	{ a: 1, b: 2 } != 1
@@ -11711,9 +13410,11 @@ TrueClass	{ a: 1, b: 2 }.none?(2)
 TrueClass	{ a: 1, b: 2 }.none?(2) { |x| x }
 TrueClass	{ a: 1, b: 2 }.reduce { true }
 TrueClass	{ a: 1, b: 2 }.reduce(1) { true }
+TrueClass	{ a: 1, b: 2 }.then { true }
 TrueClass	{ a: 1, b: 2 }.value?(1)
 TrueClass	{ a: 1, b: 2 }.value?(1) { true }
 TrueClass	{ a: 1, b: 2 }.value?(1) { |x, y| [x, y] }
 TrueClass	{ a: 1, b: 2 }.value?(1) { |x| x }
 TrueClass	{ a: 1, b: 2 }.value?(2)
 TrueClass	{ a: 1, b: 2 }.value?(2) { |x| x }
+TrueClass	{ a: 1, b: 2 }.yield_self { true }

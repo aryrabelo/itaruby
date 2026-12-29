@@ -19,7 +19,7 @@ pub use check::{
     call_stats, check_file, check_file_dark, constraint_report, definition_at, hover_at, ty_name,
     CallStats, ConstraintOutcome, DarkSingleton, DarkVerdict, DefSite, HoverInfo, MethodHover,
 };
-pub use discovery::{find_upward_dir, path_is_ignored, project_root, sorbet_ignore_entries, upward_start, wire_declaration_sources, DiscoveredSources};
+pub use discovery::{find_upward_dir, path_is_ignored, project_root, sorbet_ignore_entries, upward_start, wire_declaration_sources, DiscoveredSources, ITAIGNORE};
 pub use index::{ancestor_walks, core_methods_of, file_defs, project_consts, project_index, rbi_core_methods, rbi_files_parsed_count, stdlib_singleton_method, Blocker, FileDefs, OpenReason, ProjectIndex};
 pub use itaruby_syntax::{LineIndex, SourceFile};
 pub use types::{

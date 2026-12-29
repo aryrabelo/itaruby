@@ -262,6 +262,12 @@ fn project_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
+/// Names what is no part of the project though git tracks it, in
+/// `.gitignore` syntax: fixture trees whose programs contradict each other.
+/// `ita check` on such a path reads it alone, and does not read this file
+/// there: what is asked for by name is never ignored.
+pub const ITAIGNORE: &str = ".itaignore";
+
 /// The project `path` (resolved) belongs to: the nearest directory holding
 /// a `PROJECT_MARKERS` entry, however far up. The home directory never
 /// counts from below: with a dotfiles repository there, one lone script

@@ -14,27 +14,30 @@ use anyhow::Result;
 use crossbeam_channel::Sender;
 use lsp_server::{Connection, ErrorCode, IoThreads, Message, Request, RequestId, Response};
 use lsp_types::notification::{
-    DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, DidSaveTextDocument,
-    LogMessage, Notification as NotificationTrait, PublishDiagnostics,
+    DidChangeTextDocument, DidChangeWatchedFiles, DidCloseTextDocument, DidOpenTextDocument,
+    DidSaveTextDocument, LogMessage, Notification as NotificationTrait, PublishDiagnostics,
 };
 use lsp_types::request::{
-    DocumentDiagnosticRequest, GotoDefinition, HoverRequest, Request as RequestTrait,
+    DocumentDiagnosticRequest, GotoDefinition, HoverRequest, RegisterCapability,
+    Request as RequestTrait,
 };
 use lsp_types::{
     Diagnostic as LspDiagnostic, DiagnosticOptions, DiagnosticServerCapabilities,
-    DiagnosticSeverity, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
+    DiagnosticSeverity, DidChangeTextDocumentParams, DidChangeWatchedFilesParams,
+    DidChangeWatchedFilesRegistrationOptions, DidCloseTextDocumentParams,
     DidOpenTextDocumentParams, DocumentDiagnosticParams, DocumentDiagnosticReport,
-    DocumentDiagnosticReportResult, FullDocumentDiagnosticReport, GotoDefinitionParams,
+    DocumentDiagnosticReportResult, FileSystemWatcher, FullDocumentDiagnosticReport,
+    GlobPattern, GotoDefinitionParams,
     GotoDefinitionResponse, Hover, HoverContents, HoverParams, HoverProviderCapability,
     InitializeParams, InitializeResult, Location, LogMessageParams, MarkupContent, MarkupKind,
     MessageType, NumberOrString, OneOf, Position, PublishDiagnosticsParams, Range,
-    RelatedFullDocumentDiagnosticReport, ServerCapabilities, ServerInfo,
+    Registration, RegistrationParams, RelatedFullDocumentDiagnosticReport, ServerCapabilities, ServerInfo,
     TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
 };
 use itaruby_semantic::{
     check_file, definition_at, hover_at, path_is_ignored, sorbet_ignore_entries,
     wire_declaration_sources, Db, Diagnostic as SemDiagnostic, DiscoveredSources, IgnoredFiles,
-    LineIndex, ProjectFiles, Severity, SourceFile,
+    LineIndex, ProjectFiles, Severity, SourceFile, ITAIGNORE,
 };
 use salsa::Setter as _;
 
@@ -96,7 +99,10 @@ fn message_loop(connection: Connection) -> Result<()> {
     let project_root = ProjectRoot::new(&root);
     let mut warned_out_of_root: HashSet<PathBuf> = HashSet::new();
 
-    let (mut db, mut files, declarations_only) = load_workspace(&connection, &project_root)?;
+    // Before the files are read, so no change falls between the two: an
+    // event that arrives meanwhile waits in the channel.
+    watch_files(&connection, &params)?;
+    let (mut db, mut files, mut declarations_only) = load_workspace(&connection, &project_root)?;
 
     let mut open: HashMap<PathBuf, i32> = HashMap::new();
 
@@ -137,7 +143,7 @@ fn message_loop(connection: Connection) -> Result<()> {
                     &mut cancelled,
                     &project_root,
                     &mut warned_out_of_root,
-                    &declarations_only,
+                    &mut declarations_only,
                 )?;
             }
             req
@@ -159,7 +165,7 @@ fn message_loop(connection: Connection) -> Result<()> {
                         &mut cancelled,
                         &project_root,
                         &mut warned_out_of_root,
-                        &declarations_only,
+                        &mut declarations_only,
                     )?;
                     continue;
                 }
@@ -177,6 +183,31 @@ fn message_loop(connection: Connection) -> Result<()> {
     Ok(())
     // `connection` (and its `Sender<Message>` clone held by `connection.sender`)
     // drops here, on return, before the caller joins the stdio threads.
+}
+
+/// Ask the client to report files that change outside the editor (a branch
+/// switch, `bundle install`, an agent writing to disk). A client that cannot
+/// register at run time is not asked; one that reports them anyway is heard.
+fn watch_files(connection: &Connection, params: &InitializeParams) -> Result<()> {
+    let watched = params.capabilities.workspace.as_ref().and_then(|w| w.did_change_watched_files.as_ref());
+    if watched.and_then(|w| w.dynamic_registration) != Some(true) {
+        return Ok(());
+    }
+    let watchers = ["**/*.rb", "**/*.rbi", "**/Gemfile.lock"]
+        .map(|glob| FileSystemWatcher { glob_pattern: GlobPattern::String(glob.to_string()), kind: None })
+        .to_vec();
+    let registration = Registration {
+        id: "itaruby/files".to_string(),
+        method: <DidChangeWatchedFiles as NotificationTrait>::METHOD.to_string(),
+        register_options: Some(serde_json::to_value(DidChangeWatchedFilesRegistrationOptions { watchers })?),
+    };
+    let request = Request::new(
+        RequestId::from("itaruby/files".to_string()),
+        <RegisterCapability as RequestTrait>::METHOD.to_string(),
+        RegistrationParams { registrations: vec![registration] },
+    );
+    connection.sender.send(Message::Request(request))?;
+    Ok(())
 }
 
 /// Load the workspace into a fresh salsa db: walk `root` for `.rb`
@@ -242,8 +273,8 @@ fn load_workspace(
     }
     // Ignored files ride in `files` only AFTER `ProjectFiles` is built, so
     // `didOpen`/`didChange` update their text; `declarations_only` keeps
-    // them out of every publish/pull, and `didOpen`'s new-file branch
-    // (the only other `ProjectFiles` writer) never sees them as new.
+    // them out of every publish/pull, and `NotificationCtx::set_members`
+    // (the only other writer) keeps the two sets apart the same way.
     for file in ignored {
         let path = file.path(&db).clone();
         files.insert(path, file);
@@ -336,7 +367,7 @@ fn absorb_message(
     cancelled: &mut HashSet<RequestId>,
     root: &ProjectRoot,
     warned: &mut HashSet<PathBuf>,
-    declarations_only: &HashSet<PathBuf>,
+    declarations_only: &mut HashSet<PathBuf>,
 ) -> Result<()> {
     match msg {
         Message::Request(req) => pending.push_back(req),
@@ -353,7 +384,8 @@ fn absorb_message(
             handle_notification(note, &mut ctx)?;
         }
         Message::Response(_) => {
-            // The server never issues requests of its own.
+            // Only `watch_files` asks for anything, and a client that
+            // refuses leaves the server as it was: nothing to do.
         }
     }
     Ok(())
@@ -665,7 +697,124 @@ struct NotificationCtx<'a> {
     work_tx: &'a Sender<RecomputeRequest>,
     root: &'a ProjectRoot,
     warned: &'a mut HashSet<PathBuf>,
-    declarations_only: &'a HashSet<PathBuf>,
+    declarations_only: &'a mut HashSet<PathBuf>,
+}
+
+impl NotificationCtx<'_> {
+    fn recompute(&self) {
+        schedule_recompute(self.db, self.files, self.open, self.work_tx, self.declarations_only);
+    }
+
+    /// Give `path` this text; `true` when the file is new to the index, so
+    /// `set_members` is due. H4: a file under an `--ignore`d path is
+    /// suppression-only evidence and never published.
+    fn set_text(&mut self, path: &Path, text: String) -> bool {
+        if let Some(file) = self.files.get(path) {
+            file.set_text(self.db).to(text);
+            return false;
+        }
+        if self.root.is_ignored(path) {
+            self.declarations_only.insert(path.to_path_buf());
+        }
+        self.files.insert(path.to_path_buf(), SourceFile::new(self.db, path.to_path_buf(), text));
+        true
+    }
+
+    /// Tell the index which files exist, after one came or went.
+    fn set_members(&mut self) {
+        let (ignored, project): (Vec<_>, Vec<_>) = self
+            .files
+            .iter()
+            .partition(|(path, _)| self.declarations_only.contains(*path) && self.root.is_ignored(path));
+        let ignored: Vec<SourceFile> = ignored.into_iter().map(|(_, file)| *file).collect();
+        let project: Vec<SourceFile> = project.into_iter().map(|(_, file)| *file).collect();
+        match ProjectFiles::try_get(self.db) {
+            Some(input) => {
+                input.set_files(self.db).to(project);
+            }
+            None => {
+                ProjectFiles::new(self.db, project);
+            }
+        }
+        match IgnoredFiles::try_get(self.db) {
+            Some(input) => {
+                input.set_files(self.db).to(ignored);
+            }
+            None if ignored.is_empty() => {}
+            None => {
+                IgnoredFiles::new(self.db, ignored);
+            }
+        }
+    }
+
+    /// Bring the index to what the disk says about `paths`; `true` when
+    /// something changed. The kind of each event is not trusted: by the
+    /// time it is read the file may have come back. An open file is the
+    /// editor's, whatever the disk says.
+    fn refresh(&mut self, paths: &[PathBuf]) -> bool {
+        let mut walked: Option<HashSet<PathBuf>> = None;
+        let (mut texts, mut members) = (false, false);
+        let root = self.root;
+        for path in paths {
+            if self.open.contains_key(path) {
+                continue;
+            }
+            let known = self.files.get(path).copied();
+            match (known, std::fs::read_to_string(path)) {
+                (Some(file), Ok(text)) if *file.text(self.db) == text => {}
+                (Some(_), Ok(text)) => {
+                    self.set_text(path, text);
+                    texts = true;
+                }
+                (Some(_), Err(_)) => {
+                    self.files.remove(path);
+                    self.declarations_only.remove(path);
+                    members = true;
+                }
+                // New here, but maybe git-ignored: only the walk knows.
+                (None, Ok(text)) => {
+                    let walked = walked.get_or_insert_with(|| discover_rb_files(&root.original).into_iter().collect());
+                    if walked.contains(path) {
+                        members |= self.set_text(path, text);
+                    }
+                }
+                (None, Err(_)) => {}
+            }
+        }
+        if members {
+            self.set_members();
+        }
+        texts || members
+    }
+
+    /// Read the workspace again from nothing, keeping what the editor holds.
+    fn reload(&mut self) -> Result<()> {
+        let held: Vec<(PathBuf, String)> = self
+            .open
+            .keys()
+            .filter_map(|path| Some((path.clone(), self.files.get(path)?.text(self.db).clone())))
+            .collect();
+        let (db, files, declarations_only) = load_workspace(self.connection, self.root)?;
+        *self.db = db;
+        *self.files = files;
+        *self.declarations_only = declarations_only;
+        let mut members = false;
+        for (path, text) in held {
+            members |= self.set_text(&path, text);
+        }
+        if members {
+            self.set_members();
+        }
+        Ok(())
+    }
+}
+
+/// Does a change to `path` move what `wire_declaration_sources` wired? An
+/// RBI, the lock, or a schema that appears or goes. A schema that is only
+/// edited is a file like any other.
+fn declares(path: &Path, files: &HashMap<PathBuf, SourceFile>) -> bool {
+    path.extension().is_none_or(|ext| ext != "rb")
+        || (path.ends_with("db/schema.rb") && files.contains_key(path) != path.is_file())
 }
 
 fn handle_notification(note: lsp_server::Notification, ctx: &mut NotificationCtx) -> Result<()> {
@@ -682,48 +831,11 @@ fn handle_notification(note: lsp_server::Notification, ctx: &mut NotificationCtx
                 }
                 return Ok(());
             }
-            let version = params.text_document.version;
-            let text = params.text_document.text;
-            if let Some(file) = ctx.files.get(&path) {
-                file.set_text(&mut *ctx.db).to(text);
-            } else {
-                let file = SourceFile::new(&*ctx.db, path.clone(), text);
-                if ctx.root.is_ignored(&path) {
-                    // H4: a file created under an `--ignore`d path after
-                    // startup joins `IgnoredFiles` (suppression-only),
-                    // never `ProjectFiles`, and is never published. Kept
-                    // out of `ctx.files` so no later notification can
-                    // schedule it; its text stays as first opened.
-                    let mut ignored = IgnoredFiles::try_get(&*ctx.db)
-                        .map(|i| i.files(&*ctx.db).clone())
-                        .unwrap_or_default();
-                    ignored.push(file);
-                    match IgnoredFiles::try_get(&*ctx.db) {
-                        Some(input) => {
-                            input.set_files(&mut *ctx.db).to(ignored);
-                        }
-                        None => {
-                            IgnoredFiles::new(&*ctx.db, ignored);
-                        }
-                    }
-                    return Ok(());
-                }
-                ctx.files.insert(path.clone(), file);
-                let ignored: HashSet<SourceFile> = IgnoredFiles::try_get(&*ctx.db)
-                    .map(|i| i.files(&*ctx.db).iter().copied().collect())
-                    .unwrap_or_default();
-                let all: Vec<SourceFile> = ctx.files.values().copied().filter(|f| !ignored.contains(f)).collect();
-                match ProjectFiles::try_get(&*ctx.db) {
-                    Some(project) => {
-                        project.set_files(&mut *ctx.db).to(all);
-                    }
-                    None => {
-                        ProjectFiles::new(&*ctx.db, all);
-                    }
-                }
+            if ctx.set_text(&path, params.text_document.text) {
+                ctx.set_members();
             }
-            ctx.open.insert(path, version);
-            schedule_recompute(&*ctx.db, ctx.files, ctx.open, ctx.work_tx, ctx.declarations_only);
+            ctx.open.insert(path, params.text_document.version);
+            ctx.recompute();
         }
         m if m == <DidChangeTextDocument as NotificationTrait>::METHOD => {
             let params: DidChangeTextDocumentParams = serde_json::from_value(note.params)?;
@@ -733,10 +845,10 @@ fn handle_notification(note: lsp_server::Notification, ctx: &mut NotificationCtx
             let Some(change) = params.content_changes.into_iter().last() else {
                 return Ok(());
             };
-            if let Some(file) = ctx.files.get(&path) {
-                file.set_text(&mut *ctx.db).to(change.text);
+            if ctx.files.contains_key(&path) {
+                ctx.set_text(&path, change.text);
                 ctx.open.insert(path, params.text_document.version);
-                schedule_recompute(&*ctx.db, ctx.files, ctx.open, ctx.work_tx, ctx.declarations_only);
+                ctx.recompute();
             }
         }
         m if m == <DidCloseTextDocument as NotificationTrait>::METHOD => {
@@ -758,13 +870,27 @@ fn handle_notification(note: lsp_server::Notification, ctx: &mut NotificationCtx
                 empty,
             );
             ctx.connection.sender.send(Message::Notification(note))?;
+            // The disk is what counts from here on: unsaved text is gone,
+            // and events were not listened to while the editor held it.
+            if ctx.refresh(&[path]) {
+                ctx.recompute();
+            }
+        }
+        m if m == <DidChangeWatchedFiles as NotificationTrait>::METHOD => {
+            let params: DidChangeWatchedFilesParams = serde_json::from_value(note.params)?;
+            let paths: Vec<PathBuf> = params.changes.iter().filter_map(|change| uri_to_path(&change.uri)).collect();
+            if paths.iter().any(|path| declares(path, ctx.files)) {
+                ctx.reload()?;
+                ctx.recompute();
+            } else if ctx.refresh(&paths) {
+                ctx.recompute();
+            }
         }
         m if m == <DidSaveTextDocument as NotificationTrait>::METHOD => {
             // No content is carried on save; the prior didChange already updated the input.
         }
         _ => {
-            // Unhandled notifications (e.g. $/cancelRequest, workspace/didChangeWatchedFiles
-            // for non-open files) are silently ignored, per the LSP spec.
+            // Unhandled notifications are silently ignored, per the LSP spec.
         }
     }
     Ok(())
@@ -898,7 +1024,7 @@ fn workspace_root(params: &InitializeParams) -> PathBuf {
 
 fn discover_rb_files(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    for entry in ignore::WalkBuilder::new(root).build() {
+    for entry in ignore::WalkBuilder::new(root).add_custom_ignore_filename(ITAIGNORE).build() {
         let Ok(entry) = entry else { continue };
         let is_file = entry.file_type().is_some_and(|t| t.is_file());
         let is_rb = entry.path().extension().and_then(|e| e.to_str()) == Some("rb");

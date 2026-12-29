@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use itaruby_semantic::{path_is_ignored, project_root, sorbet_ignore_entries};
+use itaruby_semantic::{path_is_ignored, project_root, sorbet_ignore_entries, ITAIGNORE};
 
 /// The files of one run, each spelled the way the report prints it.
 #[derive(Default)]
@@ -117,7 +117,7 @@ impl Project {
         }
         self.partial = true;
         let why = match root {
-            Some(root) => format!("{} is not part of the project at {} (hidden, or ignored by git or {IGNORE_FILE})", path.display(), root.display()),
+            Some(root) => format!("{} is not part of the project at {} (hidden, or ignored by git or {ITAIGNORE})", path.display(), root.display()),
             None => format!("no project root (Gemfile, Gemfile.lock or .git) above {}", path.display()),
         };
         self.notes.push(format!(
@@ -148,12 +148,6 @@ fn join(base: &Path, rel: &Path) -> PathBuf {
     if rel.as_os_str().is_empty() { base.to_path_buf() } else { base.join(rel) }
 }
 
-/// Names what is no part of the project though git tracks it, in
-/// `.gitignore` syntax: fixture trees whose programs contradict each other.
-/// Checked on its own, such a path stands alone and the file is not read:
-/// what is asked for by name is never ignored.
-const IGNORE_FILE: &str = ".itaignore";
-
 /// `.gitignore`-aware walk (via `ignore::WalkBuilder`) for `.rb` files.
 /// H4: a file `<root>/sorbet/config` ignores goes to `ignored`, never
 /// dropped and never checked. `project` is `false` for a path that stands
@@ -170,7 +164,7 @@ fn walk(root: &Path, project: bool) -> Walk {
     let ignore_list = sorbet_ignore_entries(root);
     let mut builder = ignore::WalkBuilder::new(root);
     if project {
-        builder.add_custom_ignore_filename(IGNORE_FILE);
+        builder.add_custom_ignore_filename(ITAIGNORE);
     }
     for entry in builder.build().filter_map(Result::ok) {
         if !entry.file_type().is_some_and(|t| t.is_file()) || !is_rb(entry.path()) {

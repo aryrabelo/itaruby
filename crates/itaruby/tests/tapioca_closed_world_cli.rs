@@ -196,6 +196,7 @@ fn two_gems_one_rbi_is_incomplete_coverage() {
 #[test]
 fn value_constant_typo_gets_did_you_mean_and_defined_at() {
     let dir = tmpdir("tapioca-const-golden");
+    std::fs::create_dir(dir.join(".git")).unwrap(); // a whole project: constants get suggestions
     write(
         &dir,
         "foo.rb",

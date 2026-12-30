@@ -73,6 +73,7 @@ fn schema_rb_announces_on_stderr_with_its_path() {
 fn no_declaration_source_prints_nothing_about_sources() {
     let dir = tmpdir("announce_none");
     write(&dir, "plain.rb", "class Widget\nend\n");
+    std::fs::create_dir(dir.join(".git")).unwrap(); // a whole project
 
     let out = run_check(&dir);
     assert!(

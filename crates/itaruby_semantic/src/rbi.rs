@@ -48,7 +48,7 @@ use std::path::{Path, PathBuf};
 
 /// Every `.rbi` file under `root`, recursively, SORTED by path. Stdlib-only
 /// walk (no gitignore semantics needed for a client's generated RBI tree,
-/// unlike `crates/itaruby/src/main.rs::discover_rb_files`'s `ignore` crate
+/// unlike `crates/itaruby/src/project.rs::walk`'s `ignore` crate
 /// use for real project sources) — never panics on an unreadable
 /// directory, just yields fewer files. The sort (bead ita-k9j.3) is
 /// reproducibility only, NOT the correctness fix: `read_dir` order is

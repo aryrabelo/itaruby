@@ -262,6 +262,60 @@ fn project_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
+/// Names what is no part of the project though git tracks it, in
+/// `.gitignore` syntax: fixture trees whose programs contradict each other.
+const ITAIGNORE: &str = ".itaignore";
+
+/// The walk that finds a project's files: `.gitignore`, and `.itaignore`
+/// from `root` down. One above `root` speaks for the project around it: a
+/// project kept among fixtures is not empty because its neighbours leave it
+/// out.
+pub fn project_walk(root: &Path) -> ignore::WalkBuilder {
+    let mut walk = ignore::WalkBuilder::new(root);
+    let one_above = std::fs::canonicalize(root)
+        .is_ok_and(|root| root.ancestors().skip(1).any(|dir| dir.join(ITAIGNORE).is_file()));
+    if one_above {
+        // The walker would read that one too, and its only switch against it
+        // also turns off the `.gitignore`s above.
+        let top = root.to_path_buf();
+        walk.filter_entry(move |entry| !itaignored(entry.path(), &top));
+    } else {
+        walk.add_custom_ignore_filename(ITAIGNORE);
+    }
+    walk
+}
+
+/// Does an `.itaignore` from `root` down leave `path` out? The nearest one
+/// with a word on it decides, as with `.gitignore`.
+pub fn itaignored(path: &Path, root: &Path) -> bool {
+    path.ancestors()
+        .skip(1)
+        .take_while(|dir| dir.starts_with(root))
+        .map(|dir| dir.join(ITAIGNORE))
+        .filter(|file| file.is_file())
+        .find_map(|file| {
+            let (rules, _) = ignore::gitignore::Gitignore::new(file);
+            match rules.matched_path_or_any_parents(path, path.is_dir()) {
+                ignore::Match::None => None,
+                word => Some(word.is_ignore()),
+            }
+        })
+        .unwrap_or(false)
+}
+
+/// The project `path` (resolved) belongs to: the nearest directory holding
+/// a `PROJECT_MARKERS` entry, however far up. The home directory never
+/// counts from below: with a dotfiles repository there, one lone script
+/// would index everything the user owns.
+pub fn project_root(path: &Path) -> Option<PathBuf> {
+    let home = std::env::var_os("HOME").and_then(|home| std::fs::canonicalize(home).ok());
+    path.ancestors()
+        .filter(|dir| dir.is_dir())
+        .take_while(|dir| *dir == path || Some(*dir) != home.as_deref())
+        .find(|dir| PROJECT_MARKERS.iter().any(|marker| dir.join(marker).exists()))
+        .map(Path::to_path_buf)
+}
+
 /// Does some Ruby file under `project` that the check does not load carry
 /// a hazard, type-test definitions included? `ita check` loads every `.rb`
 /// under a checked path, and those files answer through their own
@@ -517,7 +571,7 @@ fn find_upward_bare_file(root: &Path, name: &str) -> Option<PathBuf> {
 /// resolved form is what makes a symlinked root find its project, and the
 /// caller's form is what keeps the returned path comparable to the paths
 /// the caller already holds — `declarations_only` is membership-tested
-/// against LSP document paths and against `discover_rb_files` output, so
+/// against LSP document paths and against `ita check`'s file walk, so
 /// handing back a canonicalized path where nothing else is canonicalized
 /// silently stops matching (that regression cost one gate run to find).
 ///
@@ -598,7 +652,7 @@ pub fn find_upward_dir(root: &Path, rel: &str) -> Option<PathBuf> {
 /// No `sorbet/config` (missing, unreadable, or simply empty of `--ignore`
 /// lines) returns `vec![]`: the anti-overreach control
 /// (`tests/sorbet_ignore_cli.rs`'s absent-config test) leans on this —
-/// an empty list makes `discover_rb_files`'s filtering a pure no-op, so
+/// an empty list makes the CLI walk's filtering a pure no-op, so
 /// "no config" and "old behavior" are the same code path, not merely
 /// close to it.
 pub fn sorbet_ignore_entries(root: &Path) -> Vec<String> {

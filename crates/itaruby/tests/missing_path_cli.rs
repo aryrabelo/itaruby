@@ -1,5 +1,5 @@
 //! `ita check` on a root that does not exist must fail loudly (bead
-//! ita-76m.2). Before this, `discover_rb_files`'s `read_dir` walk turned a
+//! ita-76m.2). Before this, the directory walk turned a
 //! missing path into zero files, which turned into zero diagnostics and
 //! exit 0 — indistinguishable from "your code is clean", and a green CI
 //! job that checked nothing. The distinction this file locks is the whole

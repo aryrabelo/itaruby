@@ -111,15 +111,10 @@ fn unknown_format_value_exits_2() {
     assert_eq!(out.status.code(), Some(2), "stderr was:\n{}", String::from_utf8_lossy(&out.stderr));
 }
 
-/// (d) A/B non-regression on a fixture with no constraint calls at all
-/// (an ivar receiver, never collected): without the flag, output is
-/// byte-identical to the pre-existing E0101 report; with the flag, the
-/// only output is the explicit clean-run footer — nothing about this
-/// file's E0101 belongs on the dedicated constraint channel, and the
-/// footer disambiguates "checked and clean" from "never ran" for an
-/// unattended agent (verdict-constraints-r1 gap 1).
+/// (d) An error that is no constraint finding is on the agent channel too:
+/// one line, no markdown, and a summary that agrees with exit code 1.
 #[test]
-fn file_without_constraints_is_unchanged_without_flag_and_empty_with_it() {
+fn an_ordinary_error_is_one_line_and_counted() {
     let dir = tmpdir("no_constraints_ab");
     write(&dir, "typo.rb", IVAR_TYPO);
 
@@ -127,12 +122,39 @@ fn file_without_constraints_is_unchanged_without_flag_and_empty_with_it() {
     assert!(normal.contains("error[E0101]: undefined method `push` for `String`"), "got:\n{normal}");
     assert!(normal.contains("@tag.push(1)"), "excerpt line missing, got:\n{normal}");
 
-    let agent = stdout(&run_check(&dir, &["--format=agent"]));
+    let out = run_check(&dir, &["--format=agent"]);
+    assert_eq!(out.status.code(), Some(1));
     assert_eq!(
-        agent, "_Checked 1 file(s); 0 constraint finding(s)._\n",
-        "expected only the summary footer for a file with no constraint calls"
+        stdout(&out),
+        format!(
+            "{}:7:10 E0101 undefined method `push` for `String`\n\
+             _Checked 1 file(s): 1 error(s), 0 warning(s); 0 constraint finding(s)._\n",
+            dir.join("typo.rb").display()
+        )
     );
-    assert!(!agent.contains("##"), "markdown block leaked into a clean run:\n{agent}");
+}
+
+/// The lines of every file come first, the markdown blocks after them.
+#[test]
+fn lines_come_before_blocks() {
+    let dir = tmpdir("lines_before_blocks");
+    write(&dir, "a.rb", CONTRADICTION);
+    write(&dir, "b.rb", IVAR_TYPO);
+
+    let text = stdout(&run_check(&dir, &["--format=agent"]));
+    let block = text.find("## constraint contradiction").expect("the block");
+    assert!(text.find("E0107").expect("its line") < block, "got:\n{text}");
+    assert!(text.find("E0101").expect("the other file's line") < block, "got:\n{text}");
+    assert!(text.ends_with("_Checked 2 file(s): 1 error(s), 1 warning(s); 1 constraint finding(s)._\n"), "got:\n{text}");
+}
+
+#[test]
+fn a_clean_run_says_so() {
+    let dir = tmpdir("agent_clean");
+    write(&dir, "clean.rb", "puts \"hi\".upcase\n");
+    let out = run_check(&dir, &["--format=agent"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(stdout(&out), "_Checked 1 file(s): 0 error(s), 0 warning(s); 0 constraint finding(s)._\n");
 }
 
 /// (e) Exit code is the same regardless of `--format`: a real Error

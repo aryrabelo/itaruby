@@ -34,7 +34,9 @@ required, real-time. It ships as:
   runtime is not proven to enforce.
 - `ita server` — a real-time LSP server (push and pull diagnostics,
   `textDocument/hover`, `textDocument/definition`). It follows `.rb`, `.rbi`
-  and `Gemfile.lock` files that change outside the editor.
+  and `Gemfile.lock` files that change outside the editor, when the editor
+  supports dynamic registration for file events (the ruby-lsp add-on does
+  not yet).
 - `ita definition <path>:<line>:<col>` / `ita hover <path>:<line>:<col>` —
   the scriptable, one-shot CLI twins of the LSP requests.
 - `scripts/ruby-lsp-itaruby` — a ruby-lsp addon gem that plugs `ita server`

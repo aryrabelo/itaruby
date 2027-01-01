@@ -484,6 +484,30 @@ mutant WF-J "$SRV" \
   an_ignored_file_that_appears_only_silences \
   'the first ignored file to appear is never consulted'
 
+mutant WF-K "$SRV" \
+  '            clear_diagnostics(self.connection, path_to_uri(path)?)?;' \
+  '            let _ = path;' \
+  an_open_schema_that_reaches_the_disk_loses_its_errors \
+  'a file that is no longer checked keeps its old errors'
+
+mutant WF-L "$SRV" \
+  '        self.db.trigger_cancellation();' \
+  '' \
+  a_reload_stops_the_answer_about_the_old_workspace \
+  'an answer about the replaced workspace arrives last'
+
+mutant WF-M "$SRV" \
+  'declarations_only.contains(path) != path.is_file())' \
+  'declarations_only.contains(path) && !path.is_file())' \
+  an_open_schema_that_reaches_the_disk_loses_its_errors \
+  'a schema that appears is not read as one'
+
+mutant WF-N "$SRV" \
+  '    path.extension().is_none_or(|ext| ext != "rb")' \
+  '    path.extension().is_some_and(|ext| ext == "rbi")' \
+  a_new_gemfile_lock_is_read \
+  'a Gemfile.lock that appears is not read'
+
 echo
 echo '--- restore and prove the shipped source is byte-identical'
 restore

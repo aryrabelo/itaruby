@@ -39,7 +39,7 @@ use itaruby_semantic::{
     wire_declaration_sources, Db, Diagnostic as SemDiagnostic, DiscoveredSources, IgnoredFiles,
     LineIndex, ProjectFiles, Severity, SourceFile,
 };
-use salsa::Setter as _;
+use salsa::{Database as _, Setter as _};
 
 /// Runs the server to completion: initialize handshake, message loop,
 /// shutdown handshake, then joins the stdio threads.
@@ -779,6 +779,11 @@ impl NotificationCtx<'_> {
 
     /// Read the workspace again from nothing, keeping what the editor holds.
     fn reload(&mut self) -> Result<()> {
+        // No later write reaches the database about to be replaced, so the
+        // worker is stopped here: an answer about it must not be the last.
+        self.db.trigger_cancellation();
+        let checked: Vec<PathBuf> =
+            self.open.keys().filter(|path| !self.declarations_only.contains(*path)).cloned().collect();
         let held: Vec<(PathBuf, String)> = self
             .open
             .keys()
@@ -795,16 +800,27 @@ impl NotificationCtx<'_> {
         if members {
             self.set_members();
         }
+        // No longer code under review: nobody else takes its errors back.
+        for path in checked.iter().filter(|path| self.declarations_only.contains(*path)) {
+            clear_diagnostics(self.connection, path_to_uri(path)?)?;
+        }
         Ok(())
     }
 }
 
+fn clear_diagnostics(connection: &Connection, uri: Uri) -> Result<()> {
+    let empty = PublishDiagnosticsParams { uri, diagnostics: Vec::new(), version: None };
+    let note = lsp_server::Notification::new(<PublishDiagnostics as NotificationTrait>::METHOD.to_string(), empty);
+    connection.sender.send(Message::Notification(note))?;
+    Ok(())
+}
+
 /// Does a change to `path` move what `wire_declaration_sources` wired? An
-/// RBI, the lock, or a schema that appears or goes. A schema that is only
-/// edited is a file like any other.
-fn declares(path: &Path, files: &HashMap<PathBuf, SourceFile>) -> bool {
+/// RBI, the lock, or the project's schema when it appears or goes, open in
+/// the editor or not. A schema that is only edited is a file like any other.
+fn declares(path: &Path, root: &Path, declarations_only: &HashSet<PathBuf>) -> bool {
     path.extension().is_none_or(|ext| ext != "rb")
-        || (path.ends_with("db/schema.rb") && files.contains_key(path) != path.is_file())
+        || (path == root.join("db/schema.rb") && declarations_only.contains(path) != path.is_file())
 }
 
 fn handle_notification(note: lsp_server::Notification, ctx: &mut NotificationCtx) -> Result<()> {
@@ -850,16 +866,7 @@ fn handle_notification(note: lsp_server::Notification, ctx: &mut NotificationCtx
                 return Ok(());
             }
             ctx.open.remove(&path);
-            let empty = PublishDiagnosticsParams {
-                uri: params.text_document.uri,
-                diagnostics: Vec::new(),
-                version: None,
-            };
-            let note = lsp_server::Notification::new(
-                <PublishDiagnostics as NotificationTrait>::METHOD.to_string(),
-                empty,
-            );
-            ctx.connection.sender.send(Message::Notification(note))?;
+            clear_diagnostics(ctx.connection, params.text_document.uri)?;
             // The disk is what counts from here on: unsaved text is gone,
             // and events were not listened to while the editor held it.
             if ctx.refresh(&[path]) {
@@ -869,7 +876,7 @@ fn handle_notification(note: lsp_server::Notification, ctx: &mut NotificationCtx
         m if m == <DidChangeWatchedFiles as NotificationTrait>::METHOD => {
             let params: DidChangeWatchedFilesParams = serde_json::from_value(note.params)?;
             let paths: Vec<PathBuf> = params.changes.iter().filter_map(|change| uri_to_path(&change.uri)).collect();
-            if paths.iter().any(|path| declares(path, ctx.files)) {
+            if paths.iter().any(|path| declares(path, &ctx.root.original, ctx.declarations_only)) {
                 ctx.reload()?;
                 ctx.recompute();
             } else if ctx.refresh(&paths) {

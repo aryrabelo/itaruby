@@ -96,7 +96,7 @@ impl Editor {
         self.send(&json!({ "jsonrpc": "2.0", "method": method, "params": params }));
     }
 
-    fn wait(&self, wanted: impl Fn(&Value) -> bool) -> Value {
+    fn wait(&self, mut wanted: impl FnMut(&Value) -> bool) -> Value {
         loop {
             let message = self.messages.recv_timeout(LONG).expect("the server answers");
             if wanted(&message) {
@@ -228,14 +228,65 @@ fn an_open_file_wins_over_the_disk_until_it_is_closed() {
     editor.put("fatura.rb", RIGHT);
     editor.changed(2, &["fatura.rb"]);
     assert!(editor.codes_meanwhile("cobranca.rb").iter().all(|codes| codes == &["E0101"]));
+    // Silence above proves nothing by itself: ask for a fresh answer.
+    let uri = editor.uri("cobranca.rb");
+    let same = json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [{ "text": CALLER }] });
+    editor.notify("textDocument/didChange", &same);
+    assert_eq!(editor.codes("cobranca.rb"), ["E0101"], "the open text still counts");
 
     let uri = editor.uri("fatura.rb");
     editor.notify("textDocument/didClose", &json!({ "textDocument": { "uri": uri } }));
     assert_eq!(editor.codes("cobranca.rb"), [""; 0], "closed: the disk counts again");
 }
 
-/// An RBI (and `Gemfile.lock`) feeds the whole project, so it is read again
-/// from nothing. Unsaved text survives that.
+/// The lock names a gem, so a project class of that name may have methods
+/// the project does not write.
+#[test]
+fn a_new_gemfile_lock_is_read() {
+    let mut editor = with_error("lock");
+    editor.put("Gemfile.lock", "GEM\n  remote: https://rubygems.org/\n  specs:\n    fatura (1.0)\n");
+    editor.changed(1, &["Gemfile.lock"]);
+    assert_eq!(editor.codes("cobranca.rb"), [""; 0]);
+}
+
+/// `db/schema.rb` declares tables and is never checked. One written in the
+/// editor is checked until it is saved; its errors go away then.
+#[test]
+fn an_open_schema_that_reaches_the_disk_loses_its_errors() {
+    let mut editor = Editor::open("schema", true, &[("uso.rb", "1\n")]);
+    editor.did_open("db/schema.rb", "Nada\n");
+    assert_eq!(editor.codes("db/schema.rb"), ["E0104"]);
+    editor.put("db/schema.rb", "Nada\n");
+    editor.changed(1, &["db/schema.rb"]);
+    assert_eq!(editor.codes("db/schema.rb"), [""; 0]);
+}
+
+/// The reload arrives while the worker is still on a long file: what it
+/// answers about the old workspace must not come after the new one's word.
+#[test]
+fn a_reload_stops_the_answer_about_the_old_workspace() {
+    let mut editor = Editor::open("stale", true, &[("uso.rb", "1\n")]);
+    editor.did_open("uso.rb", "1\n");
+    assert_eq!(editor.codes("uso.rb"), [""; 0], "the workspace is loaded: no schema yet");
+    let long = "Nada\n".repeat(20_000);
+    editor.put("db/schema.rb", "Nada\n");
+    editor.did_open("db/schema.rb", &long);
+    editor.changed(1, &["db/schema.rb"]);
+    // One worker answers in order, so nothing older follows this one.
+    editor.did_open("fim.rb", "1\n");
+    let (schema, last) = (editor.uri("db/schema.rb"), editor.uri("fim.rb"));
+    let mut errors = None;
+    editor.wait(|m| {
+        if m["params"]["uri"] == schema {
+            errors = Some(codes_of(m).len());
+        }
+        m["params"]["uri"] == last
+    });
+    assert_eq!(errors, Some(0), "the last word on the schema is that it has no errors");
+}
+
+/// An RBI feeds the whole project, so it is read again from nothing.
+/// Unsaved text survives that.
 #[test]
 fn a_new_rbi_is_read_and_unsaved_text_survives() {
     let mut editor = Editor::open("rbi", true, &[("uso.rb", "1\n")]);

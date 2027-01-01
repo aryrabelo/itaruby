@@ -1,0 +1,11 @@
+# mutant id	reason — doubtful in Ruby or out of scope, judged by reading before any checker ran (mutate.rb)
+method-11	scope: contrib/release/update_files.rb is outside app/ and lib/
+arg_extra-25	scope: script/websocket-server.rb is outside app/ and lib/
+literal_core-15	scope: contrib/release/update_files.rb is outside app/ and lib/
+literal_core-23	scope: script/build/unpack_addon_packages.rb is outside app/ and lib/
+arg_drop-08	after_update here is the ActiveRecord class macro (*args), not TransactionDispatcher.after_update: with no argument it registers nothing and does not raise
+arg_drop-15	after_create here is the ActiveRecord class macro (*args), not TransactionDispatcher.after_create: with no argument it registers nothing and does not raise
+nil_guard-01	ActiveSupport defines NilClass#as_json, which returns nil; the next call keeps its &.
+nil_guard-08	prepare_actions always returns a literal Hash with after_commit: [], never nil
+nil_guard-12	attachments is Store.list, which returns a relation (Store.none at worst), never nil
+nil_guard-24	inside 'case object when KnowledgeBase::Category', object is never nil

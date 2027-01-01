@@ -178,7 +178,8 @@ Run the batch checker non-blocking before you let it gate anything:
 
 ```sh
 ita check app/ --format=json    # JSONL, one object per diagnostic
-# or, for an AI agent: one line per diagnostic, then the contradictions:
+# or, for an AI agent: one line per diagnostic, then a block for each
+# contradiction and each type it could infer:
 ita check app/ --format=agent
 ```
 

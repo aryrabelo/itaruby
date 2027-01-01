@@ -967,9 +967,9 @@ not audited here, and it is not a claim that the name is the right one.
 
 ## Regeneration 2026-12-28 — a reopened Ruby module keeps its own methods
 
-`module X` naming a core or stdlib module now counts as a reopening, as
-`class X` already did. 8 E0101 lines gone, none new, every one read and
-FALSE POSITIVE:
+`module X` naming a core or stdlib module other than `Singleton` now counts
+as a reopening, as `class X` already did. 8 E0101 lines gone, none new,
+every one read and FALSE POSITIVE:
 
 | corpus | gone | lines |
 |---|---:|---|

@@ -396,13 +396,15 @@ winning on both.
   at any height, never the home directory from below). A part of a project
   says exactly what the whole says about that part. A path the project's own
   walk does not reach (git-ignored, hidden) or with no project stands alone:
-  stderr says the index is partial and E0104 suggests nothing. A path left
-  out by `.itaignore` stands alone too, by its owner's word, so nothing is
-  said.
-  `testdata/` and `scripts/navfixture/` carry a `.itaignore`, because each
-  fixture is a project of its own; a new fixture tree checked by path needs
-  one too. No format may hide an error the exit code counts. Proof:
-  `project_index_cli`, `agent_format`, mutants PI-A..PI-O in
+  stderr says the index is partial and E0104 suggests nothing in its files.
+  A path left out by `.itaignore` stands alone too, by its owner's word, so
+  nothing is said, even where git ignores it as well.
+  `testdata/` and `scripts/navfixture/` carry a `.itaignore`, which keeps
+  their programs out of this repository's index; a new fixture tree checked
+  by path needs one too, and so does one a script copies elsewhere
+  (`testdata/gauntlet_inference/`). Paths given together share one index.
+  No format may hide an error the exit code counts. Proof:
+  `project_index_cli`, `agent_format`, mutants PI-A..PI-S in
   `scripts/ignore-indexing-mutants.sh`.
 - The server's truth is the disk, except for what the editor holds open
   (2026-12-28, binding). `workspace/didChangeWatchedFiles` is registered at
@@ -1536,6 +1538,6 @@ already exists.
 - `scripts/public-baseline/README.md` — audit ledger of the public-corpus error sets.
 - `scripts/sorbet-parity/README.md` — Sorbet-parity matrix: 244 probes judged by MRI, Sorbet 0.6.13437 and `ita`; `check.py` turns a worse row red against `expected.json`. Not a gauntlet gate.
 - `scripts/agent/README.md` — the self-improvement agent (Claude Agent SDK): one queue item per round, every lock in code (`round.py`, `policy.py`, `sandbox.py`, `merge_guard.py`, `stops.py`, `bar_steps.py`), inside a round model-written code runs only as the `itaagent` user under Seatbelt; after the model's diff passes its locks the orchestrator alone appends a missing `--test` suite to a harness and re-records parity gains (`bar_steps.py`), each edit checked before it is kept; the locks are self-tested by `selftest.py`, while the live SDK hook and MCP tool path await a supervised run. Off until scheduled; stops before the seal and never merges: the owner seals by hand, and the closing gates then run that code as the owner, with network and the judge's key.
-- `scripts/bug-replay/README.md` — bug/fix replay benchmark — the "before production" recall metric; classifier HIT/MISS/NOISE/UNRELATED; `results/` is a run artifact. Also the fixed sample of real bugs and planted defects (`measure.rb`, `measured/`), against Sorbet on brew only; rails, mastodon and discourse measure itaruby alone. Not a gauntlet gate.
+- `scripts/bug-replay/README.md` — bug/fix replay benchmark — the "before production" recall metric; classifier HIT/MISS/NOISE/UNRELATED; `results/` is a run artifact. Also the ruler: itaruby, Sorbet and Rigor on four versioned samples of planted defects, on real bugs and on clean trees (`measure.rb`, `mutations/`, `measured/`). A sample is never drawn again to measure: the draw depends on the Ruby and the prism gem. Any number against Sorbet or Rigor comes from `measure.rb table`. CI job `ruler` (not a gauntlet gate) compares itaruby with the table of `main`: a lost hit is red until `measured/drops.tsv` gives its reason by name, and a changed table is recorded in the same pull request.
 - `docs/ruby-lsp-addon.md` — install + best practices for the ruby-lsp
   add-on; validated end-to-end 2026-09-03.

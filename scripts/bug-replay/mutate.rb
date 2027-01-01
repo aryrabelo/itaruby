@@ -4,13 +4,21 @@
 # mutate.rb — planted defects: one edit per mutant, in real files of a pinned
 # tree, at points drawn with a recorded seed before any checker runs.
 #
-#   ruby mutate.rb draw ROOT [--per-family N]   JSONL of mutants on stdout
+#   ruby mutate.rb draw ROOT [--per-family N] [--seed N] [--skip DIR,DIR]
+#                                               JSONL of mutants on stdout
 #   ruby mutate.rb draw ROOT --all              every candidate point, no draw
 #   ruby mutate.rb core-table                   prove CORE_LITERALS on this Ruby
 #
 # ROOT is the checked directory (brew: Library/Homebrew). Needs Ruby >= 3.4
-# (Prism). The draw is a pure function of the tree, SEED and N: candidates are
-# sorted, shuffled per family, and at most one is taken per file and family.
+# (Prism) and the pstore gem, which Ruby 4 no longer bundles as a default gem.
+# Candidates are sorted, shuffled per family, and at most one is taken per file
+# and family.
+#
+# The draw is NOT a function of the tree, the seed and N alone. OUTSIDE is read
+# from the classes loaded in this process and the points from the Prism in use,
+# so another Ruby or another prism gem draws another sample from the same seed.
+# That is why a sample is drawn once, kept in mutations/ with the versions that
+# drew it (samples.tsv), and never drawn again to measure.
 #
 # A mutant counts only if running its line raises in Ruby. Every family
 # carries the rule that makes it so, and whatever the rule cannot prove is no
@@ -42,8 +50,10 @@
 
 require 'json'
 
-SEED = 20_261_226
-SKIP_DIRS = %w[test vendor sorbet].freeze
+def option(name) = (i = ARGV.index(name)) && ARGV.fetch(i + 1)
+
+SEED = Integer(option('--seed') || 20_261_226)
+SKIP_DIRS = [*%w[test vendor sorbet], *option('--skip')&.split(',')].freeze
 FAMILIES = %w[method constant arg_drop arg_extra literal_core literal_sig nil_guard].freeze
 
 # name => [argument index, receiver constant or nil (any), sample]
@@ -78,15 +88,16 @@ if ARGV[0] == 'core-table'
   exit(bad.empty? ? 0 : 1)
 end
 
-abort 'usage: mutate.rb draw ROOT [--per-family N | --all] | core-table' unless ARGV[0] == 'draw' && ARGV[1]
+abort 'usage: mutate.rb draw ROOT [--per-family N | --all] [--seed N] [--skip DIRS] | core-table' unless ARGV[0] == 'draw' && ARGV[1]
 require 'prism'
 root = File.expand_path(ARGV[1])
-per_family = (i = ARGV.index('--per-family')) ? Integer(ARGV[i + 1]) : 30
+per_family = Integer(option('--per-family') || 30)
 every_point = ARGV.include?('--all')
 
 files = Dir.glob('**/*.rb', base: root).sort
 own, other = files.partition { |f| (f.split('/')[0..-2] & SKIP_DIRS).empty? }
 abort "mutate: no Ruby files under #{root}" if own.empty?
+warn "mutate: ruby #{RUBY_VERSION}, prism #{Prism::VERSION}, seed #{SEED}"
 SOURCES = own.to_h { |f| [f, File.binread(File.join(root, f)).force_encoding('UTF-8')] }
 WORDS = files.flat_map { |f| File.binread(File.join(root, f)).scan(/\w+/n) }.to_h { |w| [w, true] }
 

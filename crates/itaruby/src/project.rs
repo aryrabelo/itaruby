@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use itaruby_semantic::{path_is_ignored, project_root, project_walk, sorbet_ignore_entries, ITAIGNORE};
+use itaruby_semantic::{itaignored, path_is_ignored, project_root, project_walk, sorbet_ignore_entries};
 
 /// The files of one run, each spelled the way the report prints it.
 #[derive(Default)]
@@ -22,8 +22,6 @@ pub struct Project {
     pub roots: Vec<PathBuf>,
     /// What the operator has to know about this index, for stderr.
     pub notes: Vec<String>,
-    /// Some requested path was indexed without a project around it.
-    pub partial: bool,
     /// Canonical path -> position in `files`.
     seen: HashMap<PathBuf, usize>,
 }
@@ -32,6 +30,8 @@ pub struct IndexedFile {
     pub path: PathBuf,
     /// Requested, as opposed to indexed for what it defines.
     pub reported: bool,
+    /// Indexed without the project around it.
+    pub partial: bool,
 }
 
 /// The `.rb` files of one walk, relative to where it started.
@@ -50,7 +50,7 @@ impl Project {
                 continue;
             };
             match project_root(&given) {
-                Some(root) if root == given => project.add_all(path, &given, &walk(path, true)),
+                Some(root) if root == given => project.add_all(path, &given, &walk(path, true), false),
                 Some(root) => {
                     let found = walks.entry(root.clone()).or_insert_with(|| walk(&root, true));
                     if !project.add_part(path, &given, &root, found) {
@@ -70,9 +70,9 @@ impl Project {
     }
 
     /// Everything under `path`, all of it reported.
-    fn add_all(&mut self, path: &Path, given: &Path, found: &Walk) {
+    fn add_all(&mut self, path: &Path, given: &Path, found: &Walk, partial: bool) {
         for rel in &found.files {
-            self.add(join(given, rel), join(path, rel), true);
+            self.add(join(given, rel), IndexedFile { path: join(path, rel), reported: true, partial });
         }
         self.ignored.extend(found.ignored.iter().map(|rel| join(path, rel)));
         self.add_root(path.to_path_buf());
@@ -95,7 +95,8 @@ impl Project {
         };
         for rel in &found.files {
             let real = root.join(rel);
-            self.add(real.clone(), spell(&real), real.starts_with(given));
+            let reported = real.starts_with(given);
+            self.add(real.clone(), IndexedFile { path: spell(&real), reported, partial: false });
         }
         self.ignored.extend(found.ignored.iter().map(|rel| spell(&root.join(rel))));
         if hidden > 0 {
@@ -111,13 +112,15 @@ impl Project {
     /// `path` with no project around it: only what lies under it is known.
     fn add_alone(&mut self, path: &Path, given: &Path, root: Option<&Path>) {
         let found = walk(path, false);
-        self.add_all(path, given, &found);
         // Whoever wrote the `.itaignore` said it: this is no part of the
-        // project, so nothing of it is missing here.
-        if found.files.is_empty() || root.is_some_and(|root| left_out(given, root)) {
+        // project, so nothing of it is missing here. Whether git ignores
+        // the tree as well (a copy under `target/`) changes nothing.
+        let left_out = |root: &Path| found.files.iter().all(|rel| itaignored(&join(given, rel), root));
+        let partial = !found.files.is_empty() && !root.is_some_and(left_out);
+        self.add_all(path, given, &found, partial);
+        if !partial {
             return;
         }
-        self.partial = true;
         let why = match root {
             Some(root) => format!("{} is not part of the project at {} (hidden or ignored by git)", path.display(), root.display()),
             None => format!("no project root (Gemfile, Gemfile.lock or .git) above {}", path.display()),
@@ -128,13 +131,14 @@ impl Project {
         ));
     }
 
-    fn add(&mut self, real: PathBuf, path: PathBuf, reported: bool) {
+    fn add(&mut self, real: PathBuf, file: IndexedFile) {
         let next = self.files.len();
         let at = *self.seen.entry(real).or_insert(next);
         if at == next {
-            self.files.push(IndexedFile { path, reported });
+            self.files.push(file);
         } else {
-            self.files[at].reported |= reported;
+            self.files[at].reported |= file.reported;
+            self.files[at].partial &= file.partial;
         }
     }
 
@@ -143,13 +147,6 @@ impl Project {
             self.roots.push(root);
         }
     }
-}
-
-/// Is `.itaignore` why the project at `root` does not reach `given`? Yes
-/// when the walk that does not read it gets there.
-fn left_out(given: &Path, root: &Path) -> bool {
-    given.ancestors().take_while(|dir| dir.starts_with(root)).any(|dir| dir.join(ITAIGNORE).is_file())
-        && walk(root, false).files.iter().any(|rel| root.join(rel).starts_with(given))
 }
 
 /// `base/rel`, without the trailing slash `join("")` leaves on a file.

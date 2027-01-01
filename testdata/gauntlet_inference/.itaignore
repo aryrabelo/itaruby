@@ -1,0 +1,3 @@
+# Each program is judged alone, also where scripts/inference-bench-selftest.sh
+# copies this directory, without the `.itaignore` above it.
+*

@@ -7,9 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
-- `ita check` on one file or directory reads the whole project (the nearest
-  directory with a `Gemfile`, `Gemfile.lock` or `.git`) and reports only what
-  was asked. Before, a file checked alone missed the misspelled call and
+- `ita check` on one file or directory of a project reads the whole project
+  (the nearest directory with a `Gemfile`, `Gemfile.lock` or `.git`) and
+  reports only what was asked. A path git ignores is still read alone, and
+  stderr says so. Before, a file checked alone missed the misspelled call and
   reported the project's own constants as unresolved.
 - `ita definition` and `ita hover` find a definition in another directory of
   the project. They answered `unknown`.
@@ -30,6 +31,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Comparable`, `Math`, `FileUtils` and the other core and stdlib modules.
 
 ### Changed
+- `scripts/bug-replay/measure.rb` measures itaruby, Sorbet and Rigor on four
+  versioned samples of planted defects (brew twice, mastodon, zammad). Only
+  itaruby runs unless another tool is named, `--compare` names every defect
+  that changed, and `table --since REV` prints the before and after for a pull
+  request. The README said the draw of a sample depends only on the tree and
+  the seed; it also depends on the Ruby and the prism gem, so the samples are
+  now files that are never drawn again.
+- CI job `ruler` plants those 760 defects on every pull request. A defect that
+  `main` sees and the change does not is red until `measured/drops.tsv` says why.
 - Sorbet `sig` contracts of classes stay checked in projects whose specs
   call `config.include M` (or `extend`/`prepend`) inside `RSpec.configure`,
   or call `extend` on a bare `Object.new`, `Class.new` or `Module.new`.
@@ -38,12 +48,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of modules, which the added module can shadow.
 
 ### Added
-- `ita check --trust-sigs`, off by default, checks every Sorbet `sig`,
-  `T.let` and prop as written, even in a project where sorbet-runtime is not
-  proven to enforce it (Homebrew/brew replaces `sig` with an empty method).
+- `ita check --trust-sigs`, off by default, keeps checking Sorbet `sig`s,
+  `T.let` and props in a project where sorbet-runtime is not proven to
+  enforce them (Homebrew/brew replaces `sig` with an empty method), or where
+  a redefinition nobody can enumerate would silence them all.
   E0103 and E0109 then end in "(declared type; the runtime is not proven to
   enforce it)", because the program may still run. A `sig` marked
-  `.checked(:never)` or `.checked(:tests)` stays unchecked.
+  `.checked(:never)` or `.checked(:tests)`, or one whose method the project
+  redefines by name, stays unchecked.
 - `ita check --format=json` adds `suggestion` and `defined_at` (`path`,
   `line`, `column`) when it knows them. No other field changed.
 - `.itaignore`, in `.gitignore` syntax, keeps a tree such as fixtures out of

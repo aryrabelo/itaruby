@@ -301,14 +301,14 @@ mutant PI-A "$PRJ" \
   'the requested path is the whole index again, and a typo reads as clean'
 
 mutant PI-B "$PRJ" \
-  '            self.add(real.clone(), spell(&real), real.starts_with(given));' \
-  '            self.add(real.clone(), spell(&real), true);' \
+  '            let reported = real.starts_with(given);' \
+  '            let reported = true;' \
   only_the_requested_files_are_reported \
   'every indexed file is reported'
 
 mutant PI-C "$PRJ" \
-  '        self.partial = true;' \
-  '' \
+  '        self.add_all(path, given, &found, partial);' \
+  '        self.add_all(path, given, &found, false);' \
   without_a_project_the_index_is_called_partial \
   'a partial index offers the closest constant it happens to hold'
 
@@ -321,10 +321,37 @@ mutant PI-D "$PRJ" \
   'a git-ignored path is looked up in a project that does not hold it: checked nothing, exit 0'
 
 mutant PI-N "$DIS" \
-  '    if !left_out {' \
-  '    if !left_out || true {' \
+  '    if one_above {' \
+  '    if one_above && false {' \
   a_project_inside_an_itaignored_tree_is_read \
   'a project among fixtures reads as empty: checked nothing, exit 0'
+
+mutant PI-P "$DIS" \
+  '        walk.filter_entry(move |entry| !itaignored(entry.path(), &top));' \
+  '        let _ = top;' \
+  a_project_inside_an_itaignored_tree_keeps_its_own_itaignore \
+  'a project among fixtures loses its own .itaignore'
+
+mutant PI-Q "$DIS" \
+  '        walk.filter_entry(move |entry| !itaignored(entry.path(), &top));' \
+  '        walk.filter_entry(move |entry| !itaignored(entry.path(), &top)).parents(false);' \
+  a_project_inside_an_itaignored_tree_keeps_its_own_itaignore \
+  'a project among fixtures reads what the .gitignore above it ignores'
+
+mutant PI-R "$PRJ" \
+  '        let partial = !found.files.is_empty() && !root.is_some_and(left_out);' \
+  '        let partial = !found.files.is_empty()
+            && !root.is_some_and(|root| {
+                left_out(root) && walk(root, false).files.iter().any(|rel| root.join(rel).starts_with(given))
+            });' \
+  an_itaignored_copy_under_a_git_ignored_directory_warns_of_nothing \
+  'a copy of the fixtures under target/ is called partial against its owner'
+
+mutant PI-S "$MAIN" \
+  '    if render.partial.contains(file.path(db)) {' \
+  '    if !render.partial.is_empty() {' \
+  only_the_partial_path_loses_its_suggestions \
+  'one path without a project takes the suggestions of every other'
 
 mutant PI-E "$PRJ" \
   '    let builder = if project { project_walk(root) }' \
@@ -333,8 +360,8 @@ mutant PI-E "$PRJ" \
   'the fixtures a project names in .itaignore answer for its own classes'
 
 mutant PI-O "$PRJ" \
-  '        && walk(root, false).files.iter().any(|rel| root.join(rel).starts_with(given))' \
-  '' \
+  '        let left_out = |root: &Path| found.files.iter().all(|rel| itaignored(&join(given, rel), root));' \
+  '        let left_out = |root: &Path| root.join(".itaignore").is_file();' \
   an_itaignored_path_stands_alone_and_stays_out_of_the_index \
   'any .itaignore hides that a git-ignored path was read without its project'
 
@@ -382,9 +409,9 @@ mutant PI-L "$MAIN" \
   'JSON keeps the suggestion to itself'
 
 mutant PI-M "$MAIN" \
-  '    if project.partial {
+  '    if project.files.iter().any(|file| file.partial) {
         project = Project::load' \
-  '    if !project.partial {
+  '    if !project.files.iter().any(|file| file.partial) {
         project = Project::load' \
   definition_without_a_project_reads_the_files_beside_it \
   'without a project, definition knows only the file it was asked about'

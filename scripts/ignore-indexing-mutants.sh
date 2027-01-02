@@ -39,6 +39,9 @@
 # reports (`crates/itaruby/src/project.rs`), and what the agent and JSON
 # formats say. Tests in project_index_cli.rs and agent_format.rs.
 #
+# The WF-* family (2026-12-28) covers how the server follows files that
+# change outside the editor. Tests in watched_files_lsp.rs.
+#
 # Builds/tests go to $ROOT/target (AGENTS.md: the 2026-09-17 stale-binary
 # and cross-worktree rmeta defects).
 set -uo pipefail
@@ -74,7 +77,8 @@ failing=
 run_suite() {
   CARGO_TARGET_DIR="$ROOT/target" cargo test -p itaruby --no-fail-fast \
     --test sorbet_ignore_indexing --test sorbet_ignore_cli --test sorbet_ignore_matching \
-    --test const_evidence --test project_index_cli --test agent_format >"$LOG" 2>&1
+    --test const_evidence --test project_index_cli --test agent_format \
+    --test watched_files_lsp >"$LOG" 2>&1
   if grep -q 'could not compile' "$LOG"; then compiles=0; else compiles=1; fi
   failing=$(grep -oE '^test [a-z0-9_]+ \.\.\. FAILED' "$LOG" | awk '{print $2}' | sort -u)
 }
@@ -411,6 +415,98 @@ mutant PI-M "$MAIN" \
         project = Project::load' \
   definition_without_a_project_reads_the_files_beside_it \
   'without a project, definition knows only the file it was asked about'
+
+# ---- files that change outside the editor --------------------------------
+
+mutant WF-A "$SRV" \
+  '    if watched.and_then(|w| w.dynamic_registration) != Some(true) {' \
+  '    if watched.is_some() {' \
+  a_change_on_disk_clears_the_error_in_the_open_file_and_brings_it_back \
+  'the client is never asked, so no event ever arrives'
+
+mutant WF-B "$SRV" \
+  '    if watched.and_then(|w| w.dynamic_registration) != Some(true) {
+        return Ok(());
+    }' \
+  '    let _ = watched;' \
+  a_client_that_cannot_register_is_not_asked \
+  'a client gets a request it said it does not take'
+
+mutant WF-C "$SRV" \
+  '            } else if ctx.refresh(&paths) {' \
+  '            } else if false {' \
+  a_change_on_disk_clears_the_error_in_the_open_file_and_brings_it_back \
+  'the event is ignored again: the old error stays'
+
+mutant WF-D "$SRV" \
+  '                    self.files.remove(path);' \
+  '' \
+  a_deleted_file_takes_its_definitions_along_and_a_created_one_adds_them \
+  'a deleted file goes on defining its classes'
+
+mutant WF-E "$SRV" \
+  '                    if walked.contains(path) {' \
+  '                    if walked.contains(path) || true {' \
+  a_new_git_ignored_file_is_not_indexed \
+  'a git-ignored file that appears joins the index'
+
+mutant WF-F "$SRV" \
+  '            if self.open.contains_key(path) {
+                continue;
+            }' \
+  '' \
+  an_open_file_wins_over_the_disk_until_it_is_closed \
+  'the disk replaces what is being edited'
+
+mutant WF-G "$SRV" \
+  '            if ctx.refresh(&[path]) {' \
+  '            if false {' \
+  an_open_file_wins_over_the_disk_until_it_is_closed \
+  'a closed file keeps the text the editor last had'
+
+mutant WF-H "$SRV" \
+  '    path.extension().is_none_or(|ext| ext != "rb")' \
+  '    false' \
+  a_new_rbi_is_read_and_unsaved_text_survives \
+  'an RBI that appears is not read'
+
+mutant WF-I "$SRV" \
+  '            members |= self.set_text(&path, text);
+        }' \
+  '            let _ = (&path, text);
+        }' \
+  a_new_rbi_is_read_and_unsaved_text_survives \
+  'a reload throws away what was typed and not saved'
+
+mutant WF-J "$SRV" \
+  '    if !project_root.ignore.is_empty() {' \
+  '    if !ignored.is_empty() {' \
+  an_ignored_file_that_appears_only_silences \
+  'the first ignored file to appear is never consulted'
+
+mutant WF-K "$SRV" \
+  '            clear_diagnostics(self.connection, path_to_uri(path)?)?;' \
+  '            let _ = path;' \
+  an_open_schema_that_reaches_the_disk_loses_its_errors \
+  'a file that is no longer checked keeps its old errors'
+
+mutant WF-L "$SRV" \
+  '        self.db.trigger_cancellation();' \
+  '' \
+  a_reload_stops_the_answer_about_the_old_workspace \
+  'an answer about the replaced workspace arrives last'
+
+mutant WF-M "$SRV" \
+  'declarations_only.contains(path) != path.is_file())' \
+  'declarations_only.contains(path) && !path.is_file())' \
+  an_open_schema_that_reaches_the_disk_loses_its_errors \
+  'a schema that appears is not read as one'
+
+mutant WF-N "$SRV" \
+  '    path.extension().is_none_or(|ext| ext != "rb")' \
+  '    path.extension().is_some_and(|ext| ext == "rbi")' \
+  a_new_gemfile_lock_is_read \
+  'a Gemfile.lock that appears is not read'
 
 echo
 echo '--- restore and prove the shipped source is byte-identical'

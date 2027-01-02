@@ -12,7 +12,6 @@ itaruby_semantic = { path = "../itaruby_semantic" }
 salsa = { workspace = true }
 lsp-server = { workspace = true }
 lsp-types = { workspace = true }
-ignore = { workspace = true }
 anyhow = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

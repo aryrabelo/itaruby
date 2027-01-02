@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   summary line now counts errors and warnings, so its text changed.
 - A constant is no longer offered as a suggestion when the project was not
   read.
+- `ita server` follows files that change outside the editor, such as a branch
+  switch or an agent writing to disk. An error in an open file goes away, or
+  appears, when the file that causes it changes. RBI files and `Gemfile.lock`
+  are read again too. The editor has to support registering for file events.
+- Closing a file without saving no longer leaves its unsaved text in the
+  server.
 - Reopening a module Ruby ships (`module Enumerable; def compact_blank`) no
   longer reports its own methods as unknown on the classes that include or
   extend it. `Bag.new.to_a` was a false E0101 there; the same held for
